@@ -106,9 +106,11 @@ function dependencyTargets(g: GoalSummary): string | null {
   return names.length > 3 ? `${names.slice(0, 3).join(", ")} 외 ${names.length - 3}개` : names.join(", ");
 }
 
-function waitText(g: GoalSummary): string | null {
+function waitText(g: GoalSummary, kind: GoalViewKind): string | null {
   if (!g.waiting_until || Number.isNaN(new Date(g.waiting_until).getTime())) return null;
-  return `${clockLabel(g.waiting_until)}에 자동으로 이어가요`;
+  const label = clockLabel(g.waiting_until);
+  if (kind === "external") return `${label}까지 결과를 기다려요`;
+  return `${label}에 자동으로 이어가요`;
 }
 
 function Items({ title, items }: { title: string; items: GoalRequirement[] }) {
@@ -151,7 +153,7 @@ export function GoalSummaryBar({ summary }: { summary: GoalSummary | null | unde
   const doneCount = summary.completed_count ?? completed.length;
   const leftCount = summary.pending_count ?? pending.length;
   const tasks = summary.running_tasks ?? [];
-  const wait = summary.phase === "waiting" && view.state === "waiting" ? waitText(summary) : null;
+  const wait = summary.phase === "waiting" && view.state === "waiting" ? waitText(summary, view.kind) : null;
   const blocker = view.kind === "blocked" && summary.blocker_kind ? (BLOCKER_LABEL[summary.blocker_kind] ?? "막혀 있어요") : null;
   const intervene = summary.user_action === "review";
   const action = interventionHint(summary);

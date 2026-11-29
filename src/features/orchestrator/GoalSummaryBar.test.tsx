@@ -139,6 +139,20 @@ describe("GoalSummaryBar 새 필드로 구분하는 상태", () => {
     expect(screen.getByText(/기다리는 것 가, 나, 다 외 2개/)).toBeTruthy();
   });
 
+  it("운영 형식의 외부 의존성 대기 시각을 결과 대기 기한으로 표시한다", () => {
+    render(<GoalSummaryBar summary={make({
+      ...waitingBase,
+      wait_type: "external_dependency",
+      waiting_dependencies: [{ target: "격리 러너", timeout_at: waitingBase.waiting_until }],
+      has_owner: true,
+    })} />);
+    expect(badge()).toBe("결과 대기");
+    expect(hint()).toMatch(/까지 결과를 기다려요$/);
+    expect(hint()).not.toContain("자동으로 이어가요");
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getAllByText(/까지 결과를 기다려요$/)).toHaveLength(2);
+  });
+
   it("계정 한도 대기: 한도 대기로 보이고 재개 시각을 안내하며 조치 필요로 보이지 않는다", () => {
     render(<GoalSummaryBar summary={make({ ...waitingBase, wait_type: "usage_limit", has_owner: true })} />);
     expect(badge()).toBe("한도 대기");
