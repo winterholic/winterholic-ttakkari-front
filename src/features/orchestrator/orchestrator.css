@@ -58,6 +58,7 @@
 }
 .goal-summary__body > * { margin: 0; }
 .goal-summary__goal { color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-medium); overflow-wrap: anywhere; }
+.goal-summary__task-counts { display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-3); margin: 0; padding: 0; list-style: none; color: var(--tk-color-text-secondary); }
 .goal-summary__facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--tk-space-1) var(--tk-space-3); }
 .goal-summary__facts > dt { color: var(--tk-color-text-tertiary); }
 .goal-summary__facts > dd { margin: 0; overflow-wrap: anywhere; }

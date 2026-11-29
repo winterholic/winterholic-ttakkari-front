@@ -75,9 +75,8 @@ export function goalPhaseView(g: PhaseViewInput): GoalPhaseView | null {
 
 function interventionHint(g: GoalSummary): string {
   if (g.user_action === "review") return "완료 근거를 확인해 주세요";
-  if (g.user_action === "intervene") return "막힘을 풀어 주세요";
   if (g.user_action === "resume") return "다시 지시하면 이어가요";
-  return g.user_intervention_needed ? "내 확인이 필요해요" : "내 조치는 필요 없어요";
+  return "내 조치는 필요 없어요";
 }
 
 /** 상태별로 지금 무슨 일이 일어나는지 한 줄. 시각이 있는 대기는 waitText 가 먼저다. */
@@ -86,8 +85,18 @@ const KIND_NOTE: Partial<Record<GoalViewKind, string>> = {
   external: "기다리던 결과가 오면 자동으로 이어가요",
   auto: "곧 자동으로 이어가요",
   partial: "막힌 요구가 있어요. 나머지는 계속해요",
-  no_owner: "진행 중인 작업이 없어요. 다시 지시해 주세요",
+  no_owner: "이어갈 실행이 아직 없어요",
 };
+
+const TASK_COUNT_LABELS = {
+  total: "전체",
+  completed: "완료",
+  running: "실행 중",
+  ready: "실행 가능",
+  recovering: "자동 복구",
+  external_waiting: "외부 환경 대기",
+  needs_user: "사용자 확인",
+} satisfies Record<keyof NonNullable<GoalSummary["task_counts"]>, string>;
 
 /** 기다리는 의존성 이름. 사용자가 읽는 문장만 짧게 자르고 내부 필드(reason·owner·source)는 쓰지 않는다 */
 function dependencyTargets(g: GoalSummary): string | null {
@@ -144,8 +153,8 @@ export function GoalSummaryBar({ summary }: { summary: GoalSummary | null | unde
   const tasks = summary.running_tasks ?? [];
   const wait = summary.phase === "waiting" && view.state === "waiting" ? waitText(summary) : null;
   const blocker = view.kind === "blocked" && summary.blocker_kind ? (BLOCKER_LABEL[summary.blocker_kind] ?? "막혀 있어요") : null;
-  const intervene = summary.user_intervention_needed || view.kind === "no_owner";
-  const action = view.kind === "no_owner" ? "다시 지시해 주세요" : interventionHint(summary);
+  const intervene = summary.user_action === "review";
+  const action = interventionHint(summary);
   const note = KIND_NOTE[view.kind] ?? null;
   const waitingFor = view.kind === "external" ? dependencyTargets(summary) : null;
   const blockedCount = pending.filter((r) => r.status === "blocked").length;
@@ -162,6 +171,7 @@ export function GoalSummaryBar({ summary }: { summary: GoalSummary | null | unde
     blocker,
   ].filter((x): x is string => !!x);
   const detailLine = detail.join(" · ");
+  const counts = summary.task_counts;
 
   return (
     <section className="goal-summary" data-phase={summary.phase} data-kind={view.kind} data-tone={view.tone} aria-label="목표 진행 상태">
@@ -183,6 +193,13 @@ export function GoalSummaryBar({ summary }: { summary: GoalSummary | null | unde
       {open && (
         <div className="goal-summary__body" id={bodyId}>
           {summary.goal && <p className="goal-summary__goal">{summary.goal}</p>}
+          {counts && (
+            <ul className="goal-summary__task-counts" aria-label="작업 상태별 개수">
+              {(Object.keys(TASK_COUNT_LABELS) as Array<keyof typeof TASK_COUNT_LABELS>).map((key) => (
+                <li key={key}>{TASK_COUNT_LABELS[key]} {counts[key]}개</li>
+              ))}
+            </ul>
+          )}
           <dl className="goal-summary__facts">
             {tasks.length > 0 && (<><dt>실행 중</dt><dd>{tasks.join(", ")}</dd></>)}
             {summary.next_action && (<><dt>다음 할 일</dt><dd>{summary.next_action}</dd></>)}

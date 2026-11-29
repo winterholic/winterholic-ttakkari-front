@@ -167,6 +167,15 @@ export interface GoalSummary {
   has_partial_failure?: boolean;
   /** false 면 이어갈 책임자(실행 중 작업·기다리는 의존성·예약)가 없다. 없으면 구버전이라 모른다 */
   has_owner?: boolean;
+  task_counts?: {
+    total: number;
+    completed: number;
+    running: number;
+    ready: number;
+    recovering: number;
+    external_waiting: number;
+    needs_user: number;
+  } | null;
 }
 
 // ---- runs

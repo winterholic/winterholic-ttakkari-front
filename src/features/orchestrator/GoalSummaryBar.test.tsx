@@ -41,11 +41,25 @@ describe("GoalSummaryBar phase별 렌더링", () => {
     expect(screen.getByText(/중단 사유 사용자가 중단했습니다/)).toBeTruthy();
   });
 
-  it("blocked: 막힘, 개입 필요 강조, 막힌 이유", () => {
+  it("blocked: 기존 API가 개입을 요구해도 확인된 사용자 조치가 없으면 중단 사유만 표시", () => {
     render(<GoalSummaryBar summary={make({ status: "blocked", phase: "blocked", auto_resumable: false, user_action: "intervene", user_intervention_needed: true, blocker_kind: "no_progress", stop_reason: "같은 오류 반복" })} />);
     expect(badge()).toBe("막힘");
-    expect(document.querySelector(".goal-summary__hint[data-needed]")?.textContent).toBe("막힘을 풀어 주세요");
+    expect(document.querySelector(".goal-summary__hint[data-needed]")).toBeNull();
+    expect(screen.queryByText("막힘을 풀어 주세요")).toBeNull();
     expect(screen.getByText(/진전이 없어요/)).toBeTruthy();
+  });
+
+  it("펼친 상태에서 전체, 완료, 실행, 준비, 복구, 외부 대기, 사용자 확인 수를 표시한다", () => {
+    const summary = make({
+      completed_count: 5, pending_count: 43,
+      task_counts: { total: 48, completed: 5, running: 0, ready: 40, recovering: 0, external_waiting: 3, needs_user: 0 },
+    });
+    render(<GoalSummaryBar summary={summary} />);
+    expect(screen.queryByText("실행 가능 40개")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+    for (const entry of ["전체 48개", "완료 5개", "실행 중 0개", "실행 가능 40개", "자동 복구 0개", "외부 환경 대기 3개", "사용자 확인 0개"]) {
+      expect(screen.getByText(entry)).toBeTruthy();
+    }
   });
 
   it("complete: 완료", () => {
@@ -194,12 +208,12 @@ describe("GoalSummaryBar 새 필드로 구분하는 상태", () => {
 });
 
 describe("GoalSummaryBar 책임자·완료 불변 조건", () => {
-  it("active 인데 has_owner=false 면 진행 중으로 보이지 않고 다시 지시하라고 안내한다", () => {
+  it("active 인데 has_owner=false 면 현재 실행이 없음을 표시한다", () => {
     render(<GoalSummaryBar summary={make({ has_owner: false, running_tasks: [] })} />);
     expect(badge()).not.toBe("진행 중");
     expect(badge()).toBe("이어갈 작업 없음");
-    expect(hint()).toBe("진행 중인 작업이 없어요. 다시 지시해 주세요");
-    expect(document.querySelector(".goal-summary__hint[data-needed]")).not.toBeNull();
+    expect(hint()).toBe("이어갈 실행이 아직 없어요");
+    expect(document.querySelector(".goal-summary__hint[data-needed]")).toBeNull();
     expect(document.querySelector(".tk-dot--live")).toBeNull();
   });
 
