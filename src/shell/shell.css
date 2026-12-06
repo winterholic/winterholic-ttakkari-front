@@ -63,6 +63,13 @@ dialog:focus { outline: none; }
 .tk-drawer { padding-bottom: 0; }
 /* 키보드가 올라와 있으면(useKeyboardOpen) 탭바를 숨긴다 */
 html[data-kbd] .tk-tabbar { display: none; }
+/* iOS 키보드가 visual viewport만 줄일 때에도 입력창 및 모달 하단이 보이는 영역에 남도록 한다.
+   키보드가 없거나 핀치 확대 중에는 기존 dvh 규칙을 사용한다. */
+@media (max-width: 1023px) {
+  html[data-kbd] .tk-app { height: min(100dvh, var(--tk-_keyboard-viewport-height, 100dvh)); }
+  html[data-kbd] .tk-dialog { max-height: calc(min(100dvh, var(--tk-_keyboard-viewport-height, 100dvh)) - 2 * var(--tk-space-4) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  html[data-kbd] .tk-app:has(.tk-tabbar) .tk-toast-region { --tk-_toast-bottom: var(--tk-space-2); }
+}
 
 /* 데스크톱 사이드바의 부가 기능. 그 안의 화면에 있으면 글자만 켜고(data-active), 아래 들여 쓴 줄이 지금 기능을 채워 보여 준다 */
 button.tk-nav__link { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }

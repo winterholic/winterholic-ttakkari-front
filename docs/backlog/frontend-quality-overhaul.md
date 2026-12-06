@@ -46,3 +46,5 @@
 - UI-02 1차: 일반/캔버스 스레드의 normal-flow 직계 메시지 앵커 위치 탐색을 순차 rect 측정에서 이진 탐색으로 변경. 100/500/1000개 합성 DOM rect 호출 상한 테스트 및 긴 메시지/중첩/빈 영역 테스트 추가. DOM selector 자체는 여전히 전체 후보를 조회하고 DOM 개수는 동일; 실제 FPS/메모리/브라우저 테스트 미실행. 가상화는 보류.
 
 - UI-02 2차: useNearViewport의 동일 margin IntersectionObserver를 공유하고 관찰 완료/언마운트 시 개별 대상 해제. 500개 대상 공유 및 해제 계약 테스트 추가. 실제 브라우저 성능 및 Vitest 미실행.
+
+- UI-03 1차: iOS 키보드로 visual viewport만 축소되는 경우 실제 보이는 높이를 모바일 앱 셸/모달에 전달하고 숨겨진 탭바 위 토스트 여백 조정. 포커스 해제·viewport 복구·확대·언마운트 회귀 테스트 추가. 기존 dvh 및 focus fallback 유지; 실기기·Vitest 미실행. safe-area 및 중첩 스크롤 전수 검증 미완료.
