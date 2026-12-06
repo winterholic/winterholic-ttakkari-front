@@ -62,7 +62,7 @@
 .memo-cats-manage__add { display: flex; gap: var(--tk-space-2); }
 .memo-cats-manage__add > .tk-input { flex: 1 1 auto; min-width: 0; }
 
-.memo-editor { display: flex; flex-direction: column; flex: 1 1 auto; gap: var(--tk-space-3); min-height: 0; padding-bottom: var(--memo-kbd-inset, 0px); }
+.memo-editor { display: flex; flex-direction: column; flex: 1 1 auto; gap: var(--tk-space-3); min-height: 0; padding-bottom: var(--memo-kbd-inset, 0); }
 .memo-editor__bar { display: flex; align-items: center; gap: var(--tk-space-2); }
 /* 마지막 버튼의 오른쪽 끝을 모달 머리의 닫기 버튼(같은 -space-2 여백)과 맞춘다 */
 .memo-editor__bar > .tk-icon-button:last-child { margin-right: calc(-1 * var(--tk-space-2)); }
@@ -130,7 +130,7 @@
 .planner-form__pair { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); }
 .planner-form__pair > * { flex: 1 1 9rem; min-width: 0; } /* 320 폭 모달(안쪽 256)에서는 날짜·시각이 두 줄로. 한 줄에 억지로 넣으면 시각 아이콘이 잘렸다 */
 .planner-form__actions {
-  position: sticky; bottom: 0; align-items: center; padding-block: var(--tk-space-3); background: var(--tk-color-surface-default);
+  position: sticky; bottom: 0; align-items: center; flex-wrap: wrap; padding-block: var(--tk-space-3) max(var(--tk-space-3), env(safe-area-inset-bottom)); background: var(--tk-color-surface-default);
   border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle);
 }
 .planner-form__spacer { flex: 1 1 auto; }
@@ -139,8 +139,8 @@
 /* ---- 캘린더. FullCalendar 변수를 디자인 시스템 토큰으로 돌린다 */
 .planner-cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-2); padding: var(--tk-space-2) var(--tk-space-4); }
 .planner-cal__nav { display: flex; align-items: center; gap: var(--tk-space-1); min-width: 0; }
-.planner-cal__controls { display: flex; align-items: center; gap: var(--tk-space-3); }
-.planner-cal__lunar-toggle { align-items: center; font-size: var(--tk-font-size-xs); white-space: nowrap; }
+.planner-cal__controls { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--tk-space-2) var(--tk-space-3); }
+.planner-cal__lunar-toggle { align-items: center; flex: none; font-size: var(--tk-font-size-xs); white-space: nowrap; }
 .planner-cal__lunar-toggle > input { margin-top: 0; } /* 스위치 위 여백은 본문 글자(md) 기준이라 xs 라벨과 세로가 어긋났다 */
 .planner-cal__title { min-width: 0; margin: 0; padding-left: var(--tk-space-2); overflow: hidden; text-overflow: ellipsis; color: var(--tk-color-text-primary); white-space: nowrap; font: var(--tk-font-weight-semibold) var(--tk-font-size-lg) / var(--tk-font-line-height-heading) var(--tk-font-family-sans); }
 .planner-cal__body { flex: 1 1 auto; min-height: 0; padding: 0 var(--tk-space-2) var(--tk-space-2); overflow: hidden; }
@@ -168,7 +168,7 @@
 .planner-cal__body .fc-col-header-cell-cushion, .planner-cal__body .fc-daygrid-day-number { color: var(--tk-color-text-secondary); text-decoration: none; }
 .planner-cal__body .fc-daygrid-day-number { padding: var(--tk-space-1) var(--tk-space-1-5); }
 .planner-cal__day-content { display: flex; flex-direction: column; align-items: flex-end; gap: var(--tk-space-0-5); line-height: var(--tk-font-line-height-snug); }
-.planner-cal__lunar { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); white-space: nowrap; }
+.planner-cal__lunar { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .planner-cal__body .fc-event { cursor: pointer; border-radius: var(--tk-radius-xs); font-size: var(--tk-font-size-xs); }
 .planner-cal__body .fc-daygrid-more-link { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .planner-cal__body .fc-list-event { cursor: pointer; }
@@ -216,4 +216,25 @@
   .planner-cal__body { padding-inline: 0; }
   .planner-cal__body .fc-col-header-cell-cushion { padding-inline: 0; font-size: var(--tk-font-size-xs); }
   .planner-cal__body .fc-timegrid-slot-label-cushion { font-size: var(--tk-font-size-xs); }
+}
+
+/* 실제 버튼 크기를 확보하고, 좁은 화면에서 태그·도구·캘린더 머리글을 가리지 않는다. */
+.memo-editor, .memo-editor__fields, .memo-editor__bar, .memo-editor__preview, .planner-memos__list, .planner-cal__body { min-width: 0; }
+.memo-editor__preview-title, .memo-editor__scope, .planner-form__scope, .memo-item__tags { overflow-wrap: anywhere; }
+.memo-editor__tag-add, .memo-cats-manage__add { flex-wrap: wrap; }
+.planner-cal__day-content { min-width: 0; max-width: 100%; }
+.planner-cal__nav > button { flex: none; }
+@media (max-width: 480px) {
+  .planner-cal__nav, .planner-cal__controls { flex-basis: 100%; }
+  .planner-cal__nav .planner-cal__title { flex: 1 1 auto; white-space: normal; overflow-wrap: anywhere; }
+  .planner-cal__controls { justify-content: space-between; }
+  .memo-editor__bar > .tk-icon-button:last-child { margin-right: 0; }
+  .memo-editor__scope, .planner-form__scope { flex-wrap: wrap; }
+  .memo-editor__tag-add > .tk-input, .memo-cats-manage__add > .tk-input { flex: 1 1 10rem; }
+}
+@media (pointer: coarse) {
+  .planner-cal__nav > button, .planner-cal__controls .tk-segmented > label, .memo-editor__bar > .tk-icon-button { min-height: var(--tk-size-touch-target-min); }
+  .memo-editor__tag-x { width: var(--tk-size-touch-target-min); height: var(--tk-size-touch-target-min); }
+  .memo-editor__tag-x::after { content: none; }
+  .memo-editor__tag { height: auto; min-height: var(--tk-size-touch-target-min); }
 }

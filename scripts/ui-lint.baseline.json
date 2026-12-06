@@ -18,13 +18,6 @@
  "src/pages/creative/creativePlan.css": {
   "child-margin-top": 4
  },
- "src/pages/notifications.css": {
-  "child-margin-top": 2
- },
- "src/pages/planner.css": {
-  "px-literal": 1,
-  "nowrap-unpaired": 2
- },
  "src/pages/reverse.css": {
   "child-margin-top": 8
  },

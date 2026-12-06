@@ -37,6 +37,13 @@ export function scrollDeltaForCaret(caretTop: number, caretBottom: number, viewT
   return 0;
 }
 
+/** 스크롤 상단 또는 실제 보이는 화면 상단에 고정 도구막대가 겹치는 경우만 제외한다. */
+export function caretViewTop(scrollerTop: number, viewportTop: number, barTop?: number, barBottom?: number): number {
+  const top = Math.max(scrollerTop, viewportTop);
+  return barTop !== undefined && barBottom !== undefined && barTop <= top + 1 && barBottom > top
+    ? barBottom : top;
+}
+
 function scrollParent(el: HTMLElement): HTMLElement {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const o = getComputedStyle(p).overflowY;
@@ -48,7 +55,7 @@ function scrollParent(el: HTMLElement): HTMLElement {
 /** 가상 키보드가 가린 높이. 키보드가 없거나 visualViewport 를 모르면 0. */
 function keyboardInset(scroller: HTMLElement): number {
   const vv = window.visualViewport;
-  if (!vv) return 0;
+  if (!vv || Math.abs(vv.scale - 1) > 0.02) return 0;
   return Math.max(0, scroller.getBoundingClientRect().bottom - (vv.offsetTop + vv.height));
 }
 
@@ -71,10 +78,14 @@ export function useCaretVisible(ref: RefObject<HTMLTextAreaElement | null>, valu
     const inset = document.activeElement === ta ? keyboardInset(scroller) : 0;
     ta.closest<HTMLElement>(".memo-editor")?.style.setProperty("--memo-kbd-inset", `${Math.round(inset)}px`);
     if (document.activeElement !== ta) return;
-    const viewBottom = vv ? Math.min(sr.bottom, vv.offsetTop + vv.height) : sr.bottom;
+    const unzoomed = vv && Math.abs(vv.scale - 1) <= 0.02;
+    const viewBottom = unzoomed ? Math.min(sr.bottom, vv.offsetTop + vv.height) : sr.bottom;
+    const bar = ta.closest<HTMLElement>(".memo-page")?.querySelector<HTMLElement>(".memo-editor__bar");
+    const barRect = bar?.getBoundingClientRect();
+    const viewTop = caretViewTop(sr.top, unzoomed ? vv.offsetTop : sr.top, barRect?.top, barRect?.bottom);
     const caret = measureCaret(ta);
     const taTop = ta.getBoundingClientRect().top - ta.scrollTop;
-    const delta = scrollDeltaForCaret(taTop + caret.top, taTop + caret.top + caret.height, sr.top, viewBottom);
+    const delta = scrollDeltaForCaret(taTop + caret.top, taTop + caret.top + caret.height, viewTop, viewBottom);
     if (delta) scroller.scrollTop += delta;
   }, [ref]);
 
@@ -103,13 +114,18 @@ export function useCaretVisible(ref: RefObject<HTMLTextAreaElement | null>, valu
     vv?.addEventListener("resize", later);
     vv?.addEventListener("scroll", later);
     document.addEventListener("selectionchange", later);
+    const editor = ta.closest<HTMLElement>(".memo-editor");
+    const clearInset = () => editor?.style.removeProperty("--memo-kbd-inset");
     ta.addEventListener("focus", later);
+    ta.addEventListener("blur", clearInset);
     return () => {
       cancelAnimationFrame(raf);
       vv?.removeEventListener("resize", later);
       vv?.removeEventListener("scroll", later);
       document.removeEventListener("selectionchange", later);
       ta.removeEventListener("focus", later);
+      ta.removeEventListener("blur", clearInset);
+      clearInset();
     };
   }, [ref, enabled, reveal]);
 }

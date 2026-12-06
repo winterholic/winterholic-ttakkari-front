@@ -1,6 +1,6 @@
-.notifications-page { padding-bottom: var(--tk-space-8); }
+.notifications-page { padding-block: var(--tk-space-4) var(--tk-space-8); min-width: 0; }
 .notifications-tabs {
-  margin-top: var(--tk-space-4);
+  margin: 0;
   /* 좁은 폭에서 탭 7개가 가로로 스크롤된다는 단서: 잘린 쪽 끝에만 그림자가 보이고(background-attachment: local 이 덮개 역할) 끝까지 가면 사라진다.
      선택·포커스된 탭을 scrollIntoView 할 때 옆 탭이 조금 보이게 scroll-padding 을 둔다 */
   --notifications-fade: color-mix(in srgb, var(--tk-color-text-primary) 16%, transparent);
@@ -15,7 +15,7 @@
 .notification-push-settings { min-height: var(--tk-size-touch-target-min); }
 .notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: var(--tk-space-3); flex-wrap: wrap; }
 .notifications-toolbar .tk-button { min-height: var(--tk-size-touch-target-min); }
-.notifications-day { margin-bottom: var(--tk-space-6); }
+.notifications-day { display: grid; gap: var(--tk-space-2); min-width: 0; }
 .notifications-day__title { margin: var(--tk-space-3) 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); }
 .notifications-list { list-style: none; padding: 0; margin: 0; border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); overflow: hidden; }
 .notification-row { display: flex; align-items: center; gap: var(--tk-space-2); padding-right: var(--tk-space-2); }
@@ -37,12 +37,23 @@
 .notification-row__read span { display: none; }
 .notifications-empty { margin-block: var(--tk-space-6); }
 .notifications-empty > .tk-icon { color: var(--tk-color-text-tertiary); }
-.notifications-more { display: flex; justify-content: center; margin-top: var(--tk-space-4); }
+.notifications-more { display: flex; justify-content: center; }
 @media (min-width: 640px) {
   .notification-row__icon { display: flex; }
   .notification-row__chevron { display: block; }
 }
 /* 필터 줄(체크·모두 읽음) ↔ 날짜 머리 ↔ 카드 사이: 줄 위아래 padding(12)·날짜 margin(12)·묶음 margin(24)이 겹쳐 실기기에서 한 칸씩 더 벌어졌다. 한 단계 작은 값으로 묶는다. */
 .notifications-toolbar { padding-block: var(--tk-space-1); }
-.notifications-day { margin-bottom: var(--tk-space-4); }
-.notifications-day__title { margin: var(--tk-space-2) 0; }
+.notifications-day__title { margin: 0; }
+
+.notifications-page > [role="tabpanel"] { display: grid; gap: var(--tk-space-4); min-width: 0; }
+.notifications-toolbar { padding-block: 0; }
+.notifications-toolbar > .tk-checkbox { min-height: var(--tk-size-touch-target-min); }
+.notifications-tabs { overscroll-behavior-x: contain; }
+.notification-row__meta > * { min-width: 0; overflow-wrap: anywhere; }
+.notifications-empty { margin: 0; }
+@media (max-width: 480px) {
+  .notification-row__link { padding: var(--tk-space-3); gap: var(--tk-space-2); }
+  .notification-row__meta time { margin-left: 0; }
+  .notifications-more > .tk-button { width: 100%; min-height: var(--tk-size-touch-target-min); }
+}
