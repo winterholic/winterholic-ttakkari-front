@@ -65,7 +65,7 @@ export function AssistantPage() {
         meta={s ? `${s.ready ? "검색 준비됨" : "검색 모델 불러오는 중"} · 기억 ${s.counts.memories} · 항목 ${s.counts.entities} · 문서 ${s.counts.documents}` : undefined}
       />
       <div className="tk-screen__body">
-        <div className="tk-container tk-container--md">
+        <div className="tk-container tk-container--md assistant-page">
           <div className="tk-segmented tk-segmented--block tk-segmented--scroll assistant-tabs" role="radiogroup" aria-label="비서 관리" ref={tabsRef}>
             {TABS.map((t) => (
               <label key={t.id}>
