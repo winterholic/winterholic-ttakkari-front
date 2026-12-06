@@ -33,7 +33,7 @@ export function AccountsPage() {
     <div className="tk-screen">
       <PageHeader title="계정 관리" />
       <div className="tk-screen__body">
-        <div className="tk-container tk-container--md">
+        <div className="tk-container tk-container--md accounts-page__content">
           <AccountsSection />
           <QwenWorkerSection />
           <GoogleAccountSection />

@@ -1,8 +1,4 @@
 {
- "src/features/accounts/usage.css": {
-  "nowrap-unpaired": 1,
-  "child-margin-top": 1
- },
  "src/features/canvas/canvas.css": {
   "px-literal": 1
  },
@@ -15,9 +11,6 @@
  "src/features/pms/pms.css": {
   "nowrap-unpaired": 5,
   "child-margin-top": 1
- },
- "src/features/system/resources.css": {
-  "px-literal": 2
  },
  "src/features/tasks/tasks.css": {
   "child-margin-top": 3
@@ -34,9 +27,6 @@
  },
  "src/pages/reverse.css": {
   "child-margin-top": 8
- },
- "src/pages/settings.css": {
-  "child-margin-top": 2
  },
  "src/ui/engineBadge.css": {
   "hex": 15

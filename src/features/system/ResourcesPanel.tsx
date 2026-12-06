@@ -344,6 +344,8 @@ export function ResourcesPanel() {
         id="res-panel-cpu"
         aria-labelledby="res-tab-cpu"
         data-active={tab === "cpu"}
+          aria-hidden={tab !== "cpu" || undefined}
+          inert={tab !== "cpu"}
         tabIndex={0}
       >
         {d && (
@@ -395,6 +397,8 @@ export function ResourcesPanel() {
         id="res-panel-memory"
         aria-labelledby="res-tab-memory"
         data-active={tab === "memory"}
+          aria-hidden={tab !== "memory" || undefined}
+          inert={tab !== "memory"}
         tabIndex={0}
       >
         {d && (
@@ -433,6 +437,8 @@ export function ResourcesPanel() {
         id="res-panel-gpu"
         aria-labelledby="res-tab-gpu"
         data-active={tab === "gpu"}
+          aria-hidden={tab !== "gpu" || undefined}
+          inert={tab !== "gpu"}
         tabIndex={0}
       >
         {d && (
@@ -475,6 +481,8 @@ export function ResourcesPanel() {
         id="res-panel-system"
         aria-labelledby="res-tab-system"
         data-active={tab === "system"}
+          aria-hidden={tab !== "system" || undefined}
+          inert={tab !== "system"}
         tabIndex={0}
       >
         {d && (

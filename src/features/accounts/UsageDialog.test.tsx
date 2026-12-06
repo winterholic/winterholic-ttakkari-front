@@ -257,10 +257,15 @@ describe("UsageDialog Qwen token usage", () => {
 describe("사용량 탭", () => {
   it("상단 탭으로 계정·접수 Qwen 섹션을 전환하고 로컬스토리지에 저장한다", async () => {
     renderUsage();
+    expect(document.getElementById("usage-panel-intake")?.hasAttribute("inert")).toBe(true);
+    expect(document.getElementById("usage-panel-accounts")?.hasAttribute("inert")).toBe(false);
     const intakeTab = screen.getByRole("tab", { name: "접수 Qwen" });
     expect(intakeTab.getAttribute("aria-selected")).toBe("false");
     const { act } = await import("@testing-library/react");
     await act(async () => { intakeTab.click(); });
+    expect(document.getElementById("usage-panel-accounts")?.hasAttribute("inert")).toBe(true);
+    expect(document.getElementById("usage-panel-accounts")?.getAttribute("aria-hidden")).toBe("true");
+    expect(document.getElementById("usage-panel-intake")?.hasAttribute("inert")).toBe(false);
     expect(intakeTab.getAttribute("aria-selected")).toBe("true");
     expect(localStorage.getItem("ttakkari:usage-tab")).toBe("intake");
   });

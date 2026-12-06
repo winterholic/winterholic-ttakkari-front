@@ -162,9 +162,14 @@ describe("CPU and memory history", () => {
 
   it("상단 탭으로 CPU·메모리·GPU·시스템 섹션을 전환하고 로컬스토리지에 저장한다", async () => {
     renderIt(true);
+    expect(document.getElementById("res-panel-memory")?.hasAttribute("inert")).toBe(true);
+    expect(document.getElementById("res-panel-cpu")?.hasAttribute("inert")).toBe(false);
     const memTab = screen.getByRole("tab", { name: "메모리" });
     expect(memTab.getAttribute("aria-selected")).toBe("false");
     await act(async () => { memTab.click(); });
+    expect(document.getElementById("res-panel-cpu")?.hasAttribute("inert")).toBe(true);
+    expect(document.getElementById("res-panel-cpu")?.getAttribute("aria-hidden")).toBe("true");
+    expect(document.getElementById("res-panel-memory")?.hasAttribute("inert")).toBe(false);
     expect(memTab.getAttribute("aria-selected")).toBe("true");
     expect(localStorage.getItem("ttakkari:resources-tab")).toBe("memory");
   });

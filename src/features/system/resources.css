@@ -1,6 +1,6 @@
 /* 서버 리소스(/resources). usage.css 와 같은 결: 숫자를 크게, 막대는 굵게. 디자인 시스템 토큰만 쓴다. */
 /* 헤더와 첫 줄 사이는 파일(.files-tabs)·비서 관리(.assistant-tabs)와 같은 space-4. 필터바로 시작하는 메모·보관함은 필터바가 따로 12px 를 둔다. */
-.res { display: flex; flex-direction: column; gap: var(--tk-space-4); padding-top: var(--tk-space-4); }
+.res { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; padding-block: var(--tk-space-4) var(--tk-space-6); }
 .res [role="tabpanel"][data-active="false"] {
   position: absolute; width: var(--tk-space-px); height: var(--tk-space-px); padding: 0; margin: calc(-1 * var(--tk-space-px));
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -12,7 +12,7 @@
 .res-section-title { margin: 0; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-semibold) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
 .res-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); }
 
-.res-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--tk-space-3); }
+.res-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--tk-space-3); }
 .res-gauge {
   display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; padding: var(--tk-space-3) var(--tk-space-4);
   border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default);
@@ -25,7 +25,7 @@
 .res-gauge__detail { display: flex; flex-direction: column; gap: var(--tk-space-1); color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-variant-numeric: tabular-nums; }
 
 .res-cores { display: flex; flex-direction: column; gap: var(--tk-space-2); }
-.res-cores__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--tk-space-1-5) var(--tk-space-5); margin: 0; padding: 0; list-style: none; }
+.res-cores__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr)); gap: var(--tk-space-1-5) var(--tk-space-5); margin: 0; padding: 0; list-style: none; }
 .res-core { display: grid; grid-template-columns: 1.5rem 1fr 2rem; align-items: center; gap: var(--tk-space-1-5); min-width: 0; }
 .res-core__label, .res-core__pct { color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / 1 var(--tk-font-family-mono); font-variant-numeric: tabular-nums; }
 .res-core__pct { text-align: right; }
@@ -36,7 +36,7 @@
 .res-net__item { display: inline-flex; align-items: baseline; gap: var(--tk-space-2); color: var(--tk-color-text-primary); font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-mono); font-variant-numeric: tabular-nums; }
 .res-net__label { color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / 1 var(--tk-font-family-sans); }
 
-.res-procs-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--tk-space-4); }
+.res-procs-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--tk-space-4); }
 .res-procs { display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; }
 .res-procs__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); }
 .res-proc { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 4.5rem; align-items: center; gap: var(--tk-space-2); padding: var(--tk-space-2) var(--tk-space-3); }
@@ -48,13 +48,13 @@
 .res-proc__num[data-strong] { color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-medium); }
 
 .res-history { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }
-.res-history__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--tk-space-3); }
+.res-history__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--tk-space-3); }
 .res-history__head > div:first-child { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; }
-.res-history__ranges { display: inline-flex; flex: none; gap: var(--tk-space-1); padding: var(--tk-space-1); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); }
+.res-history__ranges { display: inline-flex; flex-wrap: wrap; max-width: 100%; flex: 0 1 auto; gap: var(--tk-space-1); padding: var(--tk-space-1); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); }
 .res-history__ranges button { position: relative; min-height: 2rem; padding: 0 var(--tk-space-2); border: 0; border-radius: var(--tk-radius-sm); background: transparent; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-medium) var(--tk-font-size-xs) / 1 var(--tk-font-family-sans); cursor: pointer; }
 .res-history__ranges button[aria-pressed="true"] { background: var(--tk-color-surface-default); color: var(--tk-color-text-primary); box-shadow: var(--tk-shadow-sm); }
-@media (pointer: coarse) { .res-history__ranges button::after { content: ""; position: absolute; inset: calc((var(--tk-size-touch-target-min) - 2rem) / -2) 0; } .res-history__ranges button { min-width: var(--tk-size-touch-target-min); } }
-.res-history__ranges button:focus-visible { outline: 2px solid var(--tk-color-border-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .res-history__ranges button { min-width: var(--tk-size-touch-target-min); min-height: var(--tk-size-touch-target-min); } }
+.res-history__ranges button:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-border-focus); outline-offset: var(--tk-focus-ring-offset); }
 .res-history__plot-wrap { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; }
 .res-history__plot { display: block; width: 100%; height: 14rem; overflow: visible; }
 .res-history__tick line { stroke: var(--tk-color-border-subtle); stroke-width: 1; }
@@ -75,7 +75,7 @@
 .res { container-type: inline-size; }
 .res-cols, .res-main, .res-side { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; }
 /* 탭줄은 기간 선택까지 한 줄로 이어진다. 밑줄을 탭 묶음이 아니라 줄 전체에 둔다. */
-.res__tabs-wrap { align-items: flex-end; flex-wrap: nowrap; gap: var(--tk-space-4); border-bottom: var(--tk-border-width-hairline) solid var(--tk-component-tabs-border); }
+.res__tabs-wrap { align-items: flex-end; flex-wrap: wrap; gap: var(--tk-space-2) var(--tk-space-4); border-bottom: var(--tk-border-width-hairline) solid var(--tk-component-tabs-border); }
 .res__tabs { border-bottom: 0; }
 .res__tabs-wrap > .res-history__ranges { margin-bottom: var(--tk-space-1-5); }
 /* 그래프 카드 안에 하나뿐인 지표는 위 구분선이 필요 없다(카드 위쪽에 줄이 한 번 더 그어졌다). */
@@ -90,4 +90,14 @@
   .res-cols:has(> .res-side) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: var(--tk-space-5); align-items: start; }
   .res-gauge { padding: var(--tk-space-4) var(--tk-space-5); }
   .res-cores__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tk-space-2) var(--tk-space-5); }
+}
+
+.res-gauge__top { flex-wrap: wrap; }
+.res-gauge__detail, .res-note, .res-net__item, .res-proc__num { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 28rem) {
+  .res__tabs { flex-basis: 100%; }
+  .res__tabs-wrap > .res-history__ranges { margin-inline-start: auto; }
+  .res-proc { grid-template-columns: minmax(0, 1fr) minmax(0, 3.5rem) minmax(0, 4rem); }
+  .res-cores__grid { gap: var(--tk-space-2); padding: var(--tk-space-3); }
+  .res-gauge { padding: var(--tk-space-3); }
 }

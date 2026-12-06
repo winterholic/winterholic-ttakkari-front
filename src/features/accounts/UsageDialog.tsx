@@ -255,6 +255,8 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
           id="usage-panel-accounts"
           aria-labelledby="usage-tab-accounts"
           data-active={tab === "accounts"}
+          aria-hidden={tab !== "accounts" || undefined}
+          inert={tab !== "accounts"}
           tabIndex={0}
         >
           {allLimited && (
@@ -384,6 +386,8 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
           id="usage-panel-intake"
           aria-labelledby="usage-tab-intake"
           data-active={tab === "intake"}
+          aria-hidden={tab !== "intake" || undefined}
+          inert={tab !== "intake"}
           tabIndex={0}
         >
           <section className="usage-card qwen-usage" aria-label="Qwen 로컬 모델 토큰 사용량">
