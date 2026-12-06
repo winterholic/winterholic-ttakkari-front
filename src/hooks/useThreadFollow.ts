@@ -38,22 +38,53 @@ interface Anchor {
  * 그런 메시지가 없으면(한 메시지가 화면을 채움) 걸쳐 있는 첫 메시지를 쓴다.
  * 더보기 버튼(.thread-older) 등 상단 컨트롤은 앵커에서 제외한다.
  */
-function findAnchor(container: HTMLElement): Anchor | null {
+export function findAnchor(container: HTMLElement, body: HTMLElement | null): Anchor | null {
   const containerRect = container.getBoundingClientRect();
-  const candidates = container.querySelectorAll<HTMLElement>(
-    ".tk-message, .report-message, article[data-author]",
-  );
-  let straddling: Anchor | null = null;
-  for (let i = 0; i < candidates.length; i++) {
+  const selector = ".tk-message, .report-message, article[data-author]";
+  // 스레드의 메시지는 inner의 직계 자식이며 normal-flow 세로 flex로 배치된다.
+  // 접힌 카드 내부의 같은 클래스는 독립 메시지가 아니므로 앵커 후보에서 제외한다.
+  const candidates = body
+    ? body.querySelectorAll<HTMLElement>(":scope > .tk-message, :scope > .report-message, :scope > article[data-author]")
+    : container.querySelectorAll<HTMLElement>(selector);
+  const top = containerRect.top + 2;
+  const bottom = containerRect.bottom - 2;
+  const anchor = (el: HTMLElement, rect: DOMRect): Anchor => ({ element: el, topOffset: rect.top - containerRect.top });
+
+  // 비표준 구조에 대해서는 기존 순차 검색을 유지한다.
+  if (!body) {
+    let straddling: Anchor | null = null;
+    for (const el of candidates) {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom > top && rect.top < bottom) {
+        if (rect.top >= containerRect.top - 2) return anchor(el, rect);
+        straddling ??= anchor(el, rect);
+      }
+    }
+    return straddling;
+  }
+
+  // 메시지의 시작 좌표는 DOM 순서대로 증가한다. 긴 대화에서 모든 과거
+  // 메시지의 layout rect를 읽지 않고 첫 화면 내 시작점부터 확인한다.
+  let low = 0;
+  let high = candidates.length;
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (candidates[mid].getBoundingClientRect().top < containerRect.top - 2) low = mid + 1;
+    else high = mid;
+  }
+  for (let i = low; i < candidates.length; i++) {
     const el = candidates[i];
     const rect = el.getBoundingClientRect();
-    if (rect.bottom > containerRect.top + 2 && rect.top < containerRect.bottom - 2) {
-      const anchor = { element: el, topOffset: rect.top - containerRect.top };
-      if (rect.top >= containerRect.top - 2) return anchor;
-      straddling ??= anchor;
-    }
+    if (rect.top >= bottom) break;
+    if (rect.bottom > top) return anchor(el, rect);
   }
-  return straddling;
+  // 긴 메시지 하나가 화면 전체를 덮는 경우에는 그 메시지를 사용한다.
+  if (low > 0) {
+    const el = candidates[low - 1];
+    const rect = el.getBoundingClientRect();
+    if (rect.bottom > top && rect.top < bottom) return anchor(el, rect);
+  }
+  return null;
 }
 
 /**
@@ -148,10 +179,10 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       if (e.deltaY < 0) {
         // 사용자가 위로 휠을 굴림 -> 하단 96px 이내여도 즉각 자동 따라가기 해제
         isFollowing.current = false;
-        currentAnchor.current = findAnchor(el);
+        currentAnchor.current = findAnchor(el, inner.current);
       } else if (e.deltaY > 0) {
         // 아래로 굴림: 바닥 근처에 오면 자동 따라가기 복귀는 onScroll이 처리
-        currentAnchor.current = findAnchor(el);
+        currentAnchor.current = findAnchor(el, inner.current);
       }
     };
 
@@ -215,7 +246,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       if (SCROLL_KEYS.includes(e.key)) userMoved();
       if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home") {
         isFollowing.current = false;
-        currentAnchor.current = findAnchor(el);
+        currentAnchor.current = findAnchor(el, inner.current);
       } else if (e.key === "End" || ((e.metaKey || e.ctrlKey) && e.key === "ArrowDown")) {
         // 바닥으로 가겠다는 뜻이다. 1~2초 걸리는 부드러운 이동 중에 스트리밍이 자라 도착 시점의 gap 이 기준을 넘어도 바닥을 따라간다.
         isFollowing.current = true;
@@ -254,7 +285,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
         if (isUserInteracting.current || touchScrollUntil.current > performance.now()) {
           isFollowing.current = false;
         }
-        currentAnchor.current = findAnchor(el);
+        currentAnchor.current = findAnchor(el, inner.current);
         if (!isFollowing.current && gap > NEAR_BOTTOM) {
           setJump(true);
         }
@@ -303,7 +334,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       // iOS에서 관성 스크롤 도중 scrollTop 대입은 제스처를 중단하거나 직전 앵커로 되돌릴 수 있다.
       // 이 구간은 브라우저에 맡기고 새 기준만 기억한다. 명시적 하단 이동은 아래 toBottom이 처리한다.
       if (touchDragging.current || (!isFollowing.current && touchScrollUntil.current > performance.now())) {
-        currentAnchor.current = isFollowing.current ? null : findAnchor(el);
+        currentAnchor.current = isFollowing.current ? null : findAnchor(el, inner.current);
         if (!isFollowing.current && el.scrollHeight - el.scrollTop - el.clientHeight > NEAR_BOTTOM) setJump(true);
         return;
       }
@@ -326,7 +357,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
         } else if (!hold.anchor && el.scrollHeight > hold.scrollHeight) {
           // 화면에 기준 메시지가 없었다: 아래에서부터의 거리로 되돌린다
           moveBy(() => { el.scrollTop = el.scrollHeight - hold.fromBottom; });
-          currentAnchor.current = findAnchor(el);
+          currentAnchor.current = findAnchor(el, inner.current);
           pendingHold.current = null;
           held = true;
         }
@@ -372,7 +403,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     const el = ref.current;
     if (!el) return;
     isFollowing.current = false;
-    const anchor = findAnchor(el);
+    const anchor = findAnchor(el, inner.current);
     currentAnchor.current = anchor;
     pendingHold.current = { anchor, fromBottom: el.scrollHeight - el.scrollTop, scrollHeight: el.scrollHeight };
   }, []);
