@@ -323,3 +323,9 @@
     flex: 1;
   }
 }
+
+.creative-home, .creative-workspace { min-width: 0; }
+.creative-home > *, .creative-workspace > *, .creative-panel > *, .creative-create > * { min-width: 0; }
+.creative-field, .creative-hint, .creative-toolbar, .creative-section-heading { overflow-wrap: anywhere; }
+.creative-toolbar > .tk-button, .creative-controls > .tk-button { max-width: 100%; white-space: normal; height: auto; }
+@media (pointer: coarse) { .creative-home .tk-button, .creative-workspace .tk-button { min-height: var(--tk-size-touch-target-min); } }
