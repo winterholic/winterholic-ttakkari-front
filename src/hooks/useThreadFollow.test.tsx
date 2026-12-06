@@ -328,6 +328,24 @@ describe("useThreadFollow 이전 대화 불러오기 뒤 탐색", () => {
     expect(t.thread.scrollTop).toBe(900 + 80 + 40 - VIEW);
   });
 
+  it("터치 탐색 중 scroll 이벤트보다 ResizeObserver가 먼저 와도 사용자 위치를 되돌리지 않는다", () => {
+    const t = setup();
+    t.layout();
+    act(() => {
+      t.thread.dispatchEvent(new TouchEvent("touchstart", { touches: [{ clientY: 100 } as Touch] }));
+      t.thread.dispatchEvent(new TouchEvent("touchmove", { touches: [{ clientY: 180 } as Touch] }));
+      t.thread.scrollTop = 500;
+    });
+    t.grow(80);
+    expect(t.thread.scrollTop).toBe(500);
+    act(() => t.thread.dispatchEvent(new Event("scroll")));
+    act(() => t.thread.dispatchEvent(new TouchEvent("touchend", { touches: [] })));
+    // 손을 뗀 뒤에도 관성으로 이동한다. scroll 이벤트 전에 높이 변화가 도착한다.
+    act(() => { t.thread.scrollTop = 350; });
+    t.grow(80);
+    expect(t.thread.scrollTop).toBe(350);
+  });
+
   it("touchcancel 만으로도 상호작용 상태가 풀린다(pointercancel 없이)", () => {
     const t = setup();
     t.layout();

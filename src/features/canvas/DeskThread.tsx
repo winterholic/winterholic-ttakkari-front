@@ -1,9 +1,12 @@
-import { Fragment, useCallback, useEffect, useRef } from "react";
+import { Fragment, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cancelRun } from "../../api/client";
 import type { RunOut } from "../../api/types";
 import { RunBlock } from "../chat/RunBlock";
 import { Art } from "../../ui/Art";
+import { Icon } from "../../ui/Icon";
+import { useThreadFollow } from "../../hooks/useThreadFollow";
+import "../chat/thread.css";
 
 /**
  * 캔버스 옆 패널의 따까리 대화. 입력은 캔버스 아래 떠 있는 입력창 하나로 받는다.
@@ -31,23 +34,16 @@ export function DeskThread({
   onSuggest: (text: string) => void;
 }) {
   const qc = useQueryClient();
-  const ref = useRef<HTMLDivElement>(null);
+  const { ref, inner, jump, toBottom } = useThreadFollow(deskId);
   const refresh = useCallback(() => {
     void qc.invalidateQueries({ queryKey: ["runs", deskId] });
     void qc.invalidateQueries({ queryKey: ["tasks"] });
   }, [qc, deskId]);
   const stop = useCallback((id: string) => void cancelRun(id).then(refresh), [refresh]);
-  const last = runs[runs.length - 1];
-
-  // 새 메시지·답이 오면 맨 아래를 보여 준다. 패널은 짧은 기록이라 읽던 자리 보존보다 최신이 중요하다.
-  useEffect(() => {
-    const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [runs.length, last?.status, last?.result_text]);
 
   return (
-    <div className="desk-thread tk-screen__body" ref={ref} role="log" aria-label="따까리 대화" aria-live="polite">
-      <div className="tk-thread__inner desk-thread__inner">
+    <div className="desk-thread tk-thread tk-screen__body" ref={ref} role="log" aria-label="따까리 대화" aria-live="polite">
+      <div className="tk-thread__inner desk-thread__inner" ref={inner}>
         {pending && (
           <p className="tk-thinking">
             <span className="tk-spinner tk-spinner--sm" aria-hidden />
@@ -86,6 +82,11 @@ export function DeskThread({
             />
           </Fragment>
         ))}
+        {jump && (
+          <button className="tk-jump" type="button" onClick={toBottom}>
+            새 메시지 <Icon name="arrow-down" />
+          </button>
+        )}
       </div>
     </div>
   );

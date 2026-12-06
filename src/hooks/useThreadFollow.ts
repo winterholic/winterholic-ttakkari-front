@@ -11,6 +11,9 @@ export interface ThreadFollowState {
 
 // 이 거리 안이면 바닥으로 본다(새 메시지 버튼이 사라지는 기준과 같다).
 const NEAR_BOTTOM = 48;
+// iOS 관성 스크롤 동안 계속 들어오는 scroll 이벤트로 갱신하는 quiet window.
+// 프로그램 scroll 이벤트 분류에는 쓰지 않는다.
+const TOUCH_SCROLL_QUIET_MS = 180;
 const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
 
 function isEditable(target: EventTarget | null): boolean {
@@ -95,6 +98,8 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
   const isFollowing = useRef(true);
   // 2. 사용자가 직접 포인터/스크롤바를 잡고 있는지 여부
   const isUserInteracting = useRef(false);
+  const touchDragging = useRef(false);
+  const touchScrollUntil = useRef(0);
   // 3. 우리가 방금 대입한 scrollTop. 이 값과 같은 scroll 이벤트만 우리 것으로 보고 한 번 무시한다.
   const programScrollTop = useRef<number | null>(null);
   // 4. 이전 대화 더 보기를 누른 시점의 기준점. 데이터가 실제로 붙은 첫 갱신에서 쓰고 버린다.
@@ -118,6 +123,8 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
   useEffect(() => {
     isFollowing.current = true;
     isUserInteracting.current = false;
+    touchDragging.current = false;
+    touchScrollUntil.current = 0;
     programScrollTop.current = null;
     pendingHold.current = null;
     currentAnchor.current = null;
@@ -149,32 +156,49 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     };
 
     let touchStartY = 0;
+    let previousTouchY = 0;
     // 터치는 손가락이 떨어질 때(touchend/touchcancel)까지 상호작용 중이다.
     // 브라우저는 스크롤을 넘겨받는 순간 같은 터치의 pointercancel 을 먼저 보내므로, 그것으로 상태를 끄면 손가락이 눌린 채의 드래그가 상호작용으로 읽히지 않는다.
     let touchActive = false;
     const onTouchStart = (e: TouchEvent) => {
       touchActive = true;
+      touchDragging.current = false;
+      touchScrollUntil.current = 0;
       isUserInteracting.current = true;
       if (e.touches.length > 0) {
         touchStartY = e.touches[0].clientY;
+        previousTouchY = touchStartY;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
       userMoved();
       if (e.touches.length > 0) {
-        const delta = e.touches[0].clientY - touchStartY;
-        if (delta > 3) {
-          // 화면을 아래로 당김 (위쪽 내용을 보려고 함) -> 즉각 자동 따라가기 해제
+        const y = e.touches[0].clientY;
+        const step = y - previousTouchY;
+        previousTouchY = y;
+        const wasDragging = touchDragging.current;
+        if (Math.abs(y - touchStartY) > 3 || Math.abs(step) > 3) {
+          touchDragging.current = true;
+          touchScrollUntil.current = performance.now() + TOUCH_SCROLL_QUIET_MS;
+        }
+        if (step > 3 || (!wasDragging && y - touchStartY > 3)) {
+          // 시작점이 아닌 직전 위치로 방향을 판단해 한 제스처 안의 방향 전환도 허용한다.
           isFollowing.current = false;
-          currentAnchor.current = findAnchor(el);
+          currentAnchor.current = null;
         }
       }
     };
 
     const onTouchEnd = () => {
+      if (touchDragging.current) touchScrollUntil.current = performance.now() + TOUCH_SCROLL_QUIET_MS;
+      touchDragging.current = false;
       touchActive = false;
       isUserInteracting.current = false;
+    };
+    const onTouchCancel = () => {
+      onTouchEnd();
+      touchScrollUntil.current = 0;
     };
 
     const onPointerDown = () => {
@@ -207,6 +231,9 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       const own = programScrollTop.current;
       programScrollTop.current = null;
       if (own !== null && Math.abs(el.scrollTop - own) < 1) return;
+      if (touchDragging.current || touchScrollUntil.current > performance.now()) {
+        touchScrollUntil.current = performance.now() + TOUCH_SCROLL_QUIET_MS;
+      }
       // 사용자 스크롤(휠·터치·키보드·스크롤바)이나 브라우저 자체 보정이다. 어느 쪽이든 지금 위치가 새 기준이다.
       pendingHold.current = null;
 
@@ -224,7 +251,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       } else {
         // 바닥에서 벗어나 있음:
         // 사용자가 직접 입력(터치, 스크롤바 드래그 등) 중인 경우에만 isFollowing 해제
-        if (isUserInteracting.current) {
+        if (isUserInteracting.current || touchScrollUntil.current > performance.now()) {
           isFollowing.current = false;
         }
         currentAnchor.current = findAnchor(el);
@@ -238,7 +265,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     el.addEventListener("touchstart", onTouchStart, { passive: true });
     el.addEventListener("touchmove", onTouchMove, { passive: true });
     el.addEventListener("touchend", onTouchEnd, { passive: true });
-    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchCancel, { passive: true });
     el.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
     window.addEventListener("pointercancel", onPointerUp, { passive: true });
@@ -250,7 +277,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchend", onTouchEnd);
-      el.removeEventListener("touchcancel", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchCancel);
       el.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
@@ -273,6 +300,13 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     };
 
     const ro = new ResizeObserver(() => {
+      // iOS에서 관성 스크롤 도중 scrollTop 대입은 제스처를 중단하거나 직전 앵커로 되돌릴 수 있다.
+      // 이 구간은 브라우저에 맡기고 새 기준만 기억한다. 명시적 하단 이동은 아래 toBottom이 처리한다.
+      if (touchDragging.current || (!isFollowing.current && touchScrollUntil.current > performance.now())) {
+        currentAnchor.current = isFollowing.current ? null : findAnchor(el);
+        if (!isFollowing.current && el.scrollHeight - el.scrollTop - el.clientHeight > NEAR_BOTTOM) setJump(true);
+        return;
+      }
       if (isFollowing.current) {
         // 바닥 따라가기 모드: 항상 바닥으로 맞춘다
         moveBy(() => { el.scrollTop = el.scrollHeight - el.clientHeight; });
@@ -319,6 +353,8 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     if (!el) return;
     isFollowing.current = true;
     isUserInteracting.current = false;
+    touchDragging.current = false;
+    touchScrollUntil.current = 0;
     pendingHold.current = null;
     programScrollTop.current = null;
     currentAnchor.current = null;
