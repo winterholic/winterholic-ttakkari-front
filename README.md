@@ -34,3 +34,7 @@ pnpm dev
 계정 관리(`/accounts`)는 기존 설정과 통합했다. `/settings` 링크는 같은 섹션으로 이동한다.
 계정 목록은 DB 정보부터 표시하고 로그인 상태를 각 행에서 독립 조회한다. 상태 조회 오류는
 해당 행에서 다시 확인하며 다른 계정의 켜기·순서 변경을 막지 않는다.
+
+### 프론트 품질 CI
+
+`Frontend quality` GitHub Actions는 main push/PR/수동 실행에서 Node 24·pnpm 10, frozen lockfile, 환경 파일 미사용으로 `pnpm lint`, `pnpm build`, `pnpm test --run --maxWorkers=2`를 실행한다. 설치 성공 후 각 검증은 앞 검증의 실패와 별개로 실행한다. 동일 ref에서 새 실행이 시작되면 오래된 실행을 취소한다. 실제 API·계정·시크릿은 설정하지 않으며, 브라우저 layout sweep과 iOS 실기기 검증은 별도다.

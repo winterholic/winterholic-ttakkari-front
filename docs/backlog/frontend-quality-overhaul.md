@@ -62,3 +62,5 @@
 - UI-05/06/07 6차: 계정 관리/사용량/서버 리소스 좁은 콘텐츠 폭에서 계정명·수치·관리 버튼·기간 선택 배치 및 터치 크기 개선. 비활성 탭 DOM은 유지하되 inert/aria-hidden으로 키보드·접근성 트리 제외, 기존 탭 전환 테스트에 계약 검사 추가. 수정 CSS 규칙 재계산 기준선 50→44건. 전체 lint/Vitest/실기기 미실행.
 
 - UI-05/06/07 7차: 메모 편집/태그 터치 영역, 캘린더 좁은 폭 도구줄·일정 폼 safe-area, 알림 목록 및 푸시 설정 정비. 메모 캐럿 sticky 도구막대/visual viewport 경계 보완 및 blur/unmount 시 여백 회수, 순수 좌표 회귀 테스트 추가. 수정 CSS 규칙 재계산 기준선 44→39건. 전체 lint/Vitest/실기기 미실행.
+
+- UI-08 2차: GitHub Actions Frontend quality 추가. main push/PR/수동 실행, frozen lockfile·Node 24/pnpm 10·환경 파일 미사용, lint+UI/coverage·타입/build·Vitest 각각 실행, 동일 ref 이전 실행 취소 및 20분 상한. 레포의 최초 CI 실행 결과 확인 필요; 브라우저 sweep 및 실기기 검증은 별개.
