@@ -1,28 +1,15 @@
-import { Link } from "react-router";
 import { PageHeader } from "../shell/PageHeader";
 import { moreFeatures } from "../shell/features";
-import { Icon } from "../ui/Icon";
-import "./more.css";
+import { FeatureDirectory } from "../shell/FeatureDirectory";
 
-/**
- * 모바일 하단 탭의 더보기. 탭 다섯(채팅·회사·메모·캘린더·더보기)에 들지 못한 기능(shell/features.ts)을 타일로 모은다.
- * 데스크톱 사이드바의 부가 기능 모달과 같은 목록이라, 새 기능은 features.ts 에 넣으면 여기에도 나온다.
- * 바텀 시트를 쓰지 않기로 해서(ui/sheetGuard.test.ts) 시트 대신 화면 하나로 둔다.
- */
+/** 모바일 더보기는 하단 탭에 없는 기능을 검색 가능한 디렉터리로 제공한다. */
 export function MorePage() {
   return (
     <div className="tk-screen">
       <PageHeader title="더보기" />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--md">
-          <nav className="more-grid" aria-label="더보기 메뉴">
-            {moreFeatures().map((a) => (
-              <Link key={a.root} className="more-grid__item" to={a.to}>
-                <Icon name={a.icon} />
-                <span>{a.label}</span>
-              </Link>
-            ))}
-          </nav>
+          <FeatureDirectory features={moreFeatures()} label="더보기 메뉴" />
         </div>
       </div>
     </div>

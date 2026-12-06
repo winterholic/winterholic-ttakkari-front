@@ -38,3 +38,5 @@
 - 2026-12-06: 정적 감사 기반 계획 등록. 기존 157 lint baseline, 수동 sweep 경로 누락, DeskThread 강제 하단 이동, 일반 채팅 touch/ResizeObserver 충돌 후보 확인. 실기기 원인은 미확정.
 
 - UI-01 1차 구현: DeskThread 강제 scrollTop 제거 및 공통 훅 적용, 터치 드래그/관성 구간에서 ResizeObserver 직접 보정 억제, 관련 회귀 테스트 추가. 정적 확인만 수행; tsc/vitest 및 실제 iOS 실행은 아직 필요. UI-01은 열린 상태로 유지.
+
+- UI-04 1차 구현: 모바일 더보기와 데스크톱 부가 기능 모달을 공통 FeatureDirectory로 통합, 5개 카테고리·설명 검색·기기 로컬 즐겨찾기·미분류 fallback, 기존 링크 보존 테스트와 검색/즐겨찾기 테스트 추가. 최근 사용 및 실제 화면/테스트 실행 검증은 미완료.

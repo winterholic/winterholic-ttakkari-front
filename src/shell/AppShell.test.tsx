@@ -122,7 +122,7 @@ describe("AppShell 인증 가드", () => {
     within(nav).getByRole("button", { name: "부가 기능" }).click();
     const dialog = await screen.findByRole("dialog", { name: "부가 기능" });
     const links = within(dialog).getAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/research", "/remote-desktop", "/notifications", "/weather", "/workspace", "/library", "/context-library", "/context-sharing", "/knowledge-library", "/collect", "/files", "/memos", "/calendar", "/checklists", "/meetings", "/pms", "/wbs", "/games", "/creative", "/logs", "/design-systems", "/harness", "/artcraft", "/github", "/repo-appraisal", "/reverse", "/notebooklm", "/tts", "/stocks"]);
+    expect(links.map((l) => l.getAttribute("href")).sort()).toEqual(["/research", "/remote-desktop", "/notifications", "/weather", "/workspace", "/library", "/context-library", "/context-sharing", "/knowledge-library", "/collect", "/files", "/memos", "/calendar", "/checklists", "/meetings", "/pms", "/wbs", "/games", "/creative", "/logs", "/design-systems", "/harness", "/artcraft", "/github", "/repo-appraisal", "/reverse", "/notebooklm", "/tts", "/stocks"].sort());
     expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.getAttribute("href"))).toEqual(["/memos"]);
   });
 
@@ -154,7 +154,7 @@ describe("AppShell 인증 가드", () => {
     within(screen.getByRole("navigation", { name: "영역" })).getByRole("link", { name: "더보기" }).click();
     const more = await screen.findByRole("navigation", { name: "더보기 메뉴" });
     const links = within(more).getAllByRole("link");
-    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+    expect(links.map((l) => [l.getAttribute("aria-label"), l.getAttribute("href")]).sort()).toEqual([
       ["AI Research Lab", "/research"],
       ["원격 데스크톱", "/remote-desktop"],
       ["알림", "/notifications"],
@@ -182,7 +182,7 @@ describe("AppShell 인증 가드", () => {
       ["NotebookLM", "/notebooklm"],
       ["음성 생성", "/tts"],
       ["주식 투자", "/stocks"],
-    ]);
+    ].sort());
   });
 
   it("회사 모드(/work)에서도 채팅이 켜진다", () => {

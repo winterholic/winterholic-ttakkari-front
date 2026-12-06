@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { FEATURES, featureAt } from "./features";
+import { FeatureDirectory } from "./FeatureDirectory";
 
 /** 개인·회사는 필터가 아니라 각각의 대화 홈이다. 메뉴에서 목적지를 고른다. */
 export function ConversationLinks() {
@@ -72,23 +73,7 @@ export function SidebarLinks() {
 function FeaturesDialog({ open, onClose, currentRoot }: { open: boolean; onClose: () => void; currentRoot?: string }) {
   return (
     <Dialog open={open} onClose={onClose} title="부가 기능" id="features-dialog">
-      <nav className="feature-grid" aria-label="부가 기능 목록">
-        {FEATURES.map((f) => (
-          <Link
-            key={f.root}
-            className="feature-grid__item"
-            to={f.to}
-            aria-current={f.root === currentRoot ? "page" : undefined}
-            onClick={onClose}
-          >
-            <Icon name={f.icon} />
-            <span className="feature-grid__text">
-              <span className="feature-grid__label">{f.label}</span>
-              <span className="feature-grid__desc">{f.description}</span>
-            </span>
-          </Link>
-        ))}
-      </nav>
+      {open && <FeatureDirectory features={FEATURES} label="부가 기능 목록" currentRoot={currentRoot} onNavigate={onClose} />}
     </Dialog>
   );
 }

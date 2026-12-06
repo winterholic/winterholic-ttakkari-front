@@ -61,3 +61,56 @@ export function featureAt(pathname: string): Feature | undefined {
 
 /** 모바일 더보기 화면에 모을 기능: 하단 탭에 자리가 없는 것 전부. */
 export const moreFeatures = (): Feature[] => FEATURES.filter((f) => !f.mobileTab && f.mobileMore !== false);
+
+/** 탐색 디렉터리의 분류와 검색. 신규 기능은 명시적으로 분류하기 전에도 기타에 노출된다. */
+export const FEATURE_GROUPS = {
+  "업무·생산성": [
+    "notifications",
+    "workspace",
+    "library",
+    "files",
+    "memos",
+    "calendar",
+    "checklists",
+    "meetings",
+    "pms",
+    "wbs"
+  ],
+  "AI·지식·연구": [
+    "research",
+    "context-library",
+    "context-sharing",
+    "knowledge-library",
+    "collect",
+    "notebooklm"
+  ],
+  "개발·운영": [
+    "remote-desktop",
+    "logs",
+    "design-systems",
+    "harness",
+    "github",
+    "repo-appraisal",
+    "reverse"
+  ],
+  "창작·미디어": [
+    "games",
+    "creative",
+    "artcraft",
+    "tts"
+  ],
+  "생활·금융": [
+    "weather",
+    "stocks"
+  ]
+} as const;
+
+export function groupFeatures(features: readonly Feature[], query = "") {
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const visible = features.filter((f) => terms.every((term) => `${f.label} ${f.description} ${f.root}`.toLocaleLowerCase().includes(term)));
+  const groups = Object.entries(FEATURE_GROUPS).map(([label, roots]) => ({
+    label, items: visible.filter((f) => (roots as readonly string[]).includes(f.root)),
+  }));
+  const other = visible.filter((f) => !groups.some((group) => group.items.includes(f)));
+  return [...groups, { label: "기타", items: other }].filter((group) => group.items.length > 0);
+}
