@@ -122,7 +122,7 @@ export function LibraryPage() {
       <PageHeader title="보관함" meta={list.isSuccess ? `${tabTitle} ${items.length}${list.hasNextPage ? "+" : ""}개` : undefined} />
       <ArtifactViewerHost alwaysOpen onDelete={setToDelete} onMove={(a) => !move.isPending && move.mutate(a)} resolveInitial={(id) => items.find((a) => a.id === id)}>
         <div className="tk-screen__body">
-          <div className="tk-container tk-container--full">
+          <div className="tk-container tk-container--full library-page__filters">
             <div className="tk-segmented tk-segmented--block library-tabs" role="radiogroup" aria-label="보관함 구분">
               {AREAS.map((t) => (
                 <label key={t.area}>

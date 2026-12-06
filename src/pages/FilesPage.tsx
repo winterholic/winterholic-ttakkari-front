@@ -60,7 +60,7 @@ export function FilesPage() {
       <PageHeader title="파일" meta={tab === "find" && ws ? `${ws.name} · ${ws.root_path}` : "폰에서 내 컴퓨터로 보내기"} />
       <ArtifactViewerHost>
         <div className="tk-screen__body">
-          <div className="tk-container tk-container--md">
+          <div className="tk-container tk-container--md files-page__content">
             <div className="tk-segmented tk-segmented--block files-tabs" role="radiogroup" aria-label="파일">
               <label>
                 <input type="radio" name="files-tab" checked={tab === "send"} onChange={() => setNav({ tab: null })} />

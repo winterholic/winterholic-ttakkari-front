@@ -9,7 +9,7 @@
 .tk-code__row[data-marked] { background: var(--tk-color-ink-line-highlight); box-shadow: inset var(--tk-border-width-accent) 0 0 var(--tk-color-ink-line-highlight-marker); }
 @media (hover: hover) { .tk-code__row:not([data-marked]):hover { background: var(--tk-color-ink-hover); } }
 .tk-code__no {
-  position: sticky; left: 0; z-index: 1; flex: none; align-self: stretch; box-sizing: content-box;
+  position: sticky; left: 0; z-index: var(--tk-z-index-raised); flex: none; align-self: stretch; box-sizing: content-box;
   width: var(--tk-_no-w, 3ch); margin: 0; padding: 0 var(--tk-space-3);
   border: 0; border-right: var(--tk-border-width-hairline) solid var(--tk-color-ink-border); border-radius: 0;
   background: var(--tk-component-code-block-bg); color: var(--tk-color-ink-line-number);
@@ -36,3 +36,7 @@
 .tk-media video { width: 100%; max-width: 60rem; max-height: calc(100dvh - 14rem); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-inverse); }
 .tk-media audio { width: 100%; max-width: 32rem; }
 .tk-media__meta { margin: 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-variant-numeric: tabular-nums; }
+
+.tk-code--viewer, .tk-viewer__facts, .tk-media { min-width: 0; }
+.tk-viewer__facts, .tk-media__meta { overflow-wrap: anywhere; }
+.tk-media video { max-height: max(var(--tk-size-control-lg), calc(min(100dvh, var(--tk-_keyboard-viewport-height, 100dvh)) - 14rem)); }

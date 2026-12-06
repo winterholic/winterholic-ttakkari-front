@@ -9,14 +9,6 @@
  "src/features/chat/composer.css": {
   "px-literal": 1
  },
- "src/features/meetings/meetings.css": {
-  "px-literal": 2,
-  "child-margin-top": 2,
-  "nowrap-unpaired": 1
- },
- "src/features/meetings/sharing.css": {
-  "child-margin-top": 3
- },
  "src/features/orchestrator/orchestrator.css": {
   "child-margin-top": 1
  },
@@ -30,17 +22,8 @@
  "src/features/tasks/tasks.css": {
   "child-margin-top": 3
  },
- "src/features/transfer/transfer.css": {
-  "child-margin-top": 3
- },
- "src/features/viewer/viewer.css": {
-  "z-index-number": 1
- },
  "src/pages/creative/creativePlan.css": {
   "child-margin-top": 4
- },
- "src/pages/library.css": {
-  "child-margin-top": 1
  },
  "src/pages/notifications.css": {
   "child-margin-top": 2
