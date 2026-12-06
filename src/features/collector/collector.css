@@ -84,7 +84,7 @@
 .trace-stages strong { font-size: var(--tk-font-size-lg); font-variant-numeric: tabular-nums; }
 .trace-stages span { font-weight: var(--tk-font-weight-medium); }
 .trace-stages small, .trace-rules small, .trace-events small, .trace-onto small { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); overflow-wrap: anywhere; }
-@media (min-width: 640px) { .trace-stages { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .trace-stages { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); } }
 .trace-group { display: flex; flex-direction: column; gap: var(--tk-space-2); }
 .trace-group h4 { margin: 0; font-size: var(--tk-font-size-sm); color: var(--tk-color-text-secondary); }
 .trace-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--tk-space-2); }
@@ -125,10 +125,10 @@
 .mission-history__heading h2 { line-height: var(--tk-font-line-height-heading); }
 .mission-history__heading > div { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; }
 .mission-history__heading p { margin: 0; }
-.mission-list-tools { display: grid; grid-template-columns: auto minmax(12rem, 1fr) auto minmax(10rem, .5fr) auto; align-items: center; gap: var(--tk-space-2); }
+.mission-list-tools { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, .7fr) auto; align-items: center; gap: var(--tk-space-2); }
 .mission-list-tools label { font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); }
 .mission-list-tools .tk-input { min-height: var(--tk-size-touch-target-min); min-width: 0; }
-.mission-table-wrap { width: 100%; overflow-x: auto; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
+.mission-table-wrap { width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
 .mission-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--tk-font-size-sm); }
 .mission-table th, .mission-table td { padding: var(--tk-space-3) var(--tk-space-2); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 .mission-table thead th { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-medium); }
@@ -166,7 +166,7 @@
 .mission-quality-summary h3, .mission-quality-summary p { margin: 0; }
 .mission-quality-summary > div { display: flex; flex-direction: column; gap: var(--tk-space-1); }
 .mission-quality-summary > div p { margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
-.mission-quality-summary > ul { display: flex; gap: var(--tk-space-4); margin: 0; padding: 0; list-style: none; }
+.mission-quality-summary > ul { display: flex; flex-wrap: wrap; gap: var(--tk-space-2) var(--tk-space-4); margin: 0; padding: 0; list-style: none; }
 .mission-quality-summary > ul li { display: flex; flex-direction: column; align-items: end; gap: var(--tk-space-1); font-variant-numeric: tabular-nums; }
 .mission-quality-summary > ul span, .mission-quality-summary > .kb-note { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
 .mission-quality-summary > .kb-note { grid-column: 1 / -1; }
@@ -237,3 +237,9 @@
 .trace-filter-chips button { min-height: var(--tk-size-touch-target-min); padding-inline: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-full); background: var(--tk-color-surface-default); color: var(--tk-color-text-primary); cursor: pointer; }
 .trace-filter-chips button[aria-pressed="true"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); font-weight: var(--tk-font-weight-semibold); }
 .mission-results-detail { min-width: 0; }
+
+.mission-list-tools > *, .mission-quality-summary > *, .mission-table td > * { min-width: 0; }
+.mission-list-tools > .tk-input { width: 100%; }
+.mission-table__open { min-height: var(--tk-size-touch-target-min); overflow-wrap: anywhere; }
+.mission-quality-summary > ul li, .trace-chips li { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .collect-card, .trace-card, .mission-problems { padding: var(--tk-space-3); } .mission-list-tools { gap: var(--tk-space-1) var(--tk-space-2); } }

@@ -9,10 +9,6 @@
  "src/features/chat/composer.css": {
   "px-literal": 1
  },
- "src/features/knowledge/knowledge.css": {
-  "px-literal": 3,
-  "nowrap-unpaired": 1
- },
  "src/features/meetings/meetings.css": {
   "px-literal": 2,
   "child-margin-top": 2,

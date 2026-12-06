@@ -40,6 +40,10 @@
   .review-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .review-filters { grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(10rem, 1fr)); align-items: end; }
+  .review-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; }
   .review-item__next-actions > span { flex-basis: auto; margin-inline-start: auto; }
 }
+
+.review-item__next-actions > .tk-button { max-width: 100%; height: auto; white-space: normal; }
+.review-pagination > * { min-width: 0; }
+@media (max-width: 480px) { .review-pagination--top { position: static; } .review-item__next-actions > .tk-button { flex: 1 1 auto; } .review-overview__status { padding: var(--tk-space-3); } }
