@@ -121,7 +121,7 @@ function BriefingView({ item, isToday }: { item: WeatherBriefing; isToday: boole
   return <>
     {item.briefing && <section className="weather-summary" aria-labelledby="weather-summary-title">
       <div className="weather-summary__heading"><Icon name="sun" /><span>{when}의 한눈에 보기</span></div>
-      <h2 id="weather-summary-title" className="sr-only">{when}의 한눈에 보기</h2>
+      <h2 id="weather-summary-title" className="tk-sr-only">{when}의 한눈에 보기</h2>
       <ul>{item.briefing.summary.map((line, i) => <li key={i}>{line}</li>)}</ul>
       <div className="weather-advice-grid">
         <article className="weather-advice weather-advice--rain"><span>우산</span><p>{item.briefing.umbrella}</p></article>

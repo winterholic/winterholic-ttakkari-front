@@ -55,20 +55,12 @@
   "nowrap-unpaired": 2
  },
  "src/pages/reverse.css": {
-  "px-literal": 4,
   "child-margin-top": 8
  },
  "src/pages/settings.css": {
   "child-margin-top": 2
  },
- "src/pages/weather.css": {
-  "px-literal": 20,
-  "important": 1,
-  "child-margin-top": 2
- },
  "src/ui/engineBadge.css": {
-  "hex": 15,
-  "px-literal": 2,
-  "nowrap-unpaired": 1
+  "hex": 15
  }
 }

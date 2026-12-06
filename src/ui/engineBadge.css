@@ -4,12 +4,14 @@
   align-items: center;
   gap: var(--tk-space-1);
   max-width: 100%;
-  padding: 2px var(--tk-space-2);
-  border: 1px solid var(--tk-color-border-subtle);
+  padding: var(--tk-space-0-5) var(--tk-space-2);
+  border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle);
   border-radius: var(--tk-radius-full);
   color: var(--tk-color-text-secondary);
   background: var(--tk-color-surface-raised);
   font: var(--tk-font-weight-medium) var(--tk-font-size-xs) / var(--tk-font-line-height-normal) var(--tk-font-family-sans);
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
 }
 
@@ -64,8 +66,10 @@
 }
 
 .account-badge__mark { color: var(--tk-color-text-tertiary); }
-.account-badge__name { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; }
-.tnode__attribution { display: inline-flex; vertical-align: middle; gap: var(--tk-space-1); margin-left: var(--tk-space-1-5); }
+.account-badge__name { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.engine-badge > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.engine-badge__mark, .account-badge__mark { flex: none; }
+.tnode__attribution { display: inline-flex; flex-wrap: wrap; max-width: 100%; vertical-align: middle; gap: var(--tk-space-1); margin-left: var(--tk-space-1-5); }
 .tnode__attribution .engine-badge,
 .tnode__attribution .account-badge { padding: 0 var(--tk-space-1); font-size: 0.68rem; }
 
@@ -79,12 +83,15 @@
 
 .run-attribution__fallback {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: var(--tk-space-1);
   color: var(--tk-color-text-tertiary);
   font-size: var(--tk-font-size-xs);
 }
-.run-attribution__switch { display: inline-flex; align-items: center; gap: var(--tk-space-1); }
+.run-attribution__switch { display: inline-flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: var(--tk-space-1); }
 
 .run-account-label { display: inline-flex; align-items: center; gap: var(--tk-space-1); }
 .chat-engine-badge { display: inline-flex; vertical-align: middle; margin-inline: var(--tk-space-1); }
