@@ -10,8 +10,10 @@ import { RunCard, StateBadge } from "./RunCard";
 import { formatBytes, isLive, stateLabel } from "./runView";
 import type { RunView } from "./runView";
 
+const messageTime = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
 function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? date.toLocaleTimeString("ko-KR") : messageTime.format(date);
 }
 
 function ext(name: string): string {

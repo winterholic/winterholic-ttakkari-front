@@ -169,18 +169,27 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
         const grew = await d.followSample();
         c.ok(grew.following, `${name}: 선행 조건 스트리밍이 자라는 동안 바닥을 따라감 (gap 표본 ${grew.gaps.join(',')}, 높이 ${h0}→${(await d.info()).height})`);
         if (kind === 'keys' && !(await d.focusThread())) { phases[name] = 'not-run: 이 엔진에서 스레드 안 컨트롤로 Tab 포커스 불가'; continue; }
+        // Keep the Run active, but pause fixture generation until the input has
+        // settled. A late SSE growth/scroll correction must not contaminate the
+        // measured wheel distance. Resume growth immediately after departure.
+        const paused = await (await ctl({ op: 'pauseLive' })).json();
+        if (!paused.lines) throw new Error('live fixture did not emit text before pause');
+        await page.locator('.tk-message[aria-busy="true"]').getByText(`실시간 응답 ${paused.lines}번째 줄입니다.`, { exact: false }).waitFor({ state: 'attached', timeout: 5000 });
+        await d.quiesce();
+        await d.until(() => window.__tk.info().gap <= 4, null, 5000);
+        const beforeInput = await d.info();
         await page.evaluate(() => window.__tk.armDeparture());
-        // 스트리밍 성장 직후에 입력한다: 성장 틱(600ms)과 입력이 같은 프레임에 겹치는 경합을 피해 입력 한 번의 효과만 본다.
-        const hTick = (await d.info()).height;
-        await d.until((h) => window.__tk.info().height > h, hTick, 3000);
         if (kind === 'wheel') await d.wheel(-60);
         else { await d.press('ArrowUp'); if (browserName !== 'webkit') await d.press('ArrowUp'); }
         const dep = await page.evaluate(() => window.__tk.dep);
         const up = dep.peak - dep.min;
         c.ok(dep.departed && up >= lo && up <= hi, `${name}: 입력별 허용 범위 ${lo}~${hi}px로 위쪽 이탈이어야 함 (올라간 양 ${num(up)}px, peak ${num(dep.peak)}→min ${num(dep.min)})`);
         const after = await d.info();
+        c.ok(after.height === beforeInput.height, `${name}: 입력 거리 측정 중 스트리밍 높이 변화 없음 (${beforeInput.height}→${after.height})`);
+        if (kind === 'wheel') c.ok(after.gap >= 40 && after.gap <= 96, `${name}: 실제 96px 이내에서 따라가기 해제 (gap=${after.gap})`);
         const a = await d.anchor();
         await page.evaluate((id) => window.__tk.startSampler(id), a.id);
+        await ctl({ op: 'resumeLive' });
         await d.until((h) => window.__tk.info().height >= h + 250, after.height, 15000);
         const st = await page.evaluate(() => window.__tk.stopSampler());
         const end = await d.painted();

@@ -23,3 +23,6 @@ PLAYWRIGHT_CORE=... node scripts/e2e/chat-scroll/perf.mjs --browser=chromium --v
 
 ## CI 성능 측정
 `perf.mjs --history-runs=50|250|500 --runs=1 --json=...`는 실제 더 보기 버튼으로 각각 최소 100/500/1000 메시지를 렌더링하고, 위·아래 휠 이동이 관측된 경우에만 수치를 기록한다. 첫 회는 워밍업이다. 현재 훅의 findAnchor와 순차 fallback을 같은 DOM에서 계측하며 과거 anchorCostMs(순차 재구현)와 직접 비교하지 않는다. CI 1회 표본은 회귀 조사 출발점이며 FPS/실기기 합격 기준이 아니다.
+
+### 장문 원문과 요약 분리
+`--history-content=summary`(기본)는 목록의 오래된 Run이 짧은 요약을 반환하고 근처에서 events로 긴 원문을 받는 지연 로딩 실험이다. `--history-content=full`은 500 Run 모두 처음부터 제목·문단·목록·코드가 있는 긴 원문을 담는 합성 스트레스 시험이다. 실제 고객 데이터 분포를 나타내지는 않는다. 두 결과는 혼합 비교하지 않는다. measured-prose는 기본 제품/정규 CI 실험에서 제외하고 Browser quality 수동 dispatch의 experiments 입력으로 재현 가능하다.

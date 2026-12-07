@@ -59,7 +59,10 @@ function RunBlockImpl({ run, isLast, onOpen, onStop, onRetry, onSuggest, onSettl
   // 위로 한참 올라가야 보이는 오래된 Run 의 이벤트까지 열자마자 전부 받지 않는다. 화면 근처에 오면 받는다(받은 뒤 모양은 같다).
   const articleRef = useRef<HTMLElement>(null);
   const near = useNearViewport(articleRef);
-  const past = useQuery({ queryKey: ["runEvents", run.id], queryFn: () => allEvents(run.id), enabled: !active && near, staleTime: Infinity });
+  const readPast = !active && near;
+  // Disabled queries still subscribe to cache updates by default. Offscreen runs
+  // need neither a network request nor an observer until they approach the viewport.
+  const past = useQuery({ queryKey: ["runEvents", run.id], queryFn: () => allEvents(run.id), enabled: readPast, subscribed: readPast, staleTime: Infinity });
   // desk.route 는 접수 세션의 사용자 메시지에만 생긴다. 그래서 세션 종류를 따로 받지 않는다.
   const events = active ? stream.events : (past.data ?? EMPTY_EVENTS);
   const view = useMemo(() => buildRunView(run, events), [run, events]);

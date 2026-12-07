@@ -17,6 +17,8 @@ const label = arg('label', variant);
 const runs = Number(arg('runs', 3));
 const jsonPath = arg('json');
 const historyRuns = Number(arg('history-runs', 40));
+const historyContent = arg('history-content', 'summary');
+if (!['summary', 'full'].includes(historyContent)) throw new Error('--history-content must be summary or full');
 if (!Number.isInteger(historyRuns) || historyRuns < 40 || historyRuns > 1000) throw new Error('--history-runs must be 40..1000');
 if (!Number.isInteger(runs) || runs < 1 || runs > 10) throw new Error('--runs must be 1..10');
 
@@ -45,7 +47,7 @@ const resources = createResources();
 try {
   const { chromium, webkit, devices } = await loadPlaywright();
   const ports = e2ePorts();
-  const mock = resources.add(await startMockApi({ port: ports.mockPort, total: historyRuns > 40 ? historyRuns : TOTAL }), (m) => m.close());
+  const mock = resources.add(await startMockApi({ port: ports.mockPort, total: historyRuns > 40 ? historyRuns : TOTAL, fullResults: historyContent === 'full' }), (m) => m.close());
   process.env.VITE_API_BASE = mock.url;
   process.env.TTAKKARI_NO_ENV_FILE = '1';
   const alias = hookAlias();
@@ -152,7 +154,7 @@ try {
   }
   const kept = samples.slice(1);
   const summary = {
-    label, variant, historyRuns, browser: browserName, hookVariant: process.env.CHAT_SCROLL_HOOK_VARIANT ?? null, runs: kept.length,
+    label, variant, historyRuns, historyContent, browser: browserName, hookVariant: process.env.CHAT_SCROLL_HOOK_VARIANT ?? null, runs: kept.length,
     toMessagesMs: median(kept.map((s) => s.toMessagesMs)), toReadyMs: median(kept.map((s) => s.toReadyMs)),
     loadLongTaskMs: kept.every(s => s.loadLongTasks?.supported) ? median(kept.map(s => Math.round(s.loadLongTasks.total))) : null,
     heapMB: kept.every(s => s.heapMB !== null) ? median(kept.map(s => s.heapMB)) : null,

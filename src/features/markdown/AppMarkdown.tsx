@@ -105,5 +105,18 @@ function AppMarkdownImpl({ children, workspaceId, sessionId, baseDir, onOpenArti
   );
 }
 
-// 끝난 메시지의 마크다운은 글이 같으면 다시 파싱하지 않는다. 부모가 다시 그려질 때마다 파싱하던 것이 채팅 렉의 큰 몫이었다.
-export const AppMarkdown = memo(AppMarkdownImpl);
+// Only accept an unambiguous, single plain paragraph. Punctuation that can
+// introduce Markdown, entities, GFM autolinks, indentation or hard breaks is
+// deliberately excluded. Complex content keeps the existing renderer unchanged.
+export function isPlainParagraph(text: string): boolean {
+  return text.length <= 2048 && !/[\r\n]/.test(text) && !/^\d{1,9}[.)] /.test(text) && /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ]*(?:[.,:!?] [\p{L}\p{N}][\p{L}\p{N}\p{M} ]*)*[.!?]?$/u.test(text) && !text.endsWith(" ");
+}
+
+function MarkdownContent(props: AppMarkdownProps) {
+  if (isPlainParagraph(props.children)) return <p>{props.children}</p>;
+  return <AppMarkdownImpl {...props} />;
+}
+
+// A completed simple response bypasses the parser; complex messages keep the
+// same memoized rendering/link contract.
+export const AppMarkdown = memo(MarkdownContent);

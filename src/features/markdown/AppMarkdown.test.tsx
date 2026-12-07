@@ -5,7 +5,9 @@ import { ApiError } from "../../api/client";
 import type { ArtifactOut } from "../../api/types";
 import { ToastRegion } from "../../ui/Toast";
 import { clearToasts } from "../../ui/toastStore";
-import { AppMarkdown } from "./AppMarkdown";
+import { AppMarkdown, isPlainParagraph } from "./AppMarkdown";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const resolve = vi.fn<(body: { path: string; workspace_id?: string | null; session_id?: string | null }) => Promise<ArtifactOut>>();
 // vi.fn 이 거절된 Promise 를 따로 기록하다 처리되지 않은 거절로 보고하므로, 실패는 vi.fn 밖에서 만든다.
@@ -130,5 +132,18 @@ describe("AppMarkdown 링크", () => {
     setup(`[보고](${OUTBOX})`, { onOpenArtifact: undefined });
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByText("보고").tagName).toBe("CODE");
+  });
+});
+
+describe("plain paragraph fast path", () => {
+  it.each(["안녕하세요", "요약 42: 한 줄로 줄인 결과", "완료했습니다. 다음 작업을 진행합니다.", "Hello, world!", "123", "결과  두 개"])("renders the same markup as the full parser: %s", text => {
+    expect(isPlainParagraph(text)).toBe(true);
+    const a = render(<AppMarkdown>{text}</AppMarkdown>);
+    const b = render(<Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>);
+    expect(a.container.innerHTML).toBe(b.container.innerHTML);
+  });
+
+  it.each(["# 제목", "- 목록", "1. 목록", "   들여쓰기", "    code", "foo\nbar", "foo\n", "foo\n\nbar", "foo  ", "[link](/files)", "https://example.com", "www.example.com", "a@example.com", "a &amp; b", "**bold**", "`code`", "~~deleted~~", "<https://example.com>", "![img](x)", "a  \nb"])("keeps full parsing for %s", text => {
+    expect(isPlainParagraph(text)).toBe(false);
   });
 });

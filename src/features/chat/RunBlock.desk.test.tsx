@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { RunEvent, RunOut } from "../../api/types";
 import { RunBlock } from "./RunBlock";
@@ -31,7 +31,7 @@ function renderRun(r: RunOut) {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); events.mockClear(); });
 
 describe("RunBlock 접수 판정 칩", () => {
   it("접수가 분류한 사용자 메시지 답 아래에만 보인다", async () => {
@@ -49,4 +49,30 @@ describe("RunBlock 접수 판정 칩", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByRole("group", { name: "접수 판단 평가" })).toBeNull();
   });
+});
+
+it("화면 밖 완료 Run은 query observer를 구독하지 않고 화면 근처에서 조회한다", async () => {
+  let notify: IntersectionObserverCallback | undefined;
+  let target: Element | undefined;
+  class Observer {
+    constructor(callback: IntersectionObserverCallback) { notify = callback; }
+    observe(el: Element) { target = el; }
+    unobserve() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("IntersectionObserver", Observer);
+  events.mockResolvedValueOnce([msg, route]);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const noop = () => undefined;
+  const page = render(<QueryClientProvider client={qc}><RunBlock run={run} isLast onOpen={noop} onStop={noop} onRetry={noop} onSuggest={noop} onSettled={noop} /></QueryClientProvider>);
+  expect(screen.getByText("안녕하세요")).toBeTruthy();
+  expect(qc.getQueryCache().find({ queryKey: ["runEvents", run.id] })?.getObserversCount() ?? 0).toBe(0);
+  expect(events).not.toHaveBeenCalled();
+  expect(target).toBeTruthy();
+  act(() => notify?.([{ target, isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+  expect(await screen.findByRole("group", { name: "접수 판단 평가" })).toBeTruthy();
+  expect(events).toHaveBeenCalledTimes(1);
+  expect(qc.getQueryCache().find({ queryKey: ["runEvents", run.id] })?.getObserversCount()).toBe(1);
+  page.unmount();
+  expect(qc.getQueryCache().find({ queryKey: ["runEvents", run.id] })?.getObserversCount()).toBe(0);
 });

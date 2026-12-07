@@ -57,13 +57,14 @@ const runOut = (session, i, over = {}) => ({
   usage: {}, checkpoint_ref: null, origin: 'user', profile: null, last_seq: 0, created_at: iso(i), started_at: iso(i), finished_at: iso(i, 60), ...over,
 });
 
-export function startMockApi({ port = 0, total = TOTAL } = {}) {
+export function startMockApi({ port = 0, total = TOTAL, fullResults = false } = {}) {
   if (!Number.isInteger(total) || total < 40 || total > 1000) throw new Error('invalid fixture total');
-  const ctl = { eventDelay: 250, treeDelay: 350, treeLive: false, treeRequests: 0, live: null, liveRun: null };
+  const ctl = { eventDelay: 250, treeDelay: 350, treeLive: false, treeRequests: 0, live: null, liveRun: null, livePaused: false, liveLines: 0 };
+  const deskRuns = Array.from({ length: total }, (_, i) => runOut(DESK, i, fullResults ? { result_text: longText(i) } : {}));
   const events = new Map(); // runId -> 이벤트 배열
   const runsOf = (session) => {
     const n = session === DESK ? total : 12;
-    const list = Array.from({ length: n }, (_, i) => runOut(session, i));
+    const list = session === DESK ? [...deskRuns] : Array.from({ length: n }, (_, i) => runOut(session, i));
     if (session === DESK && ctl.liveRun) list.push(ctl.liveRun);
     return list;
   };
@@ -109,7 +110,11 @@ export function startMockApi({ port = 0, total = TOTAL } = {}) {
       for await (const c of req) raw += c;
       const op = JSON.parse(raw || '{}');
       if (op.op === 'config') Object.assign(ctl, op.set);
+      if (op.op === 'pauseLive') { ctl.livePaused = true; return send({ ok: true, lines: ctl.liveLines }); }
+      if (op.op === 'resumeLive') { ctl.livePaused = false; return send({ ok: true }); }
       if (op.op === 'startLive') {
+        ctl.livePaused = false;
+        ctl.liveLines = 0;
         const id = 'run-live';
         const base = { seq: 0 };
         const list = [];
@@ -119,7 +124,9 @@ export function startMockApi({ port = 0, total = TOTAL } = {}) {
         ctl.liveRun = runOut(DESK, total, { id, prompt: '질문 live: 지금 진행 중인 일', status: 'running', result_text: null, finished_at: null, created_at: new Date().toISOString() });
         let lines = 0;
         ctl.live = setInterval(() => {
+          if (ctl.livePaused) return;
           lines++;
+          ctl.liveLines = lines;
           if (lines % 6 === 0) {
             push('tool.call', { call_id: `lc${lines}`, name: 'Bash', input: { command: `echo live ${lines}` } });
             push('tool.result', { call_id: `lc${lines}`, is_error: false, output: 'ok', exit_code: 0 });
@@ -136,7 +143,7 @@ export function startMockApi({ port = 0, total = TOTAL } = {}) {
       }
       if (op.op === 'reset') {
         clearInterval(ctl.live);
-        Object.assign(ctl, { eventDelay: 250, treeDelay: 350, treeLive: false, treeRequests: 0, live: null, liveRun: null });
+        Object.assign(ctl, { eventDelay: 250, treeDelay: 350, treeLive: false, treeRequests: 0, live: null, liveRun: null, livePaused: false, liveLines: 0 });
         events.delete('run-live');
       }
       return send({ ok: true });
