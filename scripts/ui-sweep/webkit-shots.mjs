@@ -76,9 +76,10 @@ for (const p of profiles) {
             }
           }
           const scroller = document.querySelector('.tk-screen__body');
+          const overflowElements = scroller ? [...scroller.querySelectorAll('*')].map(el => ({ el, r: el.getBoundingClientRect() })).filter(({r}) => r.width > 0 && (r.right > scroller.getBoundingClientRect().right + 1 || r.left < scroller.getBoundingClientRect().left - 1)).slice(0, 8).map(({el,r}) => ({ selector: el.tagName.toLowerCase() + '.' + [...el.classList].slice(0,3).join('.'), left: Math.round(r.left), right: Math.round(r.right) })) : [];
           // iOS 는 파일 선택 메뉴를 input 상자 기준으로 띄운다. display:none 이거나 버튼과 어긋나면 엉뚱한 곳에 뜬다.
           const fileInputs = [...document.querySelectorAll('input[type=file]')].map((el) => { const r = el.getBoundingClientRect(); const b = el.parentElement?.querySelector('button')?.getBoundingClientRect(); return { shown: r.width > 0 && r.height > 0, onButton: !!b && Math.abs(r.left - b.left) < 1 && Math.abs(r.top - b.top) < 1 && Math.abs(r.width - b.width) < 1 && Math.abs(r.height - b.height) < 1 }; });
-          return { appError: !!document.querySelector('[data-app-error]'), heading: document.querySelector('.tk-screen h1')?.textContent ?? null, fileInputs, scrollWidth: de.scrollWidth, bodyScrollWidth: document.body.scrollWidth, innerWidth, bodyScroller: scroller ? scroller.scrollWidth + '/' + scroller.clientWidth : '-', culprit };
+          return { appError: !!document.querySelector('[data-app-error]'), appErrorText: document.querySelector('[data-app-error]')?.textContent?.slice(0, 300) ?? null, overflowElements, heading: document.querySelector('.tk-screen h1')?.textContent ?? null, fileInputs, scrollWidth: de.scrollWidth, bodyScrollWidth: document.body.scrollWidth, innerWidth, bodyScroller: scroller ? scroller.scrollWidth + '/' + scroller.clientWidth : '-', culprit };
         });
         const file = `${tag}-${route.replace(/[^\w.-]+/g, '_')}-${p.name}-${scheme}.png`;
         await page.screenshot({ path: join(out, file) });
@@ -92,7 +93,7 @@ for (const p of profiles) {
 }
 await browser.close();
 await writeFile(join(out, `${tag}-metrics.json`), JSON.stringify(rows, null, 1));
-for (const r of rows) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.width}/${r.scheme} ${r.route} scrollWidth=${r.scrollWidth}/${r.innerWidth} body=${r.bodyScrollWidth} scroller=${r.bodyScroller}${r.fileInputs?.length ? ' fileInputs=' + JSON.stringify(r.fileInputs) : ''}${r.culprit ? ' culprit=' + r.culprit : ''}${r.error ? ' ' + r.error : ''}`);
+for (const r of rows) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.width}/${r.scheme} ${r.route} scrollWidth=${r.scrollWidth}/${r.innerWidth} body=${r.bodyScrollWidth} scroller=${r.bodyScroller}${r.fileInputs?.length ? ' fileInputs=' + JSON.stringify(r.fileInputs) : ''}${r.culprit ? ' culprit=' + r.culprit : ''}${r.error ? ' ' + r.error : ''}${!r.ok ? ' detail=' + JSON.stringify({ actualPath:r.actualPath, heading:r.heading, appError:r.appErrorText, pageErrors:r.pageErrors, overflow:r.overflowElements }) : ''}`);
 const bad = rows.filter((r) => !r.ok).length;
 console.log(`${engine} 캡처 ${rows.length}건, 가로 넘침/오류 ${bad}건 → ${out}`);
 process.exit(bad && !args['no-fail'] ? 1 : 0);

@@ -28,8 +28,9 @@ const CONTENT_VISIBILITY = `
     document.head.appendChild(st);
   });
 `;
+const LAYOUT_CONTAINMENT = `.tk-message--agent:not([aria-busy]) .tk-prose { contain: layout style; }`;
 const LONGTASK = `
-  window.__long = { count: 0, total: 0 };
+  window.__long = { count: 0, total: 0, supported: PerformanceObserver.supportedEntryTypes.includes('longtask') };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__long.count++; window.__long.total += e.duration; } }).observe({ type: 'longtask', buffered: true }); } catch {}
 `;
 const FRAMES = `
@@ -75,6 +76,7 @@ try {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelectorAll('.tk-thread .tk-message').length >= 80, null, { timeout: 30000 });
     const tMessages = Date.now() - t0;
+    if (variant === 'layout-containment') await page.addStyleTag({ content: LAYOUT_CONTAINMENT });
     await d.quiesce({ timeout: 30000 });
     const tReady = Date.now() - t0;
     const historyStart = Date.now();
@@ -145,10 +147,10 @@ try {
   const summary = {
     label, variant, historyRuns, browser: browserName, hookVariant: process.env.CHAT_SCROLL_HOOK_VARIANT ?? null, runs: kept.length,
     toMessagesMs: median(kept.map((s) => s.toMessagesMs)), toReadyMs: median(kept.map((s) => s.toReadyMs)),
-    loadLongTaskMs: median(kept.map((s) => Math.round(s.loadLongTasks?.total ?? 0))),
+    loadLongTaskMs: kept.every(s => s.loadLongTasks?.supported) ? median(kept.map(s => Math.round(s.loadLongTasks.total))) : null,
     heapMB: kept.every(s => s.heapMB !== null) ? median(kept.map(s => s.heapMB)) : null,
     scrollMs: median(kept.map((s) => s.scrollMs)), frameP50: median(kept.map((s) => s.frameP50)), frameP95: median(kept.map((s) => s.frameP95)),
-    over32: median(kept.map((s) => s.over32)), scrollLongTaskMs: median(kept.map((s) => Math.round(s.scrollLongTasks.total))),
+    over32: median(kept.map((s) => s.over32)), scrollLongTaskMs: kept.every(s => s.loadLongTasks?.supported) ? median(kept.map(s => Math.round(s.scrollLongTasks.total))) : null,
     eventsRequested: median(kept.map((s) => s.eventsRequested)),
     domCount: median(kept.map((s) => s.domCount)),
     renderedMessages: median(kept.map(s => s.renderedMessages)), historyLoadMs: median(kept.map(s => s.historyLoadMs)),

@@ -79,6 +79,7 @@ export function body(path, method, search) {
   if (path === 'health') return { ok: true };
   if (path === 'tasks/active') return { roots: [], nodes: [] };
   if (path === 'accounts') return accounts;
+  if (path === 'google-accounts') return { accounts: [] };
   const usageOne = path.match(/^accounts\/([^/]+)\/usage$/);
   if (path === 'accounts/usage' || path === 'accounts/usage/cached' || usageOne) {
     const rows = [

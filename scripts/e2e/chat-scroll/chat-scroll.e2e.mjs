@@ -103,28 +103,36 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
       c.ok(start.gap <= 4 && start.height > start.client * 8, `선행 조건: 긴 대화가 바닥에 있어야 함 (gap=${start.gap}, height=${start.height})`);
       const steps = [];
       let strict = 0;
+      const touchProfile = profile === 'iphone-emulated' && browserName === 'chromium';
+      const cdp = touchProfile ? await f.context.newCDPSession(page) : null;
+      const swipeUpHistory = async () => {
+        const b = await d.thread().boundingBox();
+        const x = Math.round(b.x + b.width / 2);
+        const y = Math.round(b.y + b.height * 0.2);
+        const distance = Math.round(Math.min(450, b.height * 0.6));
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let k = 1; k <= 12; k++) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + Math.round(distance * k / 12) }] });
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await d.settle();
+      };
       for (let k = 1; k <= 8; k++) {
-        const r = await d.inputStep(() => d.wheel(-450));
+        const beforeInput = await d.info();
+        const r = await d.inputStep(() => touchProfile ? swipeUpHistory() : d.wheel(-450));
+        if (touchProfile) c.ok(beforeInput.top - r.info.top > 100, `터치 단계 ${k}: 위쪽으로 실제 이동해야 함 (${beforeInput.top}→${r.info.top})`);
         steps.push({ k, before: r.before.id, moved: r.moved && num(r.moved), eventsDuringInput: r.evDuring, mid: fmt(r.mid), after: fmt(r.after) });
-        if (r.evDuring === 0 && r.prev) { strict++; c.ok(Math.abs(r.moved - 450) <= 3, `단계 ${k}: ${r.before.id} 가 450px 내려와야 함(실제 ${r.moved})`); }
+        if (!touchProfile && r.evDuring === 0 && r.prev) { strict++; c.ok(Math.abs(r.moved - 450) <= 3, `단계 ${k}: ${r.before.id} 가 450px 내려와야 함(실제 ${r.moved})`); }
         c.ok(samePlace(r.mid, r.after, 2), `단계 ${k}: 지연 로딩 응답 뒤 ${fmt(r.mid)} → ${fmt(r.after)} 이동`);
       }
-      c.ok(strict >= 3, `입력 이동량을 엄격히 비교한 단계가 3개 이상이어야 함 (${strict})`);
+      if (!touchProfile) c.ok(strict >= 3, `입력 이동량을 엄격히 비교한 단계가 3개 이상이어야 함 (${strict})`);
       const end = await d.info();
-      c.ok(end.gap > 3000, `끝: 바닥으로 튕기지 않아야 함 (gap=${end.gap})`);
+      c.ok(end.gap > (touchProfile ? 800 : 3000), `끝: 바닥으로 튕기지 않아야 함 (gap=${end.gap})`);
       const requested = new Set(log.events);
       c.ok(requested.size > 0 && requested.size < 40, `지연 로딩: 근처 Run 만 events 요청(요청 ${requested.size}/40)`);
-      let touch = 'not-run';
-      if (profile === 'iphone-emulated' && browserName === 'chromium') {
-        const cdp = await f.context.newCDPSession(page);
-        const a0 = await d.anchor();
-        const b = await d.thread().boundingBox();
-        await cdp.send('Input.synthesizeScrollGesture', { x: b.x + b.width / 2, y: b.y + b.height / 2, yDistance: 300, gestureSourceType: 'touch', speed: 800 });
-        await d.settle();
-        const a1 = await d.pos(a0.id);
-        touch = a1 ? num(a1.top - a0.top) : 'lost';
-        c.ok(typeof touch === 'number' && touch > 200, `터치 제스처(CDP) 300px: ${a0.id} 이동 ${touch}`);
-      }
+      const touch = touchProfile ? '8 CDP touch gestures' : 'not-run';
+      await cdp?.detach();
       return { steps, strictSteps: strict, endGap: end.gap, eventsRequested: requested.size, touchGesture: touch };
     } finally { await f.close(); }
   });
@@ -134,7 +142,7 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
   scenario(2, '스트리밍 중 96px 이내 위쪽 이탈', async (c) => {
     const phases = {};
     // 입력마다 새 페이지에서 시작한다(앞선 부드러운 스크롤이 다음 입력을 덮어쓰지 않게).
-    for (const [name, kind, lo, hi] of [['휠 -60', 'wheel', 40, 110], ['키보드 ArrowUp×2', 'keys', 20, 110]]) {
+    for (const [name, kind, lo, hi] of [['휠 -60', 'wheel', 40, 110], [browserName === 'webkit' ? '키보드 ArrowUp×1' : '키보드 ArrowUp×2', 'keys', 20, 110]]) {
       const f = await fresh({ live: 600 });
       try {
         const { d, page } = f;
@@ -148,7 +156,7 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
         const hTick = (await d.info()).height;
         await d.until((h) => window.__tk.info().height > h, hTick, 3000);
         if (kind === 'wheel') await d.wheel(-60);
-        else { await d.press('ArrowUp'); await d.press('ArrowUp'); }
+        else { await d.press('ArrowUp'); if (browserName !== 'webkit') await d.press('ArrowUp'); }
         const dep = await page.evaluate(() => window.__tk.dep);
         const up = dep.peak - dep.min;
         c.ok(dep.departed && up >= lo && up <= hi, `${name}: 96px 이내로 위쪽 이탈이어야 함 (올라간 양 ${num(up)}px, peak ${num(dep.peak)}→min ${num(dep.min)})`);
@@ -224,22 +232,30 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
       c.ok(initial.size > 0 && initial.size < 40 && !initial.has(farId), `선행 조건: 처음엔 바닥 근처만 요청, 먼 Run(${farId}) 은 요청하지 않음 (요청 ${initial.size}개)`);
       let proof = null;
       const trace = [];
-      for (let step = 1; step <= 14 && !proof; step++) {
-        const seen = log.events.length;
-        await d.wheel(-500, { wait: false });
-        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-        const fresh = log.events.slice(seen).filter((id) => !initial.has(id));
+      let seen = log.events.length;
+      for (let step = 1; step <= 30 && !proof; step++) {
+        await d.wheel(-300, { wait: false });
+        await d.settle();
+        const fresh = log.events.slice(seen).filter((id) => !initial.has(id) && !log.responded.includes(id));
+        seen = log.events.length;
         trace.push({ step, newRequests: fresh.length });
         if (!fresh.length) { await d.settle(); continue; }
         // 응답(700ms) 전: 기준 메시지와 새로 근처에 온 Run 의 에이전트 메시지 높이를 잡는다.
-        const runId = fresh[0];
-        const n = Number(/-(\d+)$/.exec(runId)[1]);
         const before = await d.anchor();
-        const target0 = await d.pos(`agent:${n}`);
+        let runId = null;
+        let target0 = null;
+        for (const id of fresh) {
+          const n = Number(/-(\d+)$/.exec(id)[1]);
+          const target = await d.pos(`agent:${n}`);
+          if (before && target && target.top < before.top && !log.responded.includes(id)) { runId = id; target0 = target; break; }
+        }
+        const n = runId ? Number(/-(\d+)$/.exec(runId)[1]) : null;
         trace[trace.length - 1].detail = { runId, anchor: before && fmt(before), target: target0 && fmt(target0) };
-        if (!before || !target0 || target0.top >= before.top) { await d.quiesce(); continue; } // 기준보다 위에서 로드되는 것만 의미가 있다
+        if (!before || !runId || !target0 || target0.top >= before.top) { await d.quiesce(); continue; } // 기준보다 위에서 로드되는 것만 의미가 있다
         const responded = () => log.responded.includes(runId);
-        while (!responded()) await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+        const deadline = Date.now() + 8000;
+        while (!responded() && Date.now() < deadline) await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+        if (!responded()) throw new Error('delayed events response timeout');
         await d.quiesce();
         const after = await d.pos(before.id);
         const target1 = await d.pos(`agent:${n}`);

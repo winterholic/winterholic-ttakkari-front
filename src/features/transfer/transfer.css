@@ -11,7 +11,7 @@
 .transfer__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: var(--tk-space-2); }
 .transfer__slot { position: relative; display: flex; }
 .transfer__slot > .transfer__action { flex: 1; }
-.transfer__file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.transfer__file { position: absolute; inset: 0; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .transfer__action {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--tk-space-2);
   min-height: calc(var(--tk-size-touch-target-min) * 2); padding: var(--tk-space-3) var(--tk-space-2);
@@ -45,3 +45,7 @@
   .files-page__content .tk-artifact > .tk-list__end { flex-wrap: wrap; justify-content: flex-end; }
 }
 @media (pointer: coarse) { .transfer__dest .tk-button, .files-page__content .tk-list__end .tk-button { min-height: var(--tk-size-touch-target-min); } }
+
+/* WebKit native controls must not impose their intrinsic width on the 3-column picker. */
+.transfer__slot > .transfer__action { width: 100%; max-width: 100%; }
+.transfer__opts, .transfer__opts > .tk-switch, .transfer__opts > .tk-switch > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
