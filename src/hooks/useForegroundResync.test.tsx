@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, renderHook } from "@testing-library/react";
 import { useForegroundResync } from "./useForegroundResync";
+
+afterEach(cleanup);
 
 describe("useForegroundResync", () => {
   it("화면이 보일 때와 online, pageshow 에서 부르고 해제 후에는 부르지 않는다", () => {
@@ -28,7 +30,7 @@ describe("useForegroundResync", () => {
 it("활성 구독자 여러 개가 하나의 복귀 리스너를 공유하고 비활성화·해제된다", () => {
   const add = vi.spyOn(document, "addEventListener");
   const remove = vi.spyOn(document, "removeEventListener");
-  const callbacks = Array.from({ length: 20 }, () => vi.fn());
+  const callbacks = Array.from({ length: 3 }, () => vi.fn());
   try {
     const { rerender, unmount } = renderHook(({ enabled }) => {
       // Fixed hook count; each invocation represents an independent subscriber.

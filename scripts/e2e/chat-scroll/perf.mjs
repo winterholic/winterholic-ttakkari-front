@@ -51,7 +51,7 @@ try {
   const alias = hookAlias();
   const vite = resources.add(await createServer({
     server: { port: ports.vitePort, strictPort: true, host: '127.0.0.1' },
-    define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(mock.url) },
+    define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(mock.url), 'import.meta.env.VITE_EXPERIMENTAL_MEASURED_PROSE': JSON.stringify(variant === 'measured-prose' ? '1' : '0') },
     ...(alias ? { resolve: { alias } } : {}),
     configFile: './vite.config.ts',
     logLevel: 'error',
@@ -115,6 +115,13 @@ try {
     const info = await d.info();
     if (info.top - upInfo.top < 500 || !fr.t.length) throw new Error('downward movement or frame samples missing');
     const domCount = await page.evaluate(() => document.querySelectorAll('*').length);
+    const prose = await page.evaluate(() => {
+      const root = document.querySelector('.tk-thread');
+      const bounds = root.getBoundingClientRect();
+      const parked = [...root.querySelectorAll('[data-prose-parked]')];
+      return { total: root.querySelectorAll('[data-measured-prose]').length, parked: parked.length, visibleParked: parked.filter(el => { const rect = el.getBoundingClientRect(); return rect.bottom > bounds.top && rect.top < bounds.bottom; }).length };
+    });
+    if (variant === 'measured-prose' && (!prose.total || !prose.parked || prose.visibleParked)) throw new Error('measured prose did not park offscreen only: ' + JSON.stringify(prose));
     // Measure the actual current hook and its linear fallback, on the same DOM.
     const anchorMeasure = process.env.CHAT_SCROLL_HOOK_VARIANT ? null : await page.evaluate(async () => {
       const { findAnchor } = await import('/src/hooks/useThreadFollow.ts');
@@ -139,7 +146,7 @@ try {
       toMessagesMs: tMessages, toReadyMs: tReady, loadLongTasks: nav.long, heapMB: nav.heap && Math.round(nav.heap / 1048576),
       scrollMs, frames: fr.t.length, frameP50: pct(fr.t, 0.5), frameP95: pct(fr.t, 0.95), frameMax: Math.max(...fr.t, 0),
       over32: fr.t.filter((x) => x > 32).length, scrollLongTasks: fr.long, eventsRequested: new Set(log.events).size, endTop: Math.round(info.top),
-      domCount, historyLoadMs, renderedMessages, upDistance: startInfo.top - upInfo.top, downDistance: info.top - upInfo.top, anchorMeasure,
+      domCount, prose, historyLoadMs, renderedMessages, upDistance: startInfo.top - upInfo.top, downDistance: info.top - upInfo.top, anchorMeasure,
     });
     await context.close();
   }
@@ -153,6 +160,7 @@ try {
     over32: median(kept.map((s) => s.over32)), scrollLongTaskMs: kept.every(s => s.loadLongTasks?.supported) ? median(kept.map(s => Math.round(s.scrollLongTasks.total))) : null,
     eventsRequested: median(kept.map((s) => s.eventsRequested)),
     domCount: median(kept.map((s) => s.domCount)),
+    parkedProse: median(kept.map(s => s.prose.parked)),
     renderedMessages: median(kept.map(s => s.renderedMessages)), historyLoadMs: median(kept.map(s => s.historyLoadMs)),
     anchorCostMs: kept.every(s => s.anchorMeasure) ? median(kept.map(s => s.anchorMeasure.costMs)) : null,
     anchorRectReads: kept.every(s => s.anchorMeasure) ? median(kept.map(s => s.anchorMeasure.rectReads)) : null,

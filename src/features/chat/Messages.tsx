@@ -3,6 +3,7 @@ import { downloadLink } from "../../api/client";
 import type { ArtifactOut, RunOut } from "../../api/types";
 import { Icon, KIND_GLYPH } from "../../ui/Icon";
 import { AppMarkdown } from "../markdown/AppMarkdown";
+import { MeasuredProse } from "./MeasuredProse";
 import { SpeakButton } from "../tts/SpeakButton";
 import { SentAttachments } from "./Attachments";
 import { RunCard, StateBadge } from "./RunCard";
@@ -139,12 +140,16 @@ export function AgentMessage({
       </div>
       <div className="tk-message__body">
         {view.text ? (
+          !live && import.meta.env.DEV && import.meta.env.VITE_EXPERIMENTAL_MEASURED_PROSE === "1" ? (
+            <MeasuredProse workspaceId={run.workspace_id} sessionId={run.session_id} onOpenArtifact={onOpen}>{view.text}</MeasuredProse>
+          ) : (
           <div className="tk-prose tk-prose--compact">
             <AppMarkdown workspaceId={run.workspace_id} sessionId={run.session_id} onOpenArtifact={onOpen}>
               {view.text}
             </AppMarkdown>
             {live && <span className="tk-caret" aria-hidden />}
           </div>
+          )
         ) : (
           live && (
             <p className="tk-thinking">

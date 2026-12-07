@@ -44,7 +44,7 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
   const alias = hookAlias();
   const vite = resources.add(await createServer({
     server: { port: VITE_PORT, strictPort: true, host: '127.0.0.1' },
-    define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(mock.url) },
+    define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(mock.url), 'import.meta.env.VITE_EXPERIMENTAL_MEASURED_PROSE': JSON.stringify(process.env.CHAT_SCROLL_MEASURED_PROSE === '1' ? '1' : '0') },
     ...(alias ? { resolve: { alias } } : {}),
     configFile: './vite.config.ts',
     logLevel: 'error',
@@ -137,6 +137,15 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
       }
       if (!touchProfile) c.ok(strict >= 3, `입력 이동량을 엄격히 비교한 단계가 3개 이상이어야 함 (${strict})`);
       const end = await d.info();
+      if (process.env.CHAT_SCROLL_MEASURED_PROSE === '1') {
+        const counts = await page.evaluate(() => {
+          const root = document.querySelector('.tk-thread');
+          const bounds = root.getBoundingClientRect();
+          const parked = [...root.querySelectorAll('[data-prose-parked]')];
+          return { total: root.querySelectorAll('[data-measured-prose]').length, parked: parked.length, visible: parked.filter(el => { const r = el.getBoundingClientRect(); return r.bottom > bounds.top && r.top < bounds.bottom; }).length };
+        });
+        c.ok(counts.total > 0 && counts.parked > 0 && counts.visible === 0, '실험 본문은 화면 밖에만 접혀야 함: ' + JSON.stringify(counts));
+      }
       c.ok(end.gap > (touchProfile ? 800 : 3000), `끝: 바닥으로 튕기지 않아야 함 (gap=${end.gap})`);
       const requested = new Set(log.events);
       c.ok(requested.size > 0 && requested.size < 40, `지연 로딩: 근처 Run 만 events 요청(요청 ${requested.size}/40)`);
