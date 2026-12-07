@@ -55,14 +55,13 @@ describe("useRunStream", () => {
 
   it("runId 가 없으면 아무것도 하지 않는다", () => {
     let renders = 0;
-    const { result, rerender } = renderHook(({ id }: { id: string | null }) => { renders++; return useRunStream(id); }, { initialProps: { id: null } });
+    const { result } = renderHook(() => { renders++; return useRunStream(null); });
     expect(result.current.events).toEqual([]);
     const before = renders;
     act(() => { document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("online")); });
     expect(renders).toBe(before);
     expect(runEvents).not.toHaveBeenCalled();
-    runEvents.mockResolvedValue([]);
-    rerender({ id: "active" });
+
   });
 
   it("화면에 복귀하면 다시 구독하고 이미 받은 이벤트는 유지한다", async () => {

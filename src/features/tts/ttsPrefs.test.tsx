@@ -11,7 +11,7 @@ it("shares one storage listener and keeps all voice settings subscribers in sync
   const a = renderHook(useTtsPrefs);
   const b = renderHook(useTtsPrefs);
   expect(add.mock.calls.filter(([type]) => type === "storage")).toHaveLength(1);
-  act(() => setTtsPrefs({ voiceOutput: true, speed: 1.2 }));
+  act(() => { setTtsPrefs({ voiceOutput: true, speed: 1.2 }); });
   expect(a.result.current).toMatchObject({ voiceOutput: true, speed: 1.2 });
   expect(b.result.current).toBe(a.result.current);
   act(() => {

@@ -9,7 +9,7 @@
 .transfer__dest-label { color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
 .transfer__dest-path { overflow-wrap: anywhere; color: var(--tk-color-text-primary); font-size: var(--tk-font-size-sm); }
 .transfer__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: var(--tk-space-2); }
-.transfer__slot { position: relative; display: flex; }
+.transfer__slot { position: relative; display: flex; overflow: clip; }
 .transfer__slot > .transfer__action { flex: 1; }
 .transfer__file { position: absolute; inset: 0; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .transfer__action {
@@ -21,7 +21,7 @@
 }
 .transfer__action > .tk-icon { --tk-_icon: var(--tk-size-icon-lg); color: var(--tk-color-text-brand); }
 @media (hover: hover) { .transfer__action:hover { border-color: var(--tk-color-border-strong); background: var(--tk-color-interactive-hover-overlay); } }
-.transfer__action:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); }
+.transfer__action:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: calc(-1 * var(--tk-focus-ring-width)); }
 .transfer__action:disabled { color: var(--tk-color-text-disabled); cursor: not-allowed; }
 .transfer__drop-hint { margin: calc(-1 * var(--tk-space-2)) 0 0; text-align: center; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .transfer__opts { display: flex; flex-direction: column; gap: var(--tk-space-3); }
@@ -53,3 +53,8 @@
 /* The invisible native radio must fit the label, including in WebKit. */
 .files-tabs > label > input { width: 100%; height: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .files-page__content, .transfer, .transfer__opts { box-sizing: border-box; max-width: 100%; }
+
+/* WebKit reports internal native file-control scrollWidth beyond its border box.
+   Clip at the slot, not the whole page; keep the transparent control aligned
+   with its button so the iOS file chooser retains its positioning anchor. */
+.transfer__file { overflow: hidden; }
