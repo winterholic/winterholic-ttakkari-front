@@ -20,3 +20,6 @@ PLAYWRIGHT_CORE=... node scripts/e2e/chat-scroll/perf.mjs --browser=chromium --v
 - 메시지는 안정 ID(`author:run번호`), 위치는 `.tk-thread` 기준 픽셀이다. 입력 직후 사용자가 보는 기준 메시지가 지연 로딩·카드 폴링·스트리밍 뒤에도 ±2px 안에 있는지 본다.
 - 각 시나리오는 원인 동작(요청·응답·높이 변화·입력 이탈량)이 실제로 있었음을 먼저 단언한다. 없으면 PASS 하지 않는다.
 - 스트리밍을 따라가는 중에도 성장 직후·보정 전 프레임을 읽으면 gap 이 한 틱(약 40px) 나오므로 `followSample` 은 표본 안에서 gap 이 0 으로 되돌아오는지로 본다.
+
+## CI 성능 측정
+`perf.mjs --history-runs=50|250|500 --runs=1 --json=...`는 실제 더 보기 버튼으로 각각 최소 100/500/1000 메시지를 렌더링하고, 위·아래 휠 이동이 관측된 경우에만 수치를 기록한다. 첫 회는 워밍업이다. 현재 훅의 findAnchor와 순차 fallback을 같은 DOM에서 계측하며 과거 anchorCostMs(순차 재구현)와 직접 비교하지 않는다. CI 1회 표본은 회귀 조사 출발점이며 FPS/실기기 합격 기준이 아니다.

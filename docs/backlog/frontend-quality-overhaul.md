@@ -68,3 +68,5 @@
 - UI-08 최초 CI(47650130414): 설치·타입/build 통과, ESLint 오류 1/경고 2, Vitest 13 실패(4파일, 188파일 통과/2 skip). ResizeObserver 미지원 안전 처리 및 회귀 검사, 메모 visualViewport fixture scale/확대 검사, 실제 탭을 전환해 접근성 계약을 검사하도록 Resources/Usage 테스트 수정(비활성 inert 유지), Storyboard 해시 변경 시 렌더 중 검토 무효화 및 reverse 경고 2건 수정. 새 CI 재검증 필요.
 
 - UI-08 두 번째 CI(47724558866): 전체 lint/UI 토큰/라우트 검사 통과(39 baseline), Vitest 1,956 통과/10 skip, 192파일 통과/2 skip. tsc의 ResourcesPanel.test.tsx getByRole 옵션 exact(TS2769) 제거: name 문자열은 기본 정확 일치이며 검증 범위 유지. 새 CI에서 build 및 배포 재확인 필요.
+
+- UI-08/02: 3차 CI(47725925366) lint/build/Vitest 1,956 통과(10 skip), Vercel 성공. 별도 Browser quality CI 추가: Chromium/WebKit 분리, 기존 스크롤 E2E, 실제 더 보기로 100/500/1000 메시지 로드 및 휠 이동 검증·현재 findAnchor 계측, 15개 대표 경로 × 320/390 × light/dark 모바일 스크린샷/가로 넘침/라우트/앱 오류 검사, JSON/PNG 증거 보관. 외부 DS 체크아웃 및 실제 계정 불필요. 최초 브라우저 CI 결과 미확정; 전체 라우트·실기기 검증 미완료.

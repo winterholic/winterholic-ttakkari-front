@@ -12,12 +12,15 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 const base = String(args.url ?? 'http://127.0.0.1:5399').replace(/\/$/, '');
 const out = resolve(String(args.out ?? '/tmp/webkit-shots'));
 const tag = String(args.tag ?? 'run');
+const engine = String(args.browser ?? 'webkit');
+if (!['webkit', 'chromium'].includes(engine)) throw new Error('invalid --browser');
+const strictRoute = Boolean(args['strict-route']);
 const ROUTES = String(args.routes ?? [
   '/meetings/new', '/memos/new', '/library', '/notifications', '/context-library?tab=overview', '/context-library?tab=structure',
   '/context-library?tab=search', '/context-library?tab=quality', '/context-library?tab=evidence', '/pms/p1/board', '/chat', '/more', '/settings', '/memos', '/meetings', '/pms', '/tasks', '/files', '/checklists', '/calendar', '/weather',
 ].join(',')).split(',');
 
-const { webkit, devices } = await import(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
+const { webkit, chromium, devices } = await import(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
 const stub = (await import(pathToFileURL(resolve(new URL('./stub.mjs', import.meta.url).pathname)).href)).default;
 
 const profiles = [
@@ -30,7 +33,7 @@ const profiles = [
 const schemes = args.schemes ? String(args.schemes).split(',') : ['light', 'dark'];
 const only = args.widths ? String(args.widths).split(',') : null;
 
-const browser = await webkit.launch();
+const browser = await (engine === 'webkit' ? webkit : chromium).launch();
 const rows = [];
 // 화면 본문(.tk-screen__body)이 옆으로 밀리면(scrollWidth > clientWidth) 문서 scrollWidth 가 정상이어도 실패다(맥락 도서관 실기기 증상)
 const scrollerFits = (s) => { if (!s || s === '-') return true; const [a, b] = s.split('/').map(Number); return a <= b; };
@@ -38,7 +41,7 @@ await mkdir(out, { recursive: true });
 for (const p of profiles) {
   if (only ? !only.includes(p.name) : p.optIn) continue;
   for (const scheme of schemes) {
-    const ctx = await browser.newContext({ ...p.device, viewport: p.viewport, colorScheme: scheme, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ ...(engine === 'chromium' && p.name !== '1440' ? devices['Pixel 7'] : p.device), viewport: p.viewport, colorScheme: scheme, serviceWorkers: 'block' });
     // env(safe-area-inset-*) 를 px 로 치환한다. 개발 서버는 CSS 를 JS 모듈 문자열로도 내보내므로 JS 응답도 바꾼다.
     await ctx.route((u) => /\.(css|tsx?|jsx?|mjs)(\?|$)/.test(u.pathname) || u.pathname.includes('/@') || u.pathname.includes('/node_modules/'), async (route) => {
       const res = await route.fetch();
@@ -54,9 +57,11 @@ for (const p of profiles) {
     page.on('pageerror', (e) => errors.push(String(e)));
     await stub(ctx, page, base);
     for (const route of ROUTES) {
+      errors.length = 0;
       let m;
       try {
-        await page.goto(base + route, { waitUntil: 'networkidle', timeout: 30000 });
+        await page.goto(base + route, { waitUntil: strictRoute ? 'domcontentloaded' : 'networkidle', timeout: 30000 });
+        if (strictRoute) await page.locator('.tk-screen h1, [data-app-error]').first().waitFor({ state: 'visible', timeout: 15000 });
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(500);
         m = await page.evaluate(() => {
@@ -73,14 +78,15 @@ for (const p of profiles) {
           const scroller = document.querySelector('.tk-screen__body');
           // iOS 는 파일 선택 메뉴를 input 상자 기준으로 띄운다. display:none 이거나 버튼과 어긋나면 엉뚱한 곳에 뜬다.
           const fileInputs = [...document.querySelectorAll('input[type=file]')].map((el) => { const r = el.getBoundingClientRect(); const b = el.parentElement?.querySelector('button')?.getBoundingClientRect(); return { shown: r.width > 0 && r.height > 0, onButton: !!b && Math.abs(r.left - b.left) < 1 && Math.abs(r.top - b.top) < 1 && Math.abs(r.width - b.width) < 1 && Math.abs(r.height - b.height) < 1 }; });
-          return { fileInputs, scrollWidth: de.scrollWidth, bodyScrollWidth: document.body.scrollWidth, innerWidth, bodyScroller: scroller ? scroller.scrollWidth + '/' + scroller.clientWidth : '-', culprit };
+          return { appError: !!document.querySelector('[data-app-error]'), heading: document.querySelector('.tk-screen h1')?.textContent ?? null, fileInputs, scrollWidth: de.scrollWidth, bodyScrollWidth: document.body.scrollWidth, innerWidth, bodyScroller: scroller ? scroller.scrollWidth + '/' + scroller.clientWidth : '-', culprit };
         });
         const file = `${tag}-${route.replace(/[^\w.-]+/g, '_')}-${p.name}-${scheme}.png`;
         await page.screenshot({ path: join(out, file) });
-        rows.push({ route, width: p.name, scheme, file, ...m, ok: m.scrollWidth <= m.innerWidth && m.bodyScrollWidth <= m.innerWidth && m.fileInputs.every((x) => x.shown && x.onButton) && scrollerFits(m.bodyScroller) });
-      } catch (e) { rows.push({ route, width: p.name, scheme, error: String(e.message).split('\n')[0], ok: false }); }
+        const actualPath = new URL(page.url()).pathname;
+        const routeOk = !strictRoute || (actualPath === new URL(base + route).pathname && !!m.heading);
+        rows.push({ route, actualPath, routeOk, width: p.name, scheme, file, ...m, pageErrors: [...errors], ok: !m.appError && routeOk && !errors.length && m.scrollWidth <= m.innerWidth && m.bodyScrollWidth <= m.innerWidth && m.fileInputs.every((x) => x.shown && x.onButton) && scrollerFits(m.bodyScroller) });
+      } catch (e) { rows.push({ route, width: p.name, scheme, pageErrors: [...errors], error: String(e.message).split('\n')[0], ok: false }); }
     }
-    for (const e of errors) rows.push({ route: '(pageerror)', width: p.name, scheme, error: e, ok: false });
     await ctx.close();
   }
 }
@@ -88,5 +94,5 @@ await browser.close();
 await writeFile(join(out, `${tag}-metrics.json`), JSON.stringify(rows, null, 1));
 for (const r of rows) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.width}/${r.scheme} ${r.route} scrollWidth=${r.scrollWidth}/${r.innerWidth} body=${r.bodyScrollWidth} scroller=${r.bodyScroller}${r.fileInputs?.length ? ' fileInputs=' + JSON.stringify(r.fileInputs) : ''}${r.culprit ? ' culprit=' + r.culprit : ''}${r.error ? ' ' + r.error : ''}`);
 const bad = rows.filter((r) => !r.ok).length;
-console.log(`WebKit 캡처 ${rows.length}건, 가로 넘침/오류 ${bad}건 → ${out}`);
+console.log(`${engine} 캡처 ${rows.length}건, 가로 넘침/오류 ${bad}건 → ${out}`);
 process.exit(bad && !args['no-fail'] ? 1 : 0);

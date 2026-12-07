@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
-import { startMockApi, DESK } from './mock-api.mjs';
+import { startMockApi, DESK, TOTAL } from './mock-api.mjs';
 import { createResources, e2ePorts, hookAlias, loadPlaywright } from './runtime.mjs';
 import { PAGE_TOOLS, makeDriver, trackRequests } from './scroll-lib.mjs';
 
@@ -16,6 +16,9 @@ const variant = arg('variant', 'current');
 const label = arg('label', variant);
 const runs = Number(arg('runs', 3));
 const jsonPath = arg('json');
+const historyRuns = Number(arg('history-runs', 40));
+if (!Number.isInteger(historyRuns) || historyRuns < 40 || historyRuns > 1000) throw new Error('--history-runs must be 40..1000');
+if (!Number.isInteger(runs) || runs < 1 || runs > 10) throw new Error('--runs must be 1..10');
 
 // 변형: 1b4275b 이전(9f1ce73)의 CSS 조건. 앞쪽 끝난 메시지를 화면 밖에서 렌더링 생략한다.
 const CONTENT_VISIBILITY = `
@@ -41,7 +44,7 @@ const resources = createResources();
 try {
   const { chromium, webkit, devices } = await loadPlaywright();
   const ports = e2ePorts();
-  const mock = resources.add(await startMockApi({ port: ports.mockPort }), (m) => m.close());
+  const mock = resources.add(await startMockApi({ port: ports.mockPort, total: historyRuns > 40 ? historyRuns : TOTAL }), (m) => m.close());
   process.env.VITE_API_BASE = mock.url;
   process.env.TTAKKARI_NO_ENV_FILE = '1';
   const alias = hookAlias();
@@ -74,6 +77,25 @@ try {
     const tMessages = Date.now() - t0;
     await d.quiesce({ timeout: 30000 });
     const tReady = Date.now() - t0;
+    const historyStart = Date.now();
+    for (let loaded = 40; loaded < historyRuns; loaded += 40) {
+      await page.getByRole('button', { name: '이전 대화 더 보기' }).click({ timeout: 15000 });
+      await page.waitForFunction(n => document.querySelectorAll('.tk-thread__inner > .tk-message, .tk-thread__inner > .report-message').length >= n, Math.min(loaded + 40, historyRuns) * 2, { timeout: 30000 });
+      await d.quiesce({ timeout: 30000 });
+    }
+    const renderedMessages = await page.locator('.tk-thread__inner > .tk-message, .tk-thread__inner > .report-message').count();
+    if (renderedMessages < historyRuns * 2) throw new Error('history fixture did not render requested messages');
+    const historyLoadMs = Date.now() - historyStart;
+    const jump = page.locator('button.tk-jump');
+    if (await jump.isVisible()) await jump.click();
+    else if ((await d.info()).gap > 48) {
+      const center = await d.center();
+      await page.mouse.move(center.x, center.y);
+      await page.mouse.wheel(0, (await d.info()).height);
+    }
+    await d.quiesce({ timeout: 30000 });
+    const startInfo = await d.info();
+    if (startInfo.gap > 48) throw new Error('benchmark did not start at bottom');
     const nav = await page.evaluate(() => ({ long: window.__long, heap: performance.memory?.usedJSHeapSize ?? null }));
     // 반복 스크롤: 신뢰된 휠로 위로 20번, 아래로 20번(±500px), 입력 사이 대기 없음. 프레임 간격과 긴 작업을 잰다.
     await page.evaluate(() => { window.__frames.t = []; window.__frames.on = true; window.__long0 = { ...window.__long }; });
@@ -81,45 +103,58 @@ try {
     await page.mouse.move(c.x, c.y);
     const s0 = Date.now();
     for (let k = 0; k < 20; k++) await page.mouse.wheel(0, -500);
+    await d.settle();
+    const upInfo = await d.info();
+    if (startInfo.top - upInfo.top < 500) throw new Error('upward wheel movement not observed');
     for (let k = 0; k < 20; k++) await page.mouse.wheel(0, 500);
     await d.settle();
     const scrollMs = Date.now() - s0;
     const fr = await page.evaluate(() => { window.__frames.on = false; return { t: window.__frames.t, long: { count: window.__long.count - window.__long0.count, total: window.__long.total - window.__long0.total } }; });
     const info = await d.info();
+    if (info.top - upInfo.top < 500 || !fr.t.length) throw new Error('downward movement or frame samples missing');
     const domCount = await page.evaluate(() => document.querySelectorAll('*').length);
-    const anchorMeasure = await page.evaluate(() => {
+    // Measure the actual current hook and its linear fallback, on the same DOM.
+    const anchorMeasure = process.env.CHAT_SCROLL_HOOK_VARIANT ? null : await page.evaluate(async () => {
+      const { findAnchor } = await import('/src/hooks/useThreadFollow.ts');
       const container = document.querySelector('.tk-thread');
-      if (!container) return { costMs: 0, candidates: 0 };
-      const t0 = performance.now();
-      const candidates = container.querySelectorAll('.tk-message, .report-message, article[data-author]');
-      const containerRect = container.getBoundingClientRect();
-      for (let i = 0; i < candidates.length; i++) {
-        const rect = candidates[i].getBoundingClientRect();
-        if (rect.bottom > containerRect.top + 2 && rect.top < containerRect.bottom - 2 && rect.top >= containerRect.top - 2) break;
-      }
-      const costMs = performance.now() - t0;
-      return { costMs: Number(costMs.toFixed(3)), candidates: candidates.length };
+      const inner = container?.querySelector('.tk-thread__inner');
+      if (!container || !inner) throw new Error('thread missing');
+      const original = Element.prototype.getBoundingClientRect;
+      const measure = (body) => {
+        let rectReads = 0;
+        let anchor;
+        const start = performance.now();
+        Element.prototype.getBoundingClientRect = function () { rectReads++; return original.call(this); };
+        try { for (let i = 0; i < 20; i++) anchor = findAnchor(container, body); }
+        finally { Element.prototype.getBoundingClientRect = original; }
+        return { costMs: (performance.now() - start) / 20, rectReads: rectReads / 20, element: anchor?.element ?? null };
+      };
+      const current = measure(inner);
+      const linear = measure(null);
+      return { costMs: current.costMs, rectReads: current.rectReads, linearCostMs: linear.costMs, linearRectReads: linear.rectReads, sameAnchor: current.element === linear.element, candidates: inner.querySelectorAll(':scope > .tk-message, :scope > .report-message, :scope > article[data-author]').length };
     });
     samples.push({
       toMessagesMs: tMessages, toReadyMs: tReady, loadLongTasks: nav.long, heapMB: nav.heap && Math.round(nav.heap / 1048576),
       scrollMs, frames: fr.t.length, frameP50: pct(fr.t, 0.5), frameP95: pct(fr.t, 0.95), frameMax: Math.max(...fr.t, 0),
       over32: fr.t.filter((x) => x > 32).length, scrollLongTasks: fr.long, eventsRequested: new Set(log.events).size, endTop: Math.round(info.top),
-      domCount, anchorCostMs: anchorMeasure.costMs, anchorCandidates: anchorMeasure.candidates,
+      domCount, historyLoadMs, renderedMessages, upDistance: startInfo.top - upInfo.top, downDistance: info.top - upInfo.top, anchorMeasure,
     });
     await context.close();
   }
   const kept = samples.slice(1);
   const summary = {
-    label, variant, browser: browserName, hookVariant: process.env.CHAT_SCROLL_HOOK_VARIANT ?? null, runs: kept.length,
+    label, variant, historyRuns, browser: browserName, hookVariant: process.env.CHAT_SCROLL_HOOK_VARIANT ?? null, runs: kept.length,
     toMessagesMs: median(kept.map((s) => s.toMessagesMs)), toReadyMs: median(kept.map((s) => s.toReadyMs)),
     loadLongTaskMs: median(kept.map((s) => Math.round(s.loadLongTasks?.total ?? 0))),
-    heapMB: median(kept.map((s) => s.heapMB ?? 0)),
+    heapMB: kept.every(s => s.heapMB !== null) ? median(kept.map(s => s.heapMB)) : null,
     scrollMs: median(kept.map((s) => s.scrollMs)), frameP50: median(kept.map((s) => s.frameP50)), frameP95: median(kept.map((s) => s.frameP95)),
     over32: median(kept.map((s) => s.over32)), scrollLongTaskMs: median(kept.map((s) => Math.round(s.scrollLongTasks.total))),
     eventsRequested: median(kept.map((s) => s.eventsRequested)),
     domCount: median(kept.map((s) => s.domCount)),
-    anchorCostMs: median(kept.map((s) => s.anchorCostMs)),
-    anchorCandidates: median(kept.map((s) => s.anchorCandidates)),
+    renderedMessages: median(kept.map(s => s.renderedMessages)), historyLoadMs: median(kept.map(s => s.historyLoadMs)),
+    anchorCostMs: kept.every(s => s.anchorMeasure) ? median(kept.map(s => s.anchorMeasure.costMs)) : null,
+    anchorRectReads: kept.every(s => s.anchorMeasure) ? median(kept.map(s => s.anchorMeasure.rectReads)) : null,
+    anchorCandidates: kept.every(s => s.anchorMeasure) ? median(kept.map(s => s.anchorMeasure.candidates)) : null,
     samples: kept,
   };
   console.log(JSON.stringify({ ...summary, samples: undefined }));

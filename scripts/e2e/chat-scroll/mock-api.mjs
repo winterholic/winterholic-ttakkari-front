@@ -57,11 +57,12 @@ const runOut = (session, i, over = {}) => ({
   usage: {}, checkpoint_ref: null, origin: 'user', profile: null, last_seq: 0, created_at: iso(i), started_at: iso(i), finished_at: iso(i, 60), ...over,
 });
 
-export function startMockApi({ port = 0 } = {}) {
+export function startMockApi({ port = 0, total = TOTAL } = {}) {
+  if (!Number.isInteger(total) || total < 40 || total > 1000) throw new Error('invalid fixture total');
   const ctl = { eventDelay: 250, treeDelay: 350, treeLive: false, treeRequests: 0, live: null, liveRun: null };
   const events = new Map(); // runId -> 이벤트 배열
   const runsOf = (session) => {
-    const n = session === DESK ? TOTAL : 12;
+    const n = session === DESK ? total : 12;
     const list = Array.from({ length: n }, (_, i) => runOut(session, i));
     if (session === DESK && ctl.liveRun) list.push(ctl.liveRun);
     return list;
@@ -115,7 +116,7 @@ export function startMockApi({ port = 0 } = {}) {
         events.set(id, list);
         const push = (type, payload) => list.push({ seq: ++base.seq, type, payload, created_at: new Date().toISOString() });
         push('run.status', { status: 'running' });
-        ctl.liveRun = runOut(DESK, TOTAL, { id, prompt: '질문 live: 지금 진행 중인 일', status: 'running', result_text: null, finished_at: null, created_at: new Date().toISOString() });
+        ctl.liveRun = runOut(DESK, total, { id, prompt: '질문 live: 지금 진행 중인 일', status: 'running', result_text: null, finished_at: null, created_at: new Date().toISOString() });
         let lines = 0;
         ctl.live = setInterval(() => {
           lines++;
