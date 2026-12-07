@@ -77,7 +77,7 @@ export function useRunStream(runId: UUID | null | undefined) {
   // 복귀 시 연결을 새로 맺고 백필부터 다시 한다. iOS 는 백그라운드 SSE 를 소리 없이 죽여 onclose 도 안 불릴 수 있다.
   const [epoch, setEpoch] = useState(0);
   const lastRunId = useRef(runId);
-  useForegroundResync(() => setEpoch((n) => n + 1));
+  useForegroundResync(() => setEpoch((n) => n + 1), !!runId);
 
   useEffect(() => {
     if (lastRunId.current !== runId) {

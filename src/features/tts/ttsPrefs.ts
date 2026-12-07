@@ -62,18 +62,18 @@ export function resetTtsPrefsCache(): void {
   listeners.forEach((l) => l());
 }
 
+function onStorage(e: StorageEvent) {
+  if (e.key !== TTS_PREFS_KEY && e.key !== null) return;
+  cache = null;
+  for (const cb of [...listeners]) cb();
+}
+
 function subscribe(cb: () => void): () => void {
   listeners.add(cb);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === TTS_PREFS_KEY || e.key === null) {
-      cache = null;
-      cb();
-    }
-  };
-  window.addEventListener("storage", onStorage);
+  if (listeners.size === 1) window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(cb);
-    window.removeEventListener("storage", onStorage);
+    if (!listeners.size) window.removeEventListener("storage", onStorage);
   };
 }
 

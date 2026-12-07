@@ -25,7 +25,8 @@ permissions:
   contents: read
 concurrency:
   group: browser-quality-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve the running browser evidence when the next main commit arrives.
+  cancel-in-progress: false
 jobs:
   browser:
     strategy:

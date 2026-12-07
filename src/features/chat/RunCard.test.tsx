@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { RunEvent, RunOut } from "../../api/types";
 import { buildRunView } from "./runView";
 import { RunCard } from "./RunCard";
@@ -52,7 +52,14 @@ describe("RunCard 한도 대기·전환", () => {
     ]);
     render(<RunCard run={{ ...run, status: "succeeded", error: null }} view={view} />);
     expect(screen.getByText("계정 전환 1번")).toBeTruthy();
+    expect(screen.queryByText(/claude → codex \(사용량 한도 · 대화·진행 요약 전달\)/)).toBeNull();
+    const details = screen.getByText("계정 전환 1번").closest("details")!;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
     expect(screen.getByText(/claude → codex \(사용량 한도 · 대화·진행 요약 전달\)/)).toBeTruthy();
+    details.open = false;
+    fireEvent(details, new Event("toggle"));
+    expect(screen.queryByText(/claude → codex \(사용량 한도 · 대화·진행 요약 전달\)/)).toBeNull();
   });
 });
 
@@ -61,4 +68,18 @@ describe("RunCard", () => {
     render(<RunCard run={run} view={buildRunView(run, [])} />);
     expect(screen.getByLabelText("계정 Codex 업무")).toBeTruthy();
   });
+});
+
+it("파일 변경 상세는 열 때만 DOM에 올리고 닫으면 제거한다", () => {
+  const done: RunOut = { ...run, status: "succeeded", error: null };
+  const view = { ...buildRunView(done, []), diff: { files: Array.from({ length: 200 }, (_, i) => ({ path: `src/file-${i}.ts`, added: 1, removed: 0 })), new_files: ["new.ts"] } };
+  const { container } = render(<RunCard run={done} view={view} />);
+  const details = screen.getByText("바뀐 파일 201개").closest("details")!;
+  expect(container.querySelectorAll(".tk-steps li")).toHaveLength(0);
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  expect(container.querySelectorAll(".tk-steps li")).toHaveLength(201);
+  details.open = false;
+  fireEvent(details, new Event("toggle"));
+  expect(container.querySelectorAll(".tk-steps li")).toHaveLength(0);
 });

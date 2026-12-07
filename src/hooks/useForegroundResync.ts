@@ -1,25 +1,39 @@
 import { useEffect, useRef } from "react";
 
+const subscribers = new Set<() => void>();
+function resync() {
+  if (document.visibilityState !== "visible") return;
+  for (const callback of [...subscribers]) callback();
+}
+
+function subscribe(callback: () => void): () => void {
+  subscribers.add(callback);
+  if (subscribers.size === 1) {
+    document.addEventListener("visibilitychange", resync);
+    window.addEventListener("pageshow", resync);
+    window.addEventListener("online", resync);
+  }
+  return () => {
+    subscribers.delete(callback);
+    if (!subscribers.size) {
+      document.removeEventListener("visibilitychange", resync);
+      window.removeEventListener("pageshow", resync);
+      window.removeEventListener("online", resync);
+    }
+  };
+}
+
 /**
- * 화면이 다시 보이거나(visibilitychange, pageshow) 네트워크가 돌아오면(online) 한 번 불린다.
- * iOS PWA 는 백그라운드·잠금 중에 SSE 와 타이머를 멈추므로, 그 사이 서버에서 생긴 일은 복귀 시점에 다시 가져와야 한다.
+ * 화면 복귀·네트워크 재연결을 활성 구독자에게 전달한다.
+ * iOS PWA의 백그라운드 SSE 복구를 유지하되 긴 대화의 과거 Run마다 리스너를 만들지 않는다.
  */
-export function useForegroundResync(onResync: () => void) {
+export function useForegroundResync(onResync: () => void, enabled = true) {
   const cb = useRef(onResync);
   useEffect(() => {
     cb.current = onResync;
   });
   useEffect(() => {
-    const fire = () => {
-      if (document.visibilityState === "visible") cb.current();
-    };
-    document.addEventListener("visibilitychange", fire);
-    window.addEventListener("pageshow", fire);
-    window.addEventListener("online", fire);
-    return () => {
-      document.removeEventListener("visibilitychange", fire);
-      window.removeEventListener("pageshow", fire);
-      window.removeEventListener("online", fire);
-    };
-  }, []);
+    if (!enabled) return;
+    return subscribe(() => cb.current());
+  }, [enabled]);
 }

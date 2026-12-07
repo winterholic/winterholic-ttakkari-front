@@ -103,6 +103,8 @@ export function RunCard({ run, view, onStop, onRetry }: { run: RunOut; view: Run
   const [showLog, setShowLog] = useState(false);
   // 끝난 Run 의 단계·로그는 접혀 있다. 펼치기 전에는 수백 줄을 DOM 에 올리지 않는다(내용은 view 에 그대로 있다).
   const [opened, setOpened] = useState(false);
+  const [switchesOpen, setSwitchesOpen] = useState(false);
+  const [diffOpen, setDiffOpen] = useState(false);
   // 결과 보고 Run 은 원문(작업 세션 ID 등)이 길어 제목으로 쓰지 않는다.
   const title = run.origin === "report" ? (run.prompt.startsWith("[기획 보고]") ? "기획 보고" : "작업 보고 정리") : run.prompt.split("\n")[0].slice(0, 60);
   const writes = view.steps.filter((s) => s.name.startsWith("파일 쓰기") || s.name.startsWith("파일 고치기")).length;
@@ -150,9 +152,9 @@ export function RunCard({ run, view, onStop, onRetry }: { run: RunOut; view: Run
         </p>
       )}
       {view.switches.length > 0 && (
-        <details className="tk-run__more" open={live || undefined}>
+        <details className="tk-run__more" open={live || undefined} onToggle={(e) => setSwitchesOpen(e.currentTarget.open)}>
           <summary>계정 전환 {view.switches.length}번</summary>
-          <ul className="tk-steps">
+          {(live || switchesOpen) && <ul className="tk-steps">
             {view.switches.map((s) => (
               <li key={s.seq} data-state="waiting">
                 <Icon name="retry" />
@@ -160,7 +162,7 @@ export function RunCard({ run, view, onStop, onRetry }: { run: RunOut; view: Run
                 <span className="tk-step__time">{clock(s.at)}</span>
               </li>
             ))}
-          </ul>
+          </ul>}
         </details>
       )}
       {(view.status === "failed" || view.status === "interrupted") && view.error && (
@@ -186,11 +188,11 @@ export function RunCard({ run, view, onStop, onRetry }: { run: RunOut; view: Run
         )
       )}
       {view.diff && (view.diff.files.length > 0 || view.diff.new_files.length > 0) && (
-        <details className="tk-run__more">
+        <details className="tk-run__more" onToggle={(e) => setDiffOpen(e.currentTarget.open)}>
           <summary>
             바뀐 파일 {view.diff.files.length + view.diff.new_files.length}개
           </summary>
-          <ul className="tk-steps">
+          {diffOpen && <ul className="tk-steps">
             {view.diff.files.map((f) => (
               <li key={f.path} data-state="succeeded">
                 <Icon name="file-code" />
@@ -211,7 +213,7 @@ export function RunCard({ run, view, onStop, onRetry }: { run: RunOut; view: Run
                 <span className="tk-step__time">새 파일</span>
               </li>
             ))}
-          </ul>
+          </ul>}
         </details>
       )}
       {(live || onRetry) && (
