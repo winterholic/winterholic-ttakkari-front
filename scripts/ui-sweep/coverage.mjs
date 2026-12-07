@@ -1,5 +1,6 @@
 // Static coverage audit: a route is scheduled, not proven to render or work.
 import { readFileSync } from "node:fs";
+import { CI_LAYOUT_ROUTES } from "./ci-routes.mjs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const app = read("../../src/App.tsx");
 const sweep = read("./run.sh");
@@ -8,7 +9,7 @@ const baseline = JSON.parse(read("./coverage-baseline.json"));
 const declared = [...app.matchAll(/<Route\s+path="(\/[^"]*)"/g)].map((m) => m[1]);
 const routeList = sweep.match(/ROUTES="\$\{ROUTES:-([^}]+)\}"/)?.[1];
 if (!declared.length || !routeList) throw new Error("Route inventory parser no longer matches App.tsx / run.sh");
-const cases = routeList.split(",");
+const cases = [...new Set([...routeList.split(","), ...CI_LAYOUT_ROUTES])];
 function matchScore(pattern, route) {
   const p = pattern.split("/").slice(1);
   const a = route.split("?")[0].split("/").slice(1);

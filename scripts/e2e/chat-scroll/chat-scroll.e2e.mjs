@@ -196,7 +196,11 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
         c.ok(st.maxTop - st.minTop <= 2, `${name}: 자라는 동안 ${a.id} 가 제자리여야 함 (흔들림 ${num(st.maxTop - st.minTop)}px)`);
         c.ok(end.top <= after.top + 2, `${name}: 바닥으로 끌려가지 않아야 함 (scrollTop ${num(after.top)}→${num(end.top)}, gap ${after.gap}→${end.gap})`);
         c.ok(end.gap > after.gap, `${name}: 자란 만큼 gap 이 늘어야 함 (${after.gap}→${end.gap})`);
-        c.ok(await page.locator('button.tk-jump').isVisible(), `${name}: 새 메시지 버튼이 보여야 함`);
+        const jumpButton = page.locator('button.tk-jump');
+        c.ok(await jumpButton.isVisible(), `${name}: 새 메시지 버튼이 보여야 함`);
+        const jumpBounds = await jumpButton.boundingBox();
+        const threadBounds = await d.thread().boundingBox();
+        c.ok(jumpBounds && threadBounds && jumpBounds.y >= threadBounds.y && jumpBounds.y + jumpBounds.height <= threadBounds.y + threadBounds.height + 1, `${name}: 점프 버튼이 스크롤 뷰포트 안에 있어야 함`);
         phases[name] = { id: a.id, up: num(up), growth: end.height - after.height, jitter: num(st.maxTop - st.minTop), frames: st.frames, gapAfter: end.gap };
         if (kind === 'wheel') {
           // 바닥으로 돌아오면 다시 따라간다(부드러운 스크롤이 끝나길 조건으로 기다림).

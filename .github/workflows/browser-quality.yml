@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'public/**'
+      - 'index.html'
       - 'scripts/e2e/chat-scroll/**'
       - 'scripts/ui-sweep/**'
       - 'package.json'
@@ -14,6 +16,8 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'public/**'
+      - 'index.html'
       - 'scripts/e2e/chat-scroll/**'
       - 'scripts/ui-sweep/**'
       - 'package.json'

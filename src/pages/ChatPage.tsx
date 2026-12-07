@@ -438,10 +438,12 @@ function ChatScreen({ sessionId }: { sessionId: string }) {
               </Fragment>
             ))}
             {jump && (
-              <button className="tk-jump" type="button" onClick={toBottom}>
-                {activeRun && <span className="tk-dot tk-dot--live" aria-hidden />}새 메시지
-                <Icon name="arrow-down" />
-              </button>
+              <div className="thread-jump-slot">
+                <button className="tk-jump" type="button" onClick={toBottom}>
+                  {activeRun && <span className="tk-dot tk-dot--live" aria-hidden />}새 메시지
+                  <Icon name="arrow-down" />
+                </button>
+              </div>
             )}
           </div>
       </div>

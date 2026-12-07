@@ -83,9 +83,11 @@ export function DeskThread({
           </Fragment>
         ))}
         {jump && (
-          <button className="tk-jump" type="button" onClick={toBottom}>
-            새 메시지 <Icon name="arrow-down" />
-          </button>
+          <div className="thread-jump-slot">
+            <button className="tk-jump" type="button" onClick={toBottom}>
+              새 메시지 <Icon name="arrow-down" />
+            </button>
+          </div>
         )}
       </div>
     </div>

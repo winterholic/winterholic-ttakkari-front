@@ -9,3 +9,22 @@
   overflow-anchor: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* The jump action is an overlay, not a new message. A normal-flow sticky
+   button added its 32px height and the 24px turn gap to scrollHeight just
+   as the reader left the bottom, invalidating the follow/anchor contract. */
+.tk-thread__inner > .thread-jump-slot {
+  position: sticky;
+  bottom: var(--tk-space-3);
+  z-index: var(--tk-z-index-raised);
+  flex: 0 0 0;
+  height: 0;
+  min-height: 0;
+  margin-block: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow-anchor: none;
+  pointer-events: none;
+}
+.thread-jump-slot > .tk-jump { position: static; flex: none; align-self: flex-end; pointer-events: auto; }
