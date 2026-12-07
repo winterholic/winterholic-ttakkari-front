@@ -435,10 +435,21 @@ describe("문서 선택과 초안 만들기", () => {
     h.shareSources.mockImplementation(async () => ({ ...ALPHA_SOURCES, sources: [{ ...ALPHA_SOURCES.sources[0], documents: many }] }));
     renderAt("/context-sharing?project=e-alpha");
     await screen.findByRole("checkbox", { name: /n0\.md/ });
-    for (let i = 0; i < 50; i++) fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(`n${i}\\.md`) }));
+    // Resolve the accessible inputs once. Re-running the role/name traversal
+    // for every click is costly in jsdom and obscures the actual selection test.
+    const documents = screen.getAllByRole("checkbox", { name: /^n\d+\.md/ }) as HTMLInputElement[];
+    expect(documents).toHaveLength(51);
+    for (const checkbox of documents.slice(0, 50)) fireEvent.click(checkbox);
+    expect(documents.slice(0, 50).every((checkbox) => checkbox.checked)).toBe(true);
     expect(screen.getByText("선택 50/50")).toBeTruthy();
-    expect((screen.getByRole("checkbox", { name: /n50\.md/ }) as HTMLInputElement).disabled).toBe(true);
-  });
+    expect(documents[50].disabled).toBe(true);
+    expect(documents[50].checked).toBe(false);
+    fireEvent.click(documents[0]);
+    expect(documents[50].disabled).toBe(false);
+    fireEvent.click(documents[50]);
+    expect(documents[50].checked).toBe(true);
+    expect(screen.getByText("선택 50/50")).toBeTruthy();
+  }, 15000);
 
   it("생성 오류(회사 범위 확인 요구)는 이유를 보여 주고 이동하지 않는다", async () => {
     h.createDraft.mockRejectedValueOnce(apiErr(403, "work_scope_confirmation_required"));

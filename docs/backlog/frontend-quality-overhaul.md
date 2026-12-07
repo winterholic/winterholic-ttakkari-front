@@ -70,3 +70,5 @@
 - UI-08 두 번째 CI(47724558866): 전체 lint/UI 토큰/라우트 검사 통과(39 baseline), Vitest 1,956 통과/10 skip, 192파일 통과/2 skip. tsc의 ResourcesPanel.test.tsx getByRole 옵션 exact(TS2769) 제거: name 문자열은 기본 정확 일치이며 검증 범위 유지. 새 CI에서 build 및 배포 재확인 필요.
 
 - UI-08/02: 3차 CI(47725925366) lint/build/Vitest 1,956 통과(10 skip), Vercel 성공. 별도 Browser quality CI 추가: Chromium/WebKit 분리, 기존 스크롤 E2E, 실제 더 보기로 100/500/1000 메시지 로드 및 휠 이동 검증·현재 findAnchor 계측, 15개 대표 경로 × 320/390 × light/dark 모바일 스크린샷/가로 넘침/라우트/앱 오류 검사, JSON/PNG 증거 보관. 외부 DS 체크아웃 및 실제 계정 불필요. 최초 브라우저 CI 결과 미확정; 전체 라우트·실기기 검증 미완료.
+
+- UI-08 최초 Browser quality CI(47726693460): ubuntu-latest=26.04에서 고정 Playwright 1.56.1의 OS 의존성 설치 실패, 실제 브라우저 테스트 0건. 호환 Ubuntu 24.04 runner 고정. Frontend quality(47726693570) lint/build 성공, 1,955 pass/1 timeout/10 skip: 문서 50개 선택 검사에서 접근성 DOM 탐색 50회를 한 번으로 줄이고 해제·재선택 검사 추가, 해당 테스트만 15초 상한. 전체 timeout/skip 정책 유지. 재실행 결과 확인 필요.
