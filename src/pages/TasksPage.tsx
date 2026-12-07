@@ -170,7 +170,7 @@ function LibrarySection({ pool, all, setAll }: { pool: AccountPool | null; all: 
         </div>
       </div>
       {list.isPending && (
-        <div aria-busy="true" aria-label="지난 작업을 불러오는 중">
+        <div className="tasks-page__skeletons" aria-busy="true" aria-label="지난 작업을 불러오는 중">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="tk-skeleton tk-skeleton--block tasks-page__skeleton" />
           ))}

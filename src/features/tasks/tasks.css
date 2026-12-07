@@ -1,8 +1,7 @@
 /* 작업 트리(back ADR 0014). 디자인 시스템 토큰만 쓴다. 안내선은 .tk-tree(파일 트리)와 같은 문법이고,
    일이 도는 가지만 안내선이 에이전트 색(agent.live)으로 바뀐다. 파랑은 사람이 고른 것(지금 보는 세션)에만 쓴다. */
 .task-tree, .task-tree__children { display: flex; flex-direction: column; gap: var(--tk-space-0-5); margin: 0; padding: 0; list-style: none; }
-.task-tree { min-width: 0; }
-.task-tree > .task-tree__item + .task-tree__item { margin-top: var(--tk-space-1); }
+.task-tree { min-width: 0; gap: var(--tk-space-1-5); }
 .task-tree__children {
   /* 토글 버튼(control-xs) 한가운데에서 선이 내려온다 */
   margin-left: calc(var(--tk-size-control-xs) / 2);
@@ -81,11 +80,12 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 .active-tasks__more { color: var(--tk-color-text-tertiary); }
 
 /* 작업 화면(/tasks): 검색·모드 줄, 진행 중 트리, 날짜별 서고 */
-.tasks-page__filters { margin-top: var(--tk-space-4); }
+.tasks-page { padding-block-start: var(--tk-space-4); }
+.tasks-page__filters { min-width: 0; }
 /* 데스크톱은 사이드바가 같은 트리를 늘 보여 주므로 여기서는 숨긴다 */
 @media (min-width: 1024px) { .tasks-page__active { display: none; } .tasks-page__active + .tk-section { border-top: 0; } }
 .tasks-page__tree { padding-top: var(--tk-space-1); }
-.tasks-page__skeleton + .tasks-page__skeleton { margin-top: var(--tk-space-2); }
+.tasks-page__skeletons { display: grid; gap: var(--tk-space-2); }
 .tasks-page__group { margin: 0; padding: 0; list-style: none; }
 .tasks-page__group > li + li { border-top: var(--tk-border-width-hairline) solid var(--tk-component-list-divider); }
 /* 모바일(탭바가 있는 폭)에서 빈 상태의 위아래 여백을 줄여 그림·문구·"따까리에게 말하기"가 첫 화면에 같이 들어오게 한다. 그림은 줄이지 않는다.

@@ -61,7 +61,7 @@
 /* 확대 막대: 오른쪽 아래 */
 .tcanvas__zoom {
   /* 아래에 떠 있는 입력창(--tc-inset, TaskCanvas 가 넣는다) 위로 올린다 */
-  position: absolute; right: var(--tk-space-4); bottom: calc(var(--tk-space-4) + var(--tc-inset, 0px)); display: flex; align-items: center; gap: var(--tk-space-0-5);
+  position: absolute; right: var(--tk-space-4); bottom: calc(var(--tk-space-4) + var(--tc-inset, 0)); display: flex; align-items: center; gap: var(--tk-space-0-5);
   padding: var(--tk-space-1); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-full);
   background: var(--tk-color-surface-raised); box-shadow: var(--tk-shadow-md); cursor: default;
 }

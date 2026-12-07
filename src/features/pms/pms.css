@@ -40,7 +40,7 @@
 .pms-toolbar__search { flex: 1 1 12rem; max-width: 22rem; }
 
 .pms-pill {
-  display: inline-flex; align-items: center; height: var(--tk-size-icon-lg); padding-inline: var(--tk-space-2); border-radius: var(--tk-radius-full);
+  display: inline-flex; flex: none; align-items: center; height: var(--tk-size-icon-lg); padding-inline: var(--tk-space-2); border-radius: var(--tk-radius-full);
   border: var(--tk-border-width-hairline) solid var(--pms-bd); background: var(--pms-bg); color: var(--pms-fg);
   font: var(--tk-font-weight-medium) var(--tk-font-size-xs) / 1 var(--tk-font-family-sans); white-space: nowrap;
 }
@@ -81,9 +81,9 @@
 }
 @media (hover: hover) { .pms-card:hover { border-color: var(--tk-color-border-strong); box-shadow: var(--tk-shadow-sm); } }
 .pms-card:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); }
-.pms-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--tk-space-2); }
-.pms-card__name { min-width: 0; font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-snug) var(--tk-font-family-sans); overflow-wrap: anywhere; }
-.pms-card__badges { display: inline-flex; flex: none; gap: var(--tk-space-1); }
+.pms-card__top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--tk-space-2); }
+.pms-card__name { flex: 1 1 9rem; min-width: 0; font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-snug) var(--tk-font-family-sans); overflow-wrap: anywhere; }
+.pms-card__badges { display: inline-flex; flex-wrap: wrap; max-width: 100%; flex: none; gap: var(--tk-space-1); }
 .pms-card__desc { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-normal); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pms-card__progress { display: flex; align-items: center; gap: var(--tk-space-3); }
 .pms-card__progress > .tk-progress { flex: 1 1 auto; }
@@ -94,7 +94,7 @@
 .pms-card__milestone > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- 폼(모달) */
-.pms-form__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--tk-space-4); }
+.pms-form__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--tk-space-4); }
 .pms-form .pms-form__pair > .tk-field + .tk-field { margin-top: 0; } /* .tk-field + .tk-field 의 margin 이 두 번째 칸만 20 내려 앞 칸과 높이가 어긋났다 */
 .pms-form__actions { align-items: center; flex-wrap: wrap; }
 .pms-form__spacer { flex: 1 1 auto; }
@@ -350,7 +350,7 @@
 .pms-gantt__scale { position: relative; flex: none; height: var(--g-head); }
 .pms-gantt__months, .pms-gantt__days { position: relative; }
 .pms-gantt__months > span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: var(--tk-space-2); border-left: var(--tk-border-width-hairline) solid var(--tk-color-border-default); overflow: hidden; white-space: nowrap; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-semibold) var(--tk-font-size-xs) / 1 var(--tk-font-family-sans); }
-.pms-gantt__days > span { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / 1 var(--tk-font-family-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pms-gantt__days > span { position: absolute; top: 0; bottom: 0; overflow: hidden; display: grid; place-items: center; color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / 1 var(--tk-font-family-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pms-gantt__days > span[data-week] { justify-items: start; padding-left: var(--tk-space-0-5); }
 .pms-gantt__days > span[data-weekend] { color: var(--tk-color-text-danger); }
 .pms-gantt__flag { position: absolute; bottom: 0; width: var(--tk-space-3); height: var(--tk-space-2); transform: translateX(-50%); background: var(--tk-color-status-danger-solid); clip-path: polygon(0 0, 100% 0, 50% 100%); }

@@ -1,19 +1,10 @@
 {
- "src/features/canvas/canvas.css": {
-  "px-literal": 1
- },
  "src/features/chat/composer.css": {
   "px-literal": 1
  },
- "src/features/orchestrator/orchestrator.css": {
-  "child-margin-top": 1
- },
  "src/features/pms/pms.css": {
-  "nowrap-unpaired": 5,
+  "nowrap-unpaired": 3,
   "child-margin-top": 1
- },
- "src/features/tasks/tasks.css": {
-  "child-margin-top": 3
  },
  "src/pages/creative/creativePlan.css": {
   "child-margin-top": 4

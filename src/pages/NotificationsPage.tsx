@@ -74,9 +74,22 @@ export function NotificationsPage() {
   const items = query.data?.pages.flatMap(p => p.items) ?? [];
   const counts = query.data?.pages[0]?.unread_counts;
   const tabsRef = useRef<HTMLDivElement>(null);
+  const lastCategory = useRef<Category | null>(null);
   useLayoutEffect(() => {
-    tabsRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
-      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const tabs = tabsRef.current;
+    const changed = lastCategory.current !== category;
+    lastCategory.current = category;
+    // A background badge refresh must not pull the reader back to the tabs.
+    // Only reveal a newly selected or currently keyboard-focused tab.
+    if (!tabs || (!changed && !tabs.contains(document.activeElement))) return;
+    const selected = tabs.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
+    if (!selected) return;
+    const bounds = tabs.getBoundingClientRect();
+    const rect = selected.getBoundingClientRect();
+    const left = bounds.left + tabs.clientLeft;
+    const right = left + tabs.clientWidth;
+    const delta = rect.left < left ? rect.left - left : rect.right > right ? rect.right - right : 0;
+    if (delta) tabs.scrollLeft += delta;
   }, [category, counts]);
   const selectedTab = TABS.find(t => t.id === category)!;
   const groups = new Map<string, NotificationOut[]>();
@@ -95,7 +108,7 @@ export function NotificationsPage() {
     event.preventDefault();
     setCategory(TABS[next].id);
     const target = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[role=tab]")[next];
-    target?.focus();
+    target?.focus({ preventScroll: true });
   }
 
   return (

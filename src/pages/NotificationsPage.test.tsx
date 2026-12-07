@@ -30,45 +30,50 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("선택 탭의 레이아웃이 바뀐 뒤에도 선택 상태와 최신 카운트 기준으로 다시 스크롤한다", async () => {
-  const scrollCalls: { selected: string | null; badge: string | null }[] = [];
-  const originalScrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    configurable: true,
-    value: function (this: HTMLElement) {
-      scrollCalls.push({
-        selected: this.getAttribute("aria-selected"),
-        badge: this.querySelector(".tk-badge")?.textContent ?? null,
-      });
-    },
-  });
-
+it("탭 선택과 포커스된 탭의 카운트 변경은 가로 위치만 보정한다", async () => {
   let resolveSystem!: (response: { items: typeof items; unread_counts: typeof counts; next_before: null }) => void;
   const updatedCounts = { all: 9, tasks: 2, assistant: 3, planner: 1, weather: 1, meetings: 1, system: 1 };
-  h.listNotifications.mockImplementation((params) => {
-    if (params?.category === "system") {
-      return new Promise(resolve => { resolveSystem = resolve; });
-    }
-    return Promise.resolve({ items, unread_counts: counts, next_before: null });
-  });
+  h.listNotifications.mockImplementation(params => params?.category === "system"
+    ? new Promise(resolve => { resolveSystem = resolve; })
+    : Promise.resolve({ items, unread_counts: counts, next_before: null }));
+  mount();
+  const allTab = await screen.findByRole("tab", { name: /전체/ });
+  const tabs = screen.getByRole("tablist");
+  const systemTab = screen.getByRole("tab", { name: /시스템/ });
+  const scroller = tabs.closest<HTMLElement>(".tk-screen__body")!;
+  Object.defineProperty(tabs, "clientWidth", { configurable: true, value: 200 });
+  tabs.getBoundingClientRect = () => new DOMRect(10, 0, 200, 44);
+  systemTab.getBoundingClientRect = () => new DOMRect(250 - tabs.scrollLeft, 0, systemTab.querySelector(".tk-badge") ? 90 : 70, 44);
+  scroller.scrollTop = 300;
+  allTab.focus();
+  fireEvent.keyDown(allTab, { key: "End" });
+  expect(systemTab.getAttribute("aria-selected")).toBe("true");
+  expect(document.activeElement).toBe(systemTab);
+  expect(tabs.scrollLeft).toBe(110);
+  expect(scroller.scrollTop).toBe(300);
+  resolveSystem({ items: [], unread_counts: updatedCounts, next_before: null });
+  await screen.findByText("안 읽은 알림 9개");
+  await waitFor(() => expect(tabs.scrollLeft).toBe(130));
+  expect(scroller.scrollTop).toBe(300);
+});
 
-  try {
-    mount();
-    const allTab = await screen.findByRole("tab", { name: /전체/ });
-    allTab.focus();
-    fireEvent.keyDown(allTab, { key: "End" });
-
-    const systemTab = screen.getByRole("tab", { name: /시스템/ });
-    expect(systemTab.getAttribute("aria-selected")).toBe("true");
-    expect(scrollCalls.some(call => call.selected === "true")).toBe(true);
-
-    resolveSystem({ items: [], unread_counts: updatedCounts, next_before: null });
-    await screen.findByText("안 읽은 알림 9개");
-    await waitFor(() => expect(scrollCalls).toContainEqual({ selected: "true", badge: "1" }));
-  } finally {
-    if (originalScrollIntoView) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScrollIntoView);
-    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
-  }
+it("포커스가 본문에 있으면 백그라운드 카운트 갱신으로 탭 위치를 바꾸지 않는다", async () => {
+  mount();
+  const tabs = await screen.findByRole("tablist");
+  const allTab = screen.getByRole("tab", { name: /전체/ });
+  const scroller = tabs.closest<HTMLElement>(".tk-screen__body")!;
+  Object.defineProperty(tabs, "clientWidth", { configurable: true, value: 200 });
+  tabs.getBoundingClientRect = () => new DOMRect(10, 0, 200, 44);
+  allTab.getBoundingClientRect = () => new DOMRect(-80, 0, 70, 44);
+  await screen.findByText("분석을 확인해 주세요");
+  screen.getByRole("checkbox", { name: "안 읽은 알림만" }).focus();
+  tabs.scrollLeft = 120;
+  scroller.scrollTop = 500;
+  h.listNotifications.mockResolvedValue({ items, unread_counts: { ...counts, all: 8 }, next_before: null });
+  fireEvent(window, new Event("online"));
+  await screen.findByText("안 읽은 알림 8개");
+  expect(tabs.scrollLeft).toBe(120);
+  expect(scroller.scrollTop).toBe(500);
 });
 
 it("유형 탭과 안 읽은 개수를 보여 주고 탭·키보드·미확인 필터로 목록을 조회한다", async () => {

@@ -67,7 +67,7 @@
 .goal-summary__empty { margin: 0; color: var(--tk-color-text-tertiary); }
 .goal-summary__items { display: flex; flex-direction: column; gap: var(--tk-space-1-5); margin: 0; padding: 0; list-style: none; }
 .goal-summary__item { display: flex; align-items: flex-start; gap: var(--tk-space-2); min-width: 0; }
-.goal-summary__item > .tk-icon { flex: none; --tk-_icon: var(--tk-size-icon-sm); margin-top: var(--tk-space-0-5); }
+.goal-summary__item > .tk-icon { flex: none; --tk-_icon: var(--tk-size-icon-sm); transform: translateY(var(--tk-space-0-5)); }
 .goal-summary__item[data-status="done"] > .tk-icon { color: var(--tk-color-text-success); }
 .goal-summary__item[data-status="review"] > .tk-icon { color: var(--tk-color-text-warning); }
 .goal-summary__item[data-status="pending"] > .tk-icon { color: var(--tk-color-text-tertiary); }
