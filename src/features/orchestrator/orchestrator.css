@@ -22,8 +22,9 @@
 .report-message__titles { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); }
 .report-message summary > .tk-message__time { margin-left: auto; flex: none; }
 .report-message summary:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); border-radius: var(--tk-radius-sm); }
+.report-message details[open] { display: grid; gap: var(--tk-space-2); min-width: 0; }
 .report-message__body {
-  margin: var(--tk-space-2) 0 0; padding: var(--tk-space-3); border-radius: var(--tk-radius-md); white-space: pre-wrap; overflow-wrap: anywhere;
+  margin: 0; padding: var(--tk-space-3); border-radius: var(--tk-radius-md); white-space: pre-wrap; overflow-wrap: anywhere;
   background: var(--tk-color-surface-subtle); color: var(--tk-color-text-secondary);
   font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / var(--tk-font-line-height-relaxed) var(--tk-font-family-mono);
 }

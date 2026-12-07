@@ -6,12 +6,6 @@
   "nowrap-unpaired": 3,
   "child-margin-top": 1
  },
- "src/pages/creative/creativePlan.css": {
-  "child-margin-top": 4
- },
- "src/pages/reverse.css": {
-  "child-margin-top": 8
- },
  "src/ui/engineBadge.css": {
   "hex": 15
  }

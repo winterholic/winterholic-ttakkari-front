@@ -8,6 +8,7 @@ import { detail } from './fixtures-detail.mjs';
 import { collect } from './fixtures-collect.mjs';
 import { github } from './fixtures-github.mjs';
 import { research } from './fixtures-research.mjs';
+import { reverseCreative } from './fixtures-reverse-creative.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const lib = JSON.parse(readFileSync(join(here, 'fixtures-library.json'), 'utf8'));
@@ -80,7 +81,8 @@ export function body(path, method, search) {
   if (path === 'tasks/active') return { roots: [], nodes: [] };
   if (path === 'accounts') return accounts;
   if (path === 'google-accounts') return { accounts: [] };
-  if (path === 'reverse') return { items: [] };
+  const rc = reverseCreative(path);
+  if (rc !== undefined) return rc;
   if (path === 'games') return [];
   const usageOne = path.match(/^accounts\/([^/]+)\/usage$/);
   if (path === 'accounts/usage' || path === 'accounts/usage/cached' || usageOne) {

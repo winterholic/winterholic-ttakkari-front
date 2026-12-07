@@ -28,5 +28,8 @@ export const CI_LAYOUT_ROUTES = [
   "/context-library?tab=quality",
   "/context-library?tab=evidence",
   "/games",
-  "/reverse"
+  "/reverse",
+  "/reverse/fixture-reverse",
+  "/creative",
+  "/creative/records"
 ];
