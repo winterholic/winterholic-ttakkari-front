@@ -205,6 +205,26 @@ describe("useThreadFollow 이전 대화 불러오기 뒤 탐색", () => {
     expect(t.thread.scrollTop).toBe(900 - VIEW); // 바닥으로 끌려가지 않는다
   });
 
+  it("상향 키 입력 뒤 브라우저의 하향 보정 이벤트가 따라가기를 재활성화하지 않는다", () => {
+    const t = setup();
+    t.layout();
+    act(() => { t.thread.dispatchEvent(new Event("scroll")); });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
+      t.thread.scrollTop = 680;
+      t.thread.dispatchEvent(new Event("scroll"));
+      // Native scroll animation / anchoring changes scrollTop downward,
+      // but there was no downward input from the reader.
+      t.thread.scrollTop = 730;
+      t.thread.dispatchEvent(new Event("scroll"));
+    });
+    t.grow(60);
+    expect(t.thread.scrollTop).toBe(730);
+    t.userScrollTo(820);
+    t.grow(40);
+    expect(t.thread.scrollTop).toBe(860);
+  });
+
   it("사용자가 아래로 내려 바닥에 닿으면 다시 따라간다", () => {
     const t = setup();
     t.userScrollTo(400);

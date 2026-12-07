@@ -127,6 +127,9 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
 
   // 1. 하단 자동 따라가기 여부 (초기 true)
   const isFollowing = useRef(true);
+  // Upward intent stays latched until an actual downward input. Native smooth scroll
+  // and scroll anchoring can emit downward scrollTop changes without user intent.
+  const exploringUp = useRef(false);
   // 2. 사용자가 직접 포인터/스크롤바를 잡고 있는지 여부
   const isUserInteracting = useRef(false);
   const touchDragging = useRef(false);
@@ -153,6 +156,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
   // 세션이 바뀌면 상태 초기화
   useEffect(() => {
     isFollowing.current = true;
+    exploringUp.current = false;
     isUserInteracting.current = false;
     touchDragging.current = false;
     touchScrollUntil.current = 0;
@@ -178,10 +182,12 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       userMoved();
       if (e.deltaY < 0) {
         // 사용자가 위로 휠을 굴림 -> 하단 96px 이내여도 즉각 자동 따라가기 해제
+        exploringUp.current = true;
         isFollowing.current = false;
         currentAnchor.current = findAnchor(el, inner.current);
       } else if (e.deltaY > 0) {
         // 아래로 굴림: 바닥 근처에 오면 자동 따라가기 복귀는 onScroll이 처리
+        exploringUp.current = false;
         currentAnchor.current = findAnchor(el, inner.current);
       }
     };
@@ -215,8 +221,11 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
         }
         if (step > 3 || (!wasDragging && y - touchStartY > 3)) {
           // 시작점이 아닌 직전 위치로 방향을 판단해 한 제스처 안의 방향 전환도 허용한다.
+          exploringUp.current = true;
           isFollowing.current = false;
           currentAnchor.current = null;
+        } else if (step < -3) {
+          exploringUp.current = false;
         }
       }
     };
@@ -232,7 +241,9 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       touchScrollUntil.current = 0;
     };
 
-    const onPointerDown = () => {
+    const onPointerDown = (e: PointerEvent) => {
+      // Scrollbar dragging is a new explicit input, not a delayed scroll event.
+      if (e.pointerType !== "touch") exploringUp.current = false;
       isUserInteracting.current = true;
     };
 
@@ -244,14 +255,18 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       // 입력창 안의 키는 커서 이동이고, 사이드 패널이나 다이얼로그 안의 포커스는 대화 스크롤이 아니다.
       if (isEditable(e.target) || isOutsidePanel(e.target, el)) return;
       if (SCROLL_KEYS.includes(e.key)) userMoved();
-      if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home") {
+      if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home" || (e.key === " " && e.shiftKey)) {
+        exploringUp.current = true;
         isFollowing.current = false;
         currentAnchor.current = findAnchor(el, inner.current);
       } else if (e.key === "End" || ((e.metaKey || e.ctrlKey) && e.key === "ArrowDown")) {
         // 바닥으로 가겠다는 뜻이다. 1~2초 걸리는 부드러운 이동 중에 스트리밍이 자라 도착 시점의 gap 이 기준을 넘어도 바닥을 따라간다.
+        exploringUp.current = false;
         isFollowing.current = true;
         currentAnchor.current = null;
         setJump(false);
+      } else if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+        exploringUp.current = false;
       }
     };
 
@@ -271,7 +286,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
       const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
       lastGap.current = gap;
 
-      if (gap <= NEAR_BOTTOM && (gap <= 4 || movedDown)) {
+      if (!exploringUp.current && gap <= NEAR_BOTTOM && (gap <= 4 || movedDown)) {
         setJump(false);
         // 아래로 내려 바닥에 닿음(새 메시지 버튼이 사라지는 48px 안; End 키·스크롤바의 부드러운 이동이 끝날 즈음 스트리밍이 조금 더 자란 경우 포함) -> 다시 자동 따라가기 활성화.
         // 위치가 그대로이거나 위로 간 이벤트(직전 따라가기 스크롤이 남긴 지연·중복 이벤트)는 키·휠로 푼 따라가기를 되살리지 못한다.
@@ -327,7 +342,11 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     const moveBy = (change: () => void) => {
       const before = el.scrollTop;
       change();
-      if (Math.abs(el.scrollTop - before) >= 1) programScrollTop.current = el.scrollTop;
+      if (Math.abs(el.scrollTop - before) >= 1) {
+        programScrollTop.current = el.scrollTop;
+        // Scroll events may be coalesced or delayed until after a keyboard input.
+        lastTop.current = el.scrollTop;
+      }
     };
 
     const ro = new ResizeObserver(() => {
@@ -383,6 +402,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
     const el = ref.current;
     if (!el) return;
     isFollowing.current = true;
+    exploringUp.current = false;
     isUserInteracting.current = false;
     touchDragging.current = false;
     touchScrollUntil.current = 0;

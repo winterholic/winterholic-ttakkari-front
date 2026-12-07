@@ -73,6 +73,11 @@ jobs:
         if: matrix.engine == 'webkit' && steps.browser.outcome == 'success' && !cancelled()
         run: |
           node scripts/e2e/chat-scroll/perf.mjs --browser=webkit --history-runs=500 --variant=layout-containment --runs=1 --json=browser-evidence/perf-containment-500.json
+      - name: Experimental layout containment scroll regression (WebKit only)
+        if: matrix.engine == 'webkit' && steps.browser.outcome == 'success' && !cancelled()
+        env:
+          CHAT_SCROLL_LAYOUT_CONTAINMENT: '1'
+        run: node scripts/e2e/chat-scroll/chat-scroll.e2e.mjs --browser=webkit --json=browser-evidence/scroll-containment.json
       - name: Mobile layout and route smoke
         if: steps.browser.outcome == 'success' && !cancelled()
         run: node scripts/ui-sweep/ci-layout.mjs ${{ matrix.engine }}
