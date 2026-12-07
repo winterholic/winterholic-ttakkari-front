@@ -53,7 +53,7 @@ function renderIt(mounted: boolean) {
 }
 
 async function selectResourceTab(name: string) {
-  await act(async () => { screen.getByRole("tab", { name, exact: true }).click(); });
+  await act(async () => { screen.getByRole("tab", { name }).click(); });
 }
 
 describe("ResourcesPanel", () => {

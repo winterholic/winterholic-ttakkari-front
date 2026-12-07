@@ -66,3 +66,5 @@
 - UI-08 2차: GitHub Actions Frontend quality 추가. main push/PR/수동 실행, frozen lockfile·Node 24/pnpm 10·환경 파일 미사용, lint+UI/coverage·타입/build·Vitest 각각 실행, 동일 ref 이전 실행 취소 및 20분 상한. 레포의 최초 CI 실행 결과 확인 필요; 브라우저 sweep 및 실기기 검증은 별개.
 
 - UI-08 최초 CI(47650130414): 설치·타입/build 통과, ESLint 오류 1/경고 2, Vitest 13 실패(4파일, 188파일 통과/2 skip). ResizeObserver 미지원 안전 처리 및 회귀 검사, 메모 visualViewport fixture scale/확대 검사, 실제 탭을 전환해 접근성 계약을 검사하도록 Resources/Usage 테스트 수정(비활성 inert 유지), Storyboard 해시 변경 시 렌더 중 검토 무효화 및 reverse 경고 2건 수정. 새 CI 재검증 필요.
+
+- UI-08 두 번째 CI(47724558866): 전체 lint/UI 토큰/라우트 검사 통과(39 baseline), Vitest 1,956 통과/10 skip, 192파일 통과/2 skip. tsc의 ResourcesPanel.test.tsx getByRole 옵션 exact(TS2769) 제거: name 문자열은 기본 정확 일치이며 검증 범위 유지. 새 CI에서 build 및 배포 재확인 필요.
