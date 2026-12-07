@@ -76,7 +76,7 @@ export function ReversePage() {
   const jobs = useQuery({ queryKey: KEY, queryFn: listReverseJobs,
     refetchInterval: (q) => ((q.state.data?.items ?? []).some((j) => ["queued", "running", "waiting"].includes(j.status)) ? 3000 : false),
   });
-  const items = jobs.data?.items ?? [];
+  const items = useMemo(() => jobs.data?.items ?? [], [jobs.data?.items]);
   useForegroundResync(() => { void qc.invalidateQueries({ queryKey: KEY }); });
   const suggestedType = recommendation(target);
   const suggestedMode = modeRecommendation(target);

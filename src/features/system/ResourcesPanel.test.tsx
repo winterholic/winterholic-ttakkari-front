@@ -39,6 +39,10 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   vi.useRealTimers();
+  localStorage.removeItem("ttakkari:resources-tab");
+  const url = new URL(window.location.href);
+  url.searchParams.delete("tab");
+  window.history.replaceState(null, "", url.toString());
 });
 
 function renderIt(mounted: boolean) {
@@ -48,6 +52,10 @@ function renderIt(mounted: boolean) {
   return { rerender: (m: boolean) => r.rerender(ui(m)) };
 }
 
+async function selectResourceTab(name: string) {
+  await act(async () => { screen.getByRole("tab", { name, exact: true }).click(); });
+}
+
 describe("ResourcesPanel", () => {
   it("GPU 전체 사용률·코어 수·통합 메모리를 표시한다", async () => {
     api.systemResources.mockResolvedValue({ ...sample, gpu: {
@@ -55,12 +63,14 @@ describe("ResourcesPanel", () => {
       memory_used_bytes: 2 * GB, memory_allocated_bytes: 3 * GB,
     } });
     renderIt(true);
+    expect(await screen.findByRole("region", { name: "CPU 코어별 사용률" })).toBeTruthy();
+    await selectResourceTab("GPU");
     const gpu = await screen.findByRole("progressbar", { name: "GPU 사용률" });
     expect(gpu.getAttribute("aria-valuenow")).toBe("92");
     expect(gpu.className).toContain("tk-progress--danger");
     expect(screen.getByText("Apple M5 Max · 40코어")).toBeTruthy();
     expect(screen.getByText(/통합 메모리 중 사용 2.0 GB · 할당 3.0 GB/)).toBeTruthy();
-    expect(screen.getByRole("region", { name: "CPU 코어별 사용률" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "CPU 코어별 사용률" })).toBeNull();
   });
 
   it("GPU 유휴 0%는 정상 값으로 표시한다", async () => {
@@ -69,6 +79,7 @@ describe("ResourcesPanel", () => {
       memory_used_bytes: null, memory_allocated_bytes: null,
     } });
     renderIt(true);
+    await selectResourceTab("GPU");
     expect((await screen.findByRole("progressbar", { name: "GPU 사용률" })).getAttribute("aria-valuenow")).toBe("0");
   });
 
@@ -78,6 +89,7 @@ describe("ResourcesPanel", () => {
       memory_used_bytes: 100, memory_allocated_bytes: 200,
     } });
     renderIt(true);
+    await selectResourceTab("GPU");
     const graph = await screen.findByRole("img", { name: "GPU 전체 사용률 기록" });
     expect(graph.querySelectorAll("path[data-series='gpu']")).toHaveLength(2);
     expect(graph.querySelectorAll("circle.res-history__point")).toHaveLength(2);
@@ -94,6 +106,7 @@ describe("ResourcesPanel", () => {
     } });
     renderIt(true);
     await screen.findByRole("progressbar", { name: "CPU 사용률" });
+    await selectResourceTab("GPU");
     expect(screen.getByRole("region", { name: "GPU" }).textContent).toContain("—");
     expect(screen.queryByRole("progressbar", { name: "GPU 사용률" })).toBeNull();
     expect(screen.getByText(status === "unsupported" ? "이 환경에서는 GPU 모니터링을 지원하지 않아요." : "GPU 사용률을 읽을 수 없어요.")).toBeTruthy();
@@ -102,6 +115,7 @@ describe("ResourcesPanel", () => {
   it("이전 서버 응답에도 나머지 지표와 GPU 안내를 표시한다", async () => {
     renderIt(true);
     await screen.findByRole("progressbar", { name: "CPU 사용률" });
+    await selectResourceTab("GPU");
     expect(screen.getByText("GPU 정보를 아직 받을 수 없어요.")).toBeTruthy();
     expect(screen.queryByRole("progressbar", { name: "GPU 사용률" })).toBeNull();
   });
@@ -117,9 +131,11 @@ describe("ResourcesPanel", () => {
     renderIt(true);
     const cpu = await screen.findByRole("progressbar", { name: "CPU 사용률" });
     expect(cpu.className).toContain("tk-progress--warning");
+    await selectResourceTab("메모리");
     expect(screen.getByRole("progressbar", { name: "메모리 사용률" }).className).not.toMatch(/warning|danger/);
-    expect(screen.getByRole("progressbar", { name: "디스크 사용률" }).className).toContain("tk-progress--danger");
     expect(screen.getByText("압력 정상")).toBeTruthy();
+    await selectResourceTab("시스템");
+    expect(screen.getByRole("progressbar", { name: "디스크 사용률" }).className).toContain("tk-progress--danger");
     expect(screen.getByText("백엔드")).toBeTruthy();
     expect(screen.getByText(/mac · macOS 27.0 · 켜진 지 2일 3시간/)).toBeTruthy();
   });
@@ -141,6 +157,7 @@ describe("CPU and memory history", () => {
   it("CPU·메모리 그래프도 0과 결측을 구분하고 기간을 함께 전환한다", async () => {
     renderIt(true);
     const cpu = await screen.findByRole("img", { name: "CPU 전체 사용률 기록" });
+    await selectResourceTab("메모리");
     const memory = await screen.findByRole("img", { name: "메모리 사용량 기록" });
     expect(cpu.querySelectorAll("path[data-series='cpu']")).toHaveLength(2);
     expect(memory.querySelectorAll("path[data-series='memory']")).toHaveLength(2);
@@ -157,6 +174,7 @@ describe("CPU and memory history", () => {
     renderIt(true);
     const cpu = await screen.findByRole("img", { name: "CPU 전체 사용률 기록" });
     expect(cpu.querySelectorAll("path[data-series='cpu']")).toHaveLength(2);
+    await selectResourceTab("GPU");
     expect(screen.getByText("GPU 사용률을 수집하지 못했어요.")).toBeTruthy();
   });
 

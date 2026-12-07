@@ -78,10 +78,11 @@ function CapturePair({ item, evidence, job, role, identity }: {
   const sessionId = role === "verifier" ? job.verifier_session_id : job.session_id;
   useEffect(() => {
     mounted.current = true;
+    const owned = ownedUrls.current;
     return () => {
       mounted.current = false;
-      ownedUrls.current.forEach((url) => URL.revokeObjectURL(url));
-      ownedUrls.current.clear();
+      owned.forEach((url) => URL.revokeObjectURL(url));
+      owned.clear();
     };
   }, []);
   const integrityVerified = evidence?.integrity?.status === "verified";

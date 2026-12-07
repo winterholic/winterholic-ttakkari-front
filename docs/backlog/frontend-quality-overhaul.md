@@ -64,3 +64,5 @@
 - UI-05/06/07 7차: 메모 편집/태그 터치 영역, 캘린더 좁은 폭 도구줄·일정 폼 safe-area, 알림 목록 및 푸시 설정 정비. 메모 캐럿 sticky 도구막대/visual viewport 경계 보완 및 blur/unmount 시 여백 회수, 순수 좌표 회귀 테스트 추가. 수정 CSS 규칙 재계산 기준선 44→39건. 전체 lint/Vitest/실기기 미실행.
 
 - UI-08 2차: GitHub Actions Frontend quality 추가. main push/PR/수동 실행, frozen lockfile·Node 24/pnpm 10·환경 파일 미사용, lint+UI/coverage·타입/build·Vitest 각각 실행, 동일 ref 이전 실행 취소 및 20분 상한. 레포의 최초 CI 실행 결과 확인 필요; 브라우저 sweep 및 실기기 검증은 별개.
+
+- UI-08 최초 CI(47650130414): 설치·타입/build 통과, ESLint 오류 1/경고 2, Vitest 13 실패(4파일, 188파일 통과/2 skip). ResizeObserver 미지원 안전 처리 및 회귀 검사, 메모 visualViewport fixture scale/확대 검사, 실제 탭을 전환해 접근성 계약을 검사하도록 Resources/Usage 테스트 수정(비활성 inert 유지), Storyboard 해시 변경 시 렌더 중 검토 무효화 및 reverse 경고 2건 수정. 새 CI 재검증 필요.

@@ -35,7 +35,7 @@ function Harness({ value }: { value: string }) {
 }
 
 // jsdom 은 배치를 계산하지 않는다. 줄 높이 20px, 텍스트에어리어 위쪽 100px, 스크롤 상자 0~700px 로 가정하고 센다.
-function stubLayout(vvHeight: number) {
+function stubLayout(vvHeight: number, scale = 1) {
   Object.defineProperty(HTMLElement.prototype, "offsetTop", {
     configurable: true,
     get(this: HTMLElement) {
@@ -56,7 +56,7 @@ function stubLayout(vvHeight: number) {
   });
   Object.defineProperty(window, "visualViewport", {
     configurable: true,
-    value: { offsetTop: 0, height: vvHeight, addEventListener() {}, removeEventListener() {} },
+    value: { offsetTop: 0, height: vvHeight, scale, addEventListener() {}, removeEventListener() {} },
   });
 }
 
@@ -98,6 +98,16 @@ describe("useCaretVisible", () => {
     act(() => ta.blur());
     rerender(<Harness value={lines(3)} />);
     expect(editor.style.getPropertyValue("--memo-kbd-inset")).toBe("0px");
+  });
+
+  it("확대된 viewport를 키보드로 오인하지 않는다", () => {
+    stubLayout(400, 2);
+    const { container, rerender, getByTestId } = render(<Harness value={lines(1)} />);
+    const ta = container.querySelector("textarea")!;
+    act(() => ta.focus());
+    rerender(<Harness value={lines(15)} />);
+    expect(container.querySelector<HTMLElement>(".memo-editor")!.style.getPropertyValue("--memo-kbd-inset")).toBe("0px");
+    expect(getByTestId("scroller").scrollTop).toBe(0);
   });
 
   it("포커스가 다른 칸에 있으면 본문 스크롤을 건드리지 않는다", () => {

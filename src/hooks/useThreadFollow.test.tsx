@@ -408,3 +408,10 @@ describe("useThreadFollow 이전 대화 불러오기 뒤 탐색", () => {
     aside.remove();
   });
 });
+
+ it("ResizeObserver 없는 환경에서도 스레드를 열고 사용자 스크롤을 처리한다", () => {
+  vi.stubGlobal("ResizeObserver", undefined);
+  const t = setup();
+  t.userScrollTo(190);
+  expect(t.thread.scrollTop).toBe(190);
+});

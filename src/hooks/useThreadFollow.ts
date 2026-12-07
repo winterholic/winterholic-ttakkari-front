@@ -321,7 +321,7 @@ export function useThreadFollow(dep: unknown): ThreadFollowState {
   useEffect(() => {
     const el = ref.current;
     const body = inner.current;
-    if (!el || !body) return;
+    if (!el || !body || typeof ResizeObserver === "undefined") return;
 
     // scrollTop 을 바꾸고, 실제로 달라졌을 때만 그 값을 '우리 것'으로 기록한다(값이 같으면 scroll 이벤트가 오지 않는다).
     const moveBy = (change: () => void) => {

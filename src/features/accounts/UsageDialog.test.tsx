@@ -207,6 +207,7 @@ describe("UsageDialog 한도 화면", () => {
 describe("UsageDialog Qwen token usage", () => {
   it("운영 접수 토큰의 일간·주간 입력/출력/합계와 미계측 수를 보여 준다", async () => {
     renderUsage();
+    await act(async () => { screen.getByRole("tab", { name: "접수 Qwen" }).click(); });
     expect(await screen.findByText("Qwen 접수 · 경량 모델")).toBeTruthy();
     expect(await screen.findByText("1,234")).toBeTruthy();
     expect(screen.getByText("321")).toBeTruthy();
@@ -223,6 +224,7 @@ describe("UsageDialog Qwen token usage", () => {
       week: { starts_at: "2026-10-11T15:00:00+00:00", ends_at: "2026-10-16T00:30:00+00:00", calls: 0, metered_calls: 0, usage_missing_calls: 0, failed_calls: 0, unmetered_calls: 0, input_tokens: 0, output_tokens: 0, total_tokens: 0, last_used_at: null },
     });
     renderUsage();
+    await act(async () => { screen.getByRole("tab", { name: "접수 Qwen" }).click(); });
     expect(await screen.findAllByText("—")).toHaveLength(6);
     expect(screen.getByText("이력 없음 · 토큰 수집 시작 후부터 집계돼요.")).toBeTruthy();
   });
@@ -233,6 +235,7 @@ describe("UsageDialog Qwen token usage", () => {
       server: { enabled: false, status: "disabled", detail: null }, today: {}, week: {},
     });
     renderUsage();
+    await act(async () => { screen.getByRole("tab", { name: "접수 Qwen" }).click(); });
     expect(await screen.findByText("사용 중지")).toBeTruthy();
     expect(screen.getByText("Qwen 접수가 사용 중지되어 있어요.")).toBeTruthy();
     expect(screen.queryByText("0회 호출")).toBeNull();
@@ -241,6 +244,7 @@ describe("UsageDialog Qwen token usage", () => {
   it("Qwen usage API 오류는 오류 상태로 표시한다", async () => {
     api.qwenUsage.mockRejectedValueOnce(new Error("usage API unavailable"));
     renderUsage();
+    await act(async () => { screen.getByRole("tab", { name: "접수 Qwen" }).click(); });
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
@@ -248,6 +252,7 @@ describe("UsageDialog Qwen token usage", () => {
     const period = { starts_at: "2026-10-15T15:00:00+00:00", ends_at: "2026-10-16T00:30:00+00:00", calls: 1, metered_calls: 0, usage_missing_calls: 1, failed_calls: 0, unmetered_calls: 1, input_tokens: 0, output_tokens: 0, total_tokens: 0, last_used_at: "2026-10-16T00:25:00+00:00" };
     api.qwenUsage.mockResolvedValueOnce({ model: "Qwen3.5-4B Q4_K_M", timezone: "Asia/Seoul", collection_started_at: "2026-10-16T00:25:00+00:00", server: { enabled: true, status: "running", detail: null }, today: period, week: period });
     renderUsage();
+    await act(async () => { screen.getByRole("tab", { name: "접수 Qwen" }).click(); });
     expect(await screen.findAllByText("—")).toHaveLength(6);
     expect(screen.getAllByText(/1회 호출 · 마지막 호출/)).toHaveLength(2);
   });

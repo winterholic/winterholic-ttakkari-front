@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { storyboardRunAccept, storyboardRunCancel, storyboardRunGet, storyboardRunResume, storyboardRunStart } from "../../api/creativeV2";
@@ -77,6 +77,7 @@ export function StoryboardCreateFlow({ onAccepted, seed }: { onAccepted?: (planI
   const [requestKey, setRequestKey] = useState(makeKey);
   const [resumeKey, setResumeKey] = useState("");
   const [reviewed, setReviewed] = useState(false);
+  const [reviewedHash, setReviewedHash] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const { request, inputError } = useMemo(() => {
     const cleaned = brief.trim();
@@ -134,9 +135,13 @@ export function StoryboardCreateFlow({ onAccepted, seed }: { onAccepted?: (planI
     },
   });
 
-  useEffect(() => { setReviewed(false); }, [result.data?.output_sha256]);
-
   const data = result.data;
+  const outputHash = data?.output_sha256 ?? null;
+  // 서버 출력이 변경되는 렌더에서 즉시 검토를 무효화한다. 이전 해시로 돌아와도 다시 검토해야 한다.
+  if (reviewedHash !== outputHash) {
+    setReviewedHash(outputHash);
+    setReviewed(false);
+  }
   const phase = data?.phase ?? run?.status;
   const terminal = !!data && ["failed", "cancelled", "interrupted", "invalid_output"].includes(data.phase === "invalid_output" ? data.phase : data.status);
   const frozen = !!run || start.isPending;
