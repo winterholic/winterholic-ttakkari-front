@@ -69,9 +69,12 @@
 .account-badge__name { min-width: 0; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
 .engine-badge > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .engine-badge__mark, .account-badge__mark { flex: none; }
-.tnode__attribution { display: inline-flex; flex-wrap: wrap; max-width: 100%; vertical-align: middle; gap: var(--tk-space-1); margin-left: var(--tk-space-1-5); }
+/* Canvas nodes use a fixed 72px layout grid. Keep attribution on one line;
+   the enclosing .tnode__sub clips overflow with ellipsis, not extra rows. */
+.tnode__attribution { display: inline-flex; flex-wrap: nowrap; vertical-align: middle; gap: var(--tk-space-1); margin-left: var(--tk-space-1-5); }
 .tnode__attribution .engine-badge,
-.tnode__attribution .account-badge { padding: 0 var(--tk-space-1); font-size: 0.68rem; }
+.tnode__attribution .account-badge { flex: none; padding: 0 var(--tk-space-1); font-size: 0.68rem; }
+.tnode__attribution .account-badge__name { max-width: 9ch; }
 
 .run-attribution {
   display: flex;
