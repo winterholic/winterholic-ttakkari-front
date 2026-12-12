@@ -7,6 +7,10 @@ import { Button } from "../../ui/Button";
 import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
 
+const STATUS_LABEL: Record<string, string> = {
+  queued: "대기 중", running: "진행 중", waiting: "모델 대기 중", partial: "부분 완료", done: "완료", failed: "실패", needs_input: "추가 설명 필요",
+};
+const STAGE_STATE: Record<string, string> = { pending: "대기", running: "진행 중", waiting: "모델 대기", done: "완료", failed: "실패", skipped: "건너뜀" };
 function json(value: unknown) { return value == null ? "기록 없음" : JSON.stringify(value, null, 2); }
 function visualLabel(value?: string | null) {
   if (value === "match" || value === "passed") return "시각 평가: 일치";
@@ -297,12 +301,13 @@ export function Reconstruction({ job, timeline }: { job: ReverseDetail; timeline
           : "작업 진행 중입니다. 현재 확인된 결과만 표시합니다.";
   return <>
     <section className="rv-summary" aria-label="작업 결과 요약">
-      <div className="rv-summary__main"><span className="rv-eyebrow">결과 요약 · {job.status.replace("_", " ")}</span>
+      <div className="rv-summary__main"><span className="rv-eyebrow" data-status={job.status}>{STATUS_LABEL[job.status] ?? job.status} · 결과 요약</span>
         <h2>{job.title || result?.summary || job.target}</h2><p>{result?.summary || job.overview || statusCopy}</p>
-        <p className="rv-note">{statusCopy}</p></div>
+        {job.status !== "done" && <p className="rv-note">{statusCopy}</p>}</div>
+      {job.stages?.length ? <ol className="rv-stages" aria-label="진행 단계">{job.stages.map((st) => <li key={st.key} data-state={st.status} aria-label={`${st.label} ${STAGE_STATE[st.status] ?? st.status}`} title={STAGE_STATE[st.status]}><span>{st.label}</span>{["running", "waiting", "failed"].includes(st.status) && <b>{STAGE_STATE[st.status]}</b>}</li>)}</ol> : null}
       <div className="rv-metrics" aria-label="직접 비교 결과">
         <div><strong>{counts.count}</strong><span>비교 사례</span></div><div><strong>{counts.matched}</strong><span>일치</span></div>
-        <div><strong>{counts.mismatched}</strong><span>불일치</span></div><div><strong>{counts.unverified}</strong><span>미검증</span></div>
+        <div data-alert={counts.mismatched > 0 || undefined}><strong>{counts.mismatched}</strong><span>불일치</span></div><div data-warn={counts.unverified > 0 || undefined}><strong>{counts.unverified}</strong><span>미검증</span></div>
       </div>
       <div className="rv-summary__meta"><span>직접 비교: <b>{statusLabel(counts.status)}</b></span>
         <span>독립 검증: <b>{statusLabel(independent?.status ?? independent?.verdict)}</b></span>
@@ -321,8 +326,8 @@ export function Reconstruction({ job, timeline }: { job: ReverseDetail; timeline
       </div>
     </section>
 
-    <section className="rv-section" aria-label="작업 설정">
-      <h2 className="tk-heading-4">작업 설정</h2>
+    <details className="rv-section rv-settings" aria-label="작업 설정">
+      <summary className="rv-phase-summary">작업 설정<span className="rv-note"> · 제목, 대상 유형, 실행 방식</span></summary>
       <div className="rv-settings-grid">
         <label className="rv-label">작업 제목<input className="tk-input" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <label className="rv-label">대상 유형<select className="tk-input" value={targetType} onChange={(event) => setTargetType(event.target.value as ReverseTargetType)}>
@@ -333,7 +338,7 @@ export function Reconstruction({ job, timeline }: { job: ReverseDetail; timeline
         </select></label>
         <Button variant="ghost" disabled={active || saveSettings.isPending} busy={saveSettings.isPending} onClick={() => saveSettings.mutate({ title: title.trim(), target_type: targetType, mode })}>변경 저장</Button>
       </div>
-    </section>
+    </details>
 
     <section className="rv-section" aria-label="대상과 작업공간">
       <h2 className="tk-heading-4">대상과 작업공간</h2><p className="rv-prose">{job.target}</p>

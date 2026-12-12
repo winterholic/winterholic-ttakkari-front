@@ -147,6 +147,9 @@ export function StartScreen() {
                     />
                     <Button type="submit" variant="primary" busy={start.isPending} disabled={!account || !target.trim()}>평가</Button>
                   </div>
+                  {!start.isPending && (!account || !target.trim()) && (
+                    <p className="gh-note ra-why" role="status">{!account ? "위에서 계정을 고르면 평가할 수 있어요." : "저장소 주소를 입력하면 평가를 시작할 수 있어요."}</p>
+                  )}
                   {problem && <p id="ra-target-error" className="tk-error" role="alert"><Icon name="warning" /> {problem}</p>}
                   <div className="gh-pills" role="group" aria-label="평가 모드">
                     {MODES.map((m) => (
@@ -155,7 +158,7 @@ export function StartScreen() {
                   </div>
                   <p className="gh-note">{mode === "quick" ? "빠른: 핵심만 가볍게 봐요." : "정밀: 표본을 넓혀 꼼꼼히 봐요. 시간이 더 걸려요."}</p>
                   <details className="ra-advanced">
-                    <summary>다시 계산</summary>
+                    <summary>다시 계산<span className="ra-advanced__hint"> · 같은 커밋 결과가 있어도</span></summary>
                     <label className="ra-check">
                       <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
                       <span>캐시 무시하고 다시 계산</span>

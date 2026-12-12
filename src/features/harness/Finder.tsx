@@ -27,7 +27,8 @@ export function ItemRow({ row, query = "", selected, select, showCrumb, layerLab
         {showEngine && <Badge tone="info">{ENGINE_LABEL[row.engine]}</Badge>}
         {row.pool === "company" && <Badge tone="warning">회사</Badge>}
         {!layerLabel && <Badge>{SCOPE_LABEL[row.scope]}</Badge>}
-        <Badge tone={state.tone}>{state.text}</Badge>
+        {/* 활성은 보통 상태라 배지를 달지 않는다. 없음·비활성·상태 모름(확인 못 한 것)만 보인다 */}
+        {state.text !== "활성" && <Badge tone={state.tone}>{state.text}</Badge>}
         {row.alias_of && <Badge>링크 별칭</Badge>}
         {row.warnings.length > 0 && <Badge tone="warning">{`경고 ${row.warnings.length}`}</Badge>}
       </span>

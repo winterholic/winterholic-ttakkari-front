@@ -31,23 +31,25 @@ export function RepoCard({ repo }: { repo: GhRepo }) {
   const owner = repo.owner?.login ?? repo.full_name.split("/")[0];
   const web = safeGithubHref(repo.html_url) ?? githubWebUrl({ kind: "repo", owner, repo: repo.name });
   const permission = permissionText(repo);
+  // 공개는 기본값이라 배지를 달지 않는다. 비공개·보관·포크처럼 예외만 표시한다.
+  const exceptions = [
+    repo.private && <Badge key="p" tone="warning">비공개</Badge>,
+    repo.archived && <Badge key="a">보관됨</Badge>,
+    repo.fork && <Badge key="f">포크</Badge>,
+    repo.disabled && <Badge key="d" tone="danger">비활성화됨</Badge>,
+    repo.is_template && <Badge key="t">템플릿</Badge>,
+  ].filter(Boolean);
   return (
-    <section className="gh-card" aria-label="저장소 정보">
+    <section className="gh-card gh-card--repo" aria-label="저장소 정보">
       <div className="gh-card__head">
         <Icon name={repo.private ? "lock" : "folder"} />
         <div className="gh-card__titles">
           <p className="gh-card__title">{repo.full_name}</p>
           {repo.default_branch && <p className="gh-card__sub">기본 브랜치 {repo.default_branch}</p>}
         </div>
+        {web && <a className="tk-button tk-button--ghost tk-button--sm gh-card__open" href={web} target="_blank" rel="noopener noreferrer"><span>GitHub 에서 열기</span><Icon name="external-link" /></a>}
       </div>
-      <p className="gh-badges">
-        {repo.private ? <Badge tone="warning">비공개</Badge> : <Badge>공개</Badge>}
-        {repo.archived && <Badge>보관됨</Badge>}
-        {repo.fork && <Badge>포크</Badge>}
-        {repo.disabled && <Badge tone="danger">비활성화됨</Badge>}
-        {repo.is_template && <Badge>템플릿</Badge>}
-        {permission && <Badge tone="info">내 권한 {permission}</Badge>}
-      </p>
+      {exceptions.length > 0 && <p className="gh-badges">{exceptions}</p>}
       {repo.description && <p className="gh-card__text">{repo.description}</p>}
       {repo.topics.length > 0 && (
         <ul className="gh-chips" aria-label="토픽">
@@ -60,9 +62,9 @@ export function RepoCard({ repo }: { repo: GhRepo }) {
         {repo.forks_count !== null && <div><dt>포크</dt><dd>{compact(repo.forks_count)}</dd></div>}
         {repo.open_issues_count !== null && <div><dt>열린 이슈·PR</dt><dd>{compact(repo.open_issues_count)}</dd></div>}
         {repo.license && <div><dt>라이선스</dt><dd>{repo.license}</dd></div>}
+        {permission && <div><dd>내 권한 {permission}</dd></div>}
         {repo.homepage && <div><dt>홈페이지</dt><dd>{repo.homepage}</dd></div>}
       </dl>
-      {web && <a className="tk-button tk-button--ghost tk-button--sm gh-inline-link" href={web} target="_blank" rel="noopener noreferrer"><span>GitHub 에서 열기</span><Icon name="external-link" /></a>}
     </section>
   );
 }

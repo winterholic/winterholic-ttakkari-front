@@ -12,8 +12,11 @@
 .ra-account > .tk-icon { flex: none; color: var(--tk-color-text-tertiary); }
 .ra-account > span { min-width: 0; overflow-wrap: anywhere; }
 
+/* 모드 선택은 두 항목뿐이라 내용 폭이면 충분하다. 전폭 틴트 바로 늘어나면 선택 칩 오른쪽이 빈 면이 된다 */
+.gh-target > .gh-pills { align-self: flex-start; }
 .ra-advanced { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-default); padding-top: var(--tk-space-2); }
 .ra-advanced > summary { cursor: pointer; min-height: var(--tk-size-touch-target-min); align-content: center; font-weight: var(--tk-font-weight-semibold); font-size: var(--tk-font-size-sm); color: var(--tk-color-text-primary); }
+.ra-advanced__hint { color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); }
 .ra-advanced[open] { display: flex; flex-direction: column; gap: var(--tk-space-2); }
 .ra-check { display: flex; align-items: center; gap: var(--tk-space-2); min-height: var(--tk-size-touch-target-min); font-size: var(--tk-font-size-sm); color: var(--tk-color-text-primary); }
 .ra-check > input { width: var(--tk-size-icon-md); height: var(--tk-size-icon-md); flex: none; accent-color: var(--tk-color-text-brand); }
@@ -31,23 +34,31 @@
 /* 결과 카드: 등급·점수가 먼저 읽히고, 아래로 축·약점·총평·근거·비용 순서다 */
 .ra-card { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }
 .ra-card__title { margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
-.ra-score { display: flex; flex-direction: column; align-items: center; gap: var(--tk-space-1); min-width: 0; text-align: center; }
-.ra-score__grade { margin: 0; color: var(--tk-color-text-brand); font: var(--tk-font-weight-bold) var(--tk-font-size-3xl) / var(--tk-font-line-height-none) var(--tk-font-family-sans); }
-.ra-score__points { margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-xl) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); font-variant-numeric: tabular-nums; }
-.ra-score__meta { margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
+.ra-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--tk-space-1) var(--tk-space-3); min-width: 0; }
+.ra-score__grade { margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-bold) var(--tk-font-size-2xl) / var(--tk-font-line-height-none) var(--tk-font-family-mono); }
+.ra-score__points { margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-xl) / var(--tk-font-line-height-normal) var(--tk-font-family-mono); font-variant-numeric: tabular-nums; }
+.ra-score__den { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-regular); }
+.ra-score__meta { flex-basis: 100%; margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
 .ra-delta { margin: 0; font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); font-variant-numeric: tabular-nums; }
 .ra-delta[data-dir="up"] { color: var(--tk-color-text-success); }
 .ra-delta[data-dir="down"] { color: var(--tk-color-text-danger); }
 .ra-delta[data-dir="same"] { color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); }
 
-.ra-axes { display: flex; flex-direction: column; gap: var(--tk-space-3); margin: 0; padding: 0; list-style: none; }
-.ra-axis { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; }
-.ra-axis__head { display: flex; align-items: baseline; gap: var(--tk-space-2); min-width: 0; }
-.ra-axis__name { color: var(--tk-color-text-primary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); overflow-wrap: anywhere; }
-.ra-axis__lowrel { color: var(--tk-color-text-warning); font-size: var(--tk-font-size-xs); overflow-wrap: anywhere; }
-.ra-axis__value { margin-left: auto; flex: none; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); font-variant-numeric: tabular-nums; }
-.ra-axis__value[data-kind="unverified"] { color: var(--tk-color-text-warning); }
-
+/* 축 비교표: 점수(분모 5)·비중·총점에 더한 점수를 한 행에서 읽는다 */
+.ra-axes { width: 100%; border-collapse: collapse; font-size: var(--tk-font-size-sm); }
+.ra-axes th { padding: 0 var(--tk-space-2) var(--tk-space-1) 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); text-align: start; }
+.ra-axes td { padding: var(--tk-space-2) var(--tk-space-2) var(--tk-space-2) 0; border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); vertical-align: top; }
+.ra-axes th:not(:first-child), .ra-axes td:not(:first-child) { text-align: end; }
+.ra-axes th:last-child, .ra-axes td:last-child { padding-inline-end: 0; }
+.ra-axes td:nth-child(2) { min-width: 6rem; }
+.ra-axes td:nth-child(n+3) { font-family: var(--tk-font-family-mono); font-variant-numeric: tabular-nums; flex: none; white-space: nowrap; }
+.ra-axis__name { color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-medium); overflow-wrap: anywhere; }
+.ra-axis__lowrel { display: block; color: var(--tk-color-text-warning); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); overflow-wrap: anywhere; }
+.ra-axis__value { display: block; color: var(--tk-color-text-primary); font-family: var(--tk-font-family-mono); font-variant-numeric: tabular-nums; flex: none; white-space: nowrap; }
+.ra-axis__value[data-kind="unverified"] { color: var(--tk-color-text-warning); font-family: var(--tk-font-family-sans); }
+.ra-axis__value:not([data-kind="scored"]) { color: var(--tk-color-text-secondary); font-family: var(--tk-font-family-sans); }
+.ra-cell { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; }
+.ra-axis__evi { display: block; font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); }
 .ra-block { display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; }
 .ra-block__title { margin: 0; color: var(--tk-color-text-primary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); }
 .ra-weak { display: flex; flex-direction: column; gap: var(--tk-space-2); margin: 0; padding-inline-start: var(--tk-space-5); }

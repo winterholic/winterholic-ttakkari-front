@@ -44,7 +44,7 @@ function ThemeValue({ label, theme, select }: { label: string; theme?: DesignThe
     <h3 className="tk-heading-4">{label}</h3>
     {!theme ? <p className="ds-note">이 테마의 정의가 없어요.</p> : <>
       {theme.error ? <p className="tk-error" role="alert">참조 해석 실패: {theme.error}</p> : <div className="ds-value">
-        {color && <span className="ds-swatch" style={{ backgroundColor: color }} aria-label={`${label} 색상 ${color}`} role="img" />}
+        {color && <span className="ds-swatch ds-swatch--large" style={{ backgroundColor: color }} aria-label={`${label} 색상 ${color}`} role="img" />}
         <pre className="ds-code">{valueText(theme.resolved)}</pre>
       </div>}
       <p className="ds-note">{theme.description || "용도 설명이 없어요."}</p><details className="ds-disclosure"><summary>원본·참조 정보</summary><dl className="ds-properties"><dt>원본 값</dt><dd><code>{valueText(theme.raw)}</code></dd><dt>용도</dt><dd>{theme.description || "설명이 없어요."}</dd>
@@ -129,12 +129,26 @@ function Entries({ system, kind, text, revision, selected, select }: { system: s
     initialPageParam: 0, getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
   const items = [...new Map((query.data?.pages.flatMap((p) => p.items) ?? []).map((i) => [i.id, i])).values()];
+  // 색 토큰은 값 글자보다 색 자체가 정보라서 칩으로 전시하고, 나머지(간격·글자 등)는 행으로 둔다
+  const isColor = (e: (typeof items)[number]) => e.kind === "token" && (colorValue(e.values?.light) !== null || colorValue(e.values?.dark) !== null);
+  const tiles = items.filter(isColor);
+  const rows = items.filter((e) => !isColor(e));
   return <section className="ds-results ds-stack" aria-label="검색 결과">
     {query.isPending && <p role="status" className="ds-note">항목을 찾는 중</p>}
     {query.isError && <Failure error={query.error} retry={() => void query.refetch()} />}
     {query.isSuccess && <p className="ds-note" role="status">{query.data.pages[0].total.toLocaleString()}건 중 {items.length.toLocaleString()}건</p>}
     {query.isSuccess && items.length === 0 && <div className="tk-empty tk-empty--boxed"><p>조건에 맞는 항목이 없어요.</p><p>검색어를 바꾸거나 다른 종류를 골라 보세요.</p></div>}
-    {items.length > 0 && <ul className="ds-list">{items.map((entry) => <li key={entry.id}>
+    {tiles.length > 0 && <ul className="ds-swatches" aria-label="색상 토큰">{tiles.map((entry) => {
+      const light = colorValue(entry.values?.light), dark = colorValue(entry.values?.dark);
+      return <li key={entry.id}>
+        <button type="button" className="ds-tile" aria-pressed={selected === entry.id} onClick={() => select(entry.id)}>
+          <span className="ds-tile__chip" aria-hidden="true"><span style={light ? { backgroundColor: light } : undefined} /><span style={dark ? { backgroundColor: dark } : undefined} /></span>
+          <span className="ds-tile__name">{entry.title}</span>
+          <span className="ds-tile__values"><code>{valueText(entry.values?.light)}</code><code>{valueText(entry.values?.dark)}</code></span>
+        </button>
+      </li>;
+    })}</ul>}
+    {rows.length > 0 && <ul className="ds-list">{rows.map((entry) => <li key={entry.id}>
       <button type="button" className="ds-row" aria-pressed={selected === entry.id} onClick={() => select(entry.id)}>
         <span className="ds-row__main"><span className="ds-row__title">{entry.title}</span><span aria-hidden="true" className="ds-row__arrow">›</span></span>
         {entry.values && <span className="ds-row__values">{(["light", "dark"] as const).map((theme) => <span className="ds-row__value" key={theme}>{colorValue(entry.values?.[theme]) && <span className="ds-row__swatch" style={{ backgroundColor: colorValue(entry.values?.[theme])! }} />}<span>{theme === "light" ? "밝음" : "어두움"} <code>{valueText(entry.values?.[theme])}</code></span></span>)}</span>}

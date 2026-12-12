@@ -119,13 +119,14 @@ it("충돌이 있으면 그렇게 안내한다", async () => {
   expect(await screen.findByText(/충돌이 있어요/)).toBeTruthy();
 });
 
-it("변경 파일 탭은 ?tab=files 로 바뀌고 새로고침해도 그 탭이 열린다", async () => {
+it("설명과 변경 파일이 한 화면에 있고 ?tab=files 는 설명을 접은 채 연다", async () => {
   renderAt("/github/alice/demo/pulls/12?as=alice");
-  fireEvent.click(await screen.findByRole("button", { name: /변경 파일/ }));
-  await waitFor(() => expect(where()).toBe("/github/alice/demo/pulls/12?as=alice&tab=files"));
+  expect(await screen.findByRole("button", { name: /src\/index\.ts/ })).toBeTruthy();
+  expect(screen.getByText("항목 둘").closest("details")?.hasAttribute("open")).toBe(true);
   cleanup();
   renderAt("/github/alice/demo/pulls/12?as=alice&tab=files");
   expect(await screen.findByRole("button", { name: /src\/index\.ts/ })).toBeTruthy();
+  expect(screen.getByText("항목 둘").closest("details")?.hasAttribute("open")).toBe(false);
   expect(h.ghPullFiles).toHaveBeenCalledWith("alice", "alice", "demo", 12, { page: 1 });
 });
 
