@@ -29,6 +29,7 @@ vi.mock("../../shell/PageHeader", () => ({
 }));
 
 import { Board } from "./Board";
+import { DependencyFocus, dependencyNeighbors } from "./DependencyFocus";
 import { ProjectList } from "./ProjectList";
 
 beforeEach(() => {
@@ -299,5 +300,23 @@ describe("칸반", () => {
     fireEvent.click(screen.getByRole("button", { name: /민수/ }));
     expect(screen.getByText("할 작업")).toBeTruthy();
     expect(screen.queryByText("하는 중")).toBeNull();
+  });
+});
+
+
+describe("프로젝트 선행관계 탐색", () => {
+  const a = task({ id: "a", wbs: "1", title: "기반" });
+  const b = task({ id: "b", wbs: "2", title: "통합", predecessors: ["a"] });
+  const c = task({ id: "c", wbs: "3", title: "검증", predecessors: ["b", "missing"] });
+  it("직접 선행·후속 및 미확인 참조를 구분한다", () => {
+    expect(dependencyNeighbors([a,b,c], "b")).toEqual({ before: [a], after: [c], missing: [] });
+    expect(dependencyNeighbors([a,b,c], "c").missing).toEqual(["missing"]);
+  });
+  it("기준 작업을 선택하면 양방향 관계를 갱신한다", () => {
+    wrap(<DependencyFocus tasks={[a,b,c]} />);
+    fireEvent.change(screen.getByLabelText("기준 작업"), { target: { value: "b" } });
+    expect(screen.getByRole("button", { name: /기반/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /검증/ }));
+    expect(screen.getByText("현재 목록에서 확인할 수 없는 선행 작업 1개")).toBeTruthy();
   });
 });
