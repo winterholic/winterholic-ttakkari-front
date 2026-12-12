@@ -434,3 +434,14 @@
 
 .project-tool-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2) var(--tk-space-4); font-size: var(--tk-font-size-sm); }
 .project-tool-links > a { min-width: 0; overflow-wrap: anywhere; }
+
+.project-remote-check { display: grid; gap: var(--tk-space-2); margin-block: var(--tk-space-3); }
+.project-dependency { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap: var(--tk-space-3); margin-block: var(--tk-space-3); }
+.project-dependency > div { min-width: 0; overflow-wrap: anywhere; }
+.project-dependency h3 { font-size: var(--tk-font-size-sm); margin-block: 0 var(--tk-space-2); }
+.project-dependency__center { display: flex; flex-direction: column; align-items: flex-start; gap: var(--tk-space-2); padding-inline: var(--tk-space-3); border-inline: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
+.project-dependency__node { width: 100%; text-align: start; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+@media (max-width: 640px) {
+  .project-dependency { grid-template-columns: minmax(0,1fr); }
+  .project-dependency__center { padding-inline: 0; padding-block: var(--tk-space-3); border-inline: 0; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
+}
