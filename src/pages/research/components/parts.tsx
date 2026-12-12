@@ -72,13 +72,16 @@ export function StatItem({ label, value, sub, hint, tone }: { label: string; val
 /**
  * 연구소 목록 행. 제목·보조 줄·상태 배지·이동을 한 단위로 묶는다.
  * 이동이 있으면 행 전체가 버튼 하나(안에 다른 인터랙티브 요소를 두지 않는다), 없으면 같은 모양의 정적 행이다.
+ * action 은 이동이 없는 정적 행 끝에 두는 버튼 하나다(행 전체 버튼 안에는 넣지 않는다).
+ * full 은 보조 줄을 자르지 않는다(연구자 노트처럼 본문이 내용인 행).
  * 배지는 열 안에서 위에 붙고 필요한 폭만 쓴다. 좁은 폭에서는 CSS 가 본문 아래로 내린다.
  */
-export function ResearchRow({ title, sub, badges, onOpen }: { title: ReactNode; sub?: ReactNode; badges?: ReactNode; onOpen?: () => void }) {
+export function ResearchRow({ title, sub, badges, onOpen, full, action }: { title: ReactNode; sub?: ReactNode; badges?: ReactNode; onOpen?: () => void; full?: boolean; action?: ReactNode }) {
   const body = <>
-    <span className="rs-row__main"><span className="rs-row__title">{title}</span>{sub && <span className="rs-row__sub">{sub}</span>}</span>
+    <span className="rs-row__main"><span className="rs-row__title">{title}</span>{sub && <span className="rs-row__sub" data-full={full || undefined}>{sub}</span>}</span>
     {badges && <span className="rs-row__badges">{badges}</span>}
     {onOpen && <Icon name="chevron-right" className="rs-row__go" />}
+    {!onOpen && action && <span className="rs-row__action">{action}</span>}
   </>;
   return <li className="rs-row">{onOpen
     ? <button type="button" className="rs-row__body rs-row__body--link" onClick={onOpen}>{body}</button>

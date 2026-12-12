@@ -7,8 +7,8 @@ import { Dialog } from '../../../ui/Dialog';
 import { addNode, analyzeExperiment, errorText, getCompareSeries, getExperiment } from '../api';
 import { ArtifactList } from '../components/ArtifactList';
 import { BestResultPanel } from '../components/BestResultPanel';
-import { OriginBadge, ProxyBadge, RunStateBadge } from '../components/ExecutionStatusBadge';
-import { Callout, Chip, Empty, Section, Skeleton } from '../components/parts';
+import { OriginBadge, ProxyBadge, RunStateText } from '../components/ExecutionStatusBadge';
+import { Callout, Chip, Empty, ResearchRow, Section, Skeleton } from '../components/parts';
 import { DeltaBarChart } from '../charts/DeltaBarChart';
 import { MetricComparisonBar } from '../charts/MetricComparisonBar';
 import { ParetoScatterPlot } from '../charts/ParetoScatterPlot';
@@ -17,7 +17,7 @@ import { SweepLineChart } from '../charts/SweepLineChart';
 import type { ResearchCtx } from '../context';
 import { DIRECTION_TEXT, fmtPct, fmtTime, fmtValue, shortId, stringify, verdictOf, VERDICT_TEXT } from '../format';
 import { experimentName, KEY, useAdapters, useSnapshot, rk } from '../hooks';
-import { adapterLabel, resolveMetricKey, STRATEGY } from '../labels';
+import { adapterLabel, metricLabel, resolveMetricKey, STRATEGY } from '../labels';
 import { comparabilityCaveats, deriveSeries, failedRuns, localParetoReason, metricsOf, paretoFor, pickBaseline, stats, usableMeasurements, valuesByConfig } from '../series';
 import type { Configuration, Strategy } from '../types';
 
@@ -150,11 +150,21 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
   const adopted = (dashboard?.best_results ?? []).filter(b => (b.experiment_id ? b.experiment_id === expId : b.experiment_title === detail?.experiment.name));
   const deltas = series?.delta_bars.filter(d => d.metric_key === metricKey) ?? [];
 
+  const toneRank = { danger: 0, warning: 1, info: 2 } as const;
+  const sortedCaveats = [...caveats].sort((x, y) => toneRank[x.tone as keyof typeof toneRank] - toneRank[y.tone as keyof typeof toneRank]);
+  const notice = caveats.length > 0 && detail ? <details className="rs-notice" data-tone={sortedCaveats[0].tone}>
+    <summary><span className="rs-checks__mark" aria-hidden="true">{sortedCaveats[0].tone === 'danger' ? '✕' : sortedCaveats[0].tone === 'warning' ? '!' : 'i'}</span>
+      <span className="rs-notice__text"><strong>비교 전 확인 {caveats.length}건</strong> · {sortedCaveats[0].text}</span></summary>
+    <ul className="rs-checks">{sortedCaveats.map((c, i) => <li key={i} data-tone={c.tone === 'danger' ? 'danger' : c.tone === 'warning' ? 'warning' : 'info'}><span className="rs-checks__mark" aria-hidden="true">{c.tone === 'danger' ? '✕' : c.tone === 'warning' ? '!' : 'i'}</span><span>{c.text}</span></li>)}</ul>
+  </details> : null;
+  const summaryNode = detail?.latest_analysis?.recommendation_ko ? <Callout kind="tip" title="자동 수치 요약">
+    <p>{detail.latest_analysis.recommendation_ko}</p><p className="rs-muted">규칙으로 만든 수치 요약입니다. 원인을 해석한 것이 아니며, 입력·환경이 같은 비교일 때만 의미가 있습니다.</p></Callout> : null;
+
   return <div className="rs-analysis">
     <div className="rs-analysis__bar">
       <div className="tk-field rs-analysis__sel"><label className="tk-label" id="an-exp-l" htmlFor="an-exp">분석할 실험</label>
         <Select id="an-exp" labelledBy="an-exp-l" value={expId ?? ''} options={[{ value: '', label: '실험을 고르세요' }, ...exps.map(x => ({ value: x.id, label: experimentName(x) }))]} onChange={v => { setBaselineChoice(null); setMetricChoice(null); ctx.go({ experiment: v || null }, { replace: true }); }} /></div>
-      {detail && <div className="tk-field rs-analysis__sel"><label className="tk-label" id="an-base-l" htmlFor="an-base">Baseline (기준 설정)</label>
+      {detail && <div className="tk-field rs-analysis__sel"><label className="tk-label" id="an-base-l" htmlFor="an-base">기준 설정</label>
         <Select id="an-base" labelledBy="an-base-l" value={baselineId ?? ''} options={[{ value: '', label: '지정 안 함' }, ...detail.configurations.map(c => ({ value: c.id, label: c.label }))]} onChange={v => setBaselineChoice(v || null)} /></div>}
     </div>
 
@@ -168,9 +178,9 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
 
     {detail && <header className="rs-analysis__head">
         <h2>{detail.experiment.name}</h2>
-        <p className="rs-muted">{adapterLabel(detail.experiment.adapter_id)} · {STRATEGY[detail.experiment.strategy as Strategy]?.label ?? detail.experiment.strategy} · 주요 지표 {metrics.find(m => m.key === primary)?.label ?? primary} · 설정 {detail.configurations.length}개 · 실행 {detail.runs.length}개</p>
+        <p className="rs-muted">{adapterLabel(detail.experiment.adapter_id)} · {STRATEGY[detail.experiment.strategy as Strategy]?.label ?? detail.experiment.strategy} · 주요 지표 {metrics.find(m => m.key === primary)?.label ?? metricLabel(primary)} · 설정 {detail.configurations.length}개 · 실행 {detail.runs.length}개</p>
         <div className="rs-detail__badges">
-          {[...new Set(detail.runs.map(r => r.execution_origin))].map(o => <OriginBadge key={o} origin={o} />)}
+          {[...new Set(detail.runs.map(r => r.execution_origin))].filter(o => o !== 'local_measured').map(o => <OriginBadge key={o} origin={o} />)}
           {detail.experiment.source_configuration_id && (
             <Badge tone="info">후속 실험: 원본 설정 {shortId(detail.experiment.source_configuration_id)} 기반</Badge>
           )}
@@ -178,54 +188,19 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
       </header>}
 
     {detail && <>
-      {caveats.length > 0 && <Section title="비교 전에 확인하세요">
-        <ul className="rs-checks">{caveats.map((c, i) => <li key={i} data-tone={c.tone === 'danger' ? 'danger' : c.tone === 'warning' ? 'warning' : 'info'}><span className="rs-checks__mark" aria-hidden="true">{c.tone === 'danger' ? '✕' : c.tone === 'warning' ? '!' : 'i'}</span><span>{c.text}</span></li>)}</ul>
-      </Section>}
-
-      {detail.latest_analysis?.recommendation_ko && <Callout kind="tip" title="자동 수치 요약">
-        <p>{detail.latest_analysis.recommendation_ko}</p><p className="rs-muted">규칙으로 만든 수치 요약입니다. 원인을 해석한 것이 아니며, 입력·환경이 같은 비교일 때만 의미가 있습니다.</p></Callout>}
-
-      <Section
-        title="연구자 해석 (성공/실패 노트)"
-        hint="수치 요약과 구분된 연구자의 주관적 해석과 다음 가설 노트입니다. 인과가 확정된 사실이 아니며 미검증(unverified)으로 보존됩니다."
-        actions={<Button size="sm" onClick={() => openInterpModal('success')}>해석 추가</Button>}
-      >
-        {interpretations.length > 0 ? (
-          <ul className="rs-rellist">
-            {interpretations.map(n => (
-              <li key={n.id}>
-                <div className="rs-detail__badges">
-                  {n.details?.interpretation_type === 'failure' ? (
-                    <Badge tone="danger">실패 원인 해석</Badge>
-                  ) : (
-                    <Badge tone="success">성공 요인 해석</Badge>
-                  )}
-                  <Badge>연구자 해석 (미검증)</Badge>
-                  {!!n.conditions?.run_id && <Badge>실행 {shortId(String(n.conditions.run_id))}</Badge>}
-                  {!!n.conditions?.configuration_id && <Badge>설정 {cfgLabel(String(n.conditions.configuration_id))}</Badge>}
-                </div>
-                <strong>{n.title}</strong>
-                {n.summary && <p className="rs-prose rs-prewrap">{n.summary}</p>}
-                {n.created_at && <span className="rs-muted">{fmtTime(n.created_at)} 기록</span>}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rs-muted">아직 등록된 연구자 해석이 없습니다. '해석 추가'로 관찰된 원인과 다음 가설을 기록하세요.</p>
-        )}
-      </Section>
+      {!(series && usable.length) && <>{notice}{summaryNode}</>}
 
       {series ? <>
       {!usable.length ? <Callout kind="warning" title="비교할 측정값이 없습니다">성공한 실행의 측정이 없어 차트를 그리지 않았습니다. {bad.length ? '실패·취소한 실행은 아래에 있습니다.' : '실행을 마친 뒤 다시 확인하세요.'}</Callout> : <>
         <Section title="설정별 결과" hint="평균은 성공한 실행만 센 값입니다. ★ 는 그 지표 하나에서의 최고이며 전면 최적이 아닙니다.">
           <div className="tk-datatable tk-datatable--sticky-col">
             <div className="tk-datatable__scroll" role="region" aria-label="설정별 결과 표 (가로로 스크롤)" tabIndex={0}>
-              <table><thead><tr><th scope="col">설정</th><th scope="col">성공 n</th>{metrics.map(m => <th key={m.key} scope="col" className="tk-datatable__num" title={DIRECTION_TEXT[m.direction]}>{m.label}{m.unit ? ` (${m.unit})` : ''}{m.is_proxy ? ' · 간접' : ''}</th>)}<th scope="col">후속 조치</th></tr></thead>
+              <table><thead><tr><th scope="col">설정</th><th scope="col">성공 n</th>{metrics.map(m => <th key={m.key} scope="col" className="tk-datatable__num" title={DIRECTION_TEXT[m.direction]}>{m.label}{m.unit ? ` (${m.unit})` : ''}{m.is_proxy ? ' · 간접' : ''} <span className="rs-dir" aria-hidden="true">{m.direction === 'higher_is_better' ? '↑' : '↓'}</span></th>)}<th scope="col">후속 조치</th></tr></thead>
                 <tbody>{detail.configurations.map(c => {
                   const n = detail.runs.filter(r => r.configuration_id === c.id && r.status === 'succeeded').length;
                   const base = c.id === baselineId;
                   return <tr key={c.id} aria-selected={base}>
-                    <th scope="row" className="tk-datatable__clip" title={c.label}>{c.label}{base && <> <Badge tone="info">기준</Badge></>}{c.role === 'ablation_drop' && <> <Badge>제거</Badge></>}</th>
+                    <th scope="row" className="tk-datatable__clip" title={c.label}><span className="rs-cfg">{c.label}</span>{base && <> <Badge tone="info">기준</Badge></>}{c.role === 'ablation_drop' && <> <Badge>제거</Badge></>}</th>
                     <td className="tk-datatable__num">{n}</td>
                     {metrics.map(m => {
                       const s = rowsStat(c.id, m.key); const b = baselineId ? rowsStat(baselineId, m.key).mean : null;
@@ -245,11 +220,12 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
                 })}</tbody></table>
             </div></div>
         </Section>
+        {notice}{summaryNode}
 
-        <Section title="Baseline 대비 변화" actions={<div className="tk-chips" role="group" aria-label="지표 선택">{metrics.map(m => <Chip key={m.key} pressed={m.key === metricKey} onClick={() => setMetricChoice(m.key)}>{m.label}</Chip>)}</div>}>
+        <Section title="기준 대비 변화" actions={<div className="tk-chips" role="group" aria-label="지표 선택">{metrics.map(m => <Chip key={m.key} pressed={m.key === metricKey} onClick={() => setMetricChoice(m.key)}>{m.label}</Chip>)}</div>}>
           {metric?.is_proxy && <Callout kind="warning" title="간접 지표입니다"><p>{metric.label}은(는) 목표 품질을 직접 재지 않습니다. 예를 들어 STT 재인식 오류율은 발음 명료도의 대리 지표이고, 실제 청취 품질·자연스러움은 직접 들어서 판단해야 합니다. <ProxyBadge metricKey={metric.key} /></p></Callout>}
           {detail.experiment.strategy === 'ablation' && <Callout kind="note">Ablation 실험입니다. 요소를 뺀 설정이 나빠지는 것은 정상이며, 많이 나빠질수록 그 요소의 기여가 크다는 뜻입니다. 요소별 기여는 아래 ‘Ablation 영향’에서 봅니다.</Callout>}
-          {!baselineId ?<Callout kind="note">위에서 Baseline 을 지정하면 개선·퇴보를 계산합니다.</Callout> : metric && <DeltaBarChart items={deltas} metricLabel={metric.label} direction={metric.direction} baselineLabel={baselineLabel} />}
+          {!baselineId ?<Callout kind="note">위에서 기준 설정을 지정하면 개선·퇴보를 계산합니다.</Callout> : metric && <DeltaBarChart items={deltas} metricLabel={metric.label} direction={metric.direction} baselineLabel={baselineLabel} />}
         </Section>
 
         <Section title="지표별 비교" hint="지표마다 단위와 좋은 방향이 달라 따로 그립니다.">
@@ -301,18 +277,42 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
       </>}
       </> : compareQ.isPending ? <Skeleton rows={4} /> : null}
 
+      <Section
+        title="연구자 해석 (성공/실패 노트)"
+        hint="수치 요약과 구분된 연구자의 주관적 해석과 다음 가설 노트입니다. 인과가 확정된 사실이 아니며 미검증으로 보존됩니다."
+        actions={<Button size="sm" onClick={() => openInterpModal('success')}>해석 추가</Button>}
+      >
+        {interpretations.length > 0 ? (
+          <ul className="rs-rows">
+            {interpretations.map(n => <ResearchRow key={n.id} full title={n.title}
+              sub={<>{n.summary && <span className="rs-prewrap">{n.summary}</span>}<span className="rs-muted">연구자 해석 (미검증)</span>{n.created_at && <span className="rs-muted">{fmtTime(n.created_at)} 기록</span>}</>}
+              badges={<>
+                {n.details?.interpretation_type === 'failure' ? <Badge tone="danger">실패 원인 해석</Badge> : <Badge tone="success">성공 요인 해석</Badge>}
+                {!!n.conditions?.run_id && <Badge>실행 {shortId(String(n.conditions.run_id))}</Badge>}
+                {!!n.conditions?.configuration_id && <Badge>설정 {cfgLabel(String(n.conditions.configuration_id))}</Badge>}
+              </>} />)}
+          </ul>
+        ) : (
+          <p className="rs-muted">아직 등록된 연구자 해석이 없습니다. '해석 추가'로 관찰된 원인과 다음 가설을 기록하세요.</p>
+        )}
+      </Section>
+
       <Section title="실패·취소한 실행" hint="결과에서 숨기지 않습니다. 실패 원인도 연구 자산입니다.">
-        {bad.length ? <ul className="rs-rellist">{bad.map(r => <li key={r.id}><RunStateBadge status={r.status} /> <strong>{cfgLabel(r.configuration_id)}</strong> <span className="rs-muted">반복 {r.repeat_index}</span>
-          <p className="rs-reason">{r.error_code ? `${r.error_code}: ` : ''}{r.error_message || '원인이 기록되지 않았습니다.'}</p>
-          <div className="rs-actions">
-            <Button size="xs" variant="ghost" onClick={() => ctx.go({ view: 'monitor', run: r.id })}>실행 상세</Button>
-            <Button size="xs" variant="ghost" onClick={() => {
-              const cfg = detail.configurations.find(c => c.id === r.configuration_id);
-              if (cfg) openReuseModal(cfg, r.id);
-            }}>이 실행 설정으로 후속 실험</Button>
-            <Button size="xs" variant="ghost" onClick={() => openInterpModal('failure', r.id, r.configuration_id)}>실패 원인 해석 남기기</Button>
-          </div>
-        </li>)}</ul> : <p className="rs-muted">실패하거나 취소된 실행이 없습니다.</p>}
+        {bad.length ? <div className="tk-datatable tk-datatable--sticky-col"><div className="tk-datatable__scroll" role="region" aria-label="실패·취소 목록 (가로로 스크롤)" tabIndex={0}>
+          <table><thead><tr><th scope="col">설정</th><th scope="col">상태</th><th scope="col" className="tk-datatable__num">반복</th><th scope="col">원인</th><th scope="col"><span className="tk-sr-only">작업</span></th></tr></thead>
+            <tbody>{bad.map(r => <tr key={r.id}>
+              <th scope="row" className="tk-datatable__clip" title={cfgLabel(r.configuration_id)}><span className="rs-cfg">{cfgLabel(r.configuration_id)}</span></th>
+              <td><RunStateText status={r.status} /></td>
+              <td className="tk-datatable__num">{r.repeat_index}</td>
+              <td className="rs-wrapcell"><span className="rs-reason">{r.error_code ? `${r.error_code}: ` : ''}{r.error_message || '원인이 기록되지 않았습니다.'}</span></td>
+              <td><div className="rs-actions">
+                <Button size="xs" variant="ghost" onClick={() => ctx.go({ view: 'monitor', run: r.id })}>실행 상세</Button>
+                <Button size="xs" variant="ghost" onClick={() => {
+                  const cfg = detail.configurations.find(c => c.id === r.configuration_id);
+                  if (cfg) openReuseModal(cfg, r.id);
+                }}>이 실행 설정으로 후속 실험</Button>
+                <Button size="xs" variant="ghost" onClick={() => openInterpModal('failure', r.id, r.configuration_id)}>실패 원인 해석 남기기</Button>
+              </div></td></tr>)}</tbody></table></div></div> : <p className="rs-muted">실패하거나 취소된 실행이 없습니다.</p>}
       </Section>
 
       {detail.artifacts.length > 0 && <Section title="결과물" hint="음성 샘플은 설정별로 직접 들어 보고 비교하세요. 자동 지표가 청취 품질을 대신하지 않습니다.">

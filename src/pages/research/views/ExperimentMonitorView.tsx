@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button } from '../../../ui/Button';
+import { Button, IconButton } from '../../../ui/Button';
+import { Icon } from '../../../ui/Icon';
 import { Badge } from '../../../ui/Badge';
 import { Select } from '../../../ui/Select';
 import { toast } from '../../../ui/toastStore';
 import { cancelRun, errorText, getExperiment, listRuns, retryRun, runExperiment } from '../api';
-import { OriginBadge, RunStateBadge } from '../components/ExecutionStatusBadge';
+import { OriginBadge, RunStateText } from '../components/ExecutionStatusBadge';
 import { ExternalReportForm } from '../components/ExternalReportForm';
 import { Callout, Chip, Empty, FactList, Section, Skeleton } from '../components/parts';
 import { RunDetailDialog } from '../components/RunDetailDialog';
 import type { ResearchCtx } from '../context';
 import { fmtDuration, fmtTime, shortId } from '../format';
 import { experimentName, KEY, useAdapters, useSnapshot, rk } from '../hooks';
-import { adapterLabel, errorCodeNote, LOCK_LABEL, STRATEGY } from '../labels';
+import { adapterLabel, errorCodeNote, LOCK_LABEL, metricLabel, STRATEGY } from '../labels';
 import type { RunStatus, RunSummary, Strategy } from '../types';
 
 /** 잠금은 문자열이거나 {lock, adapter_id, run_id} 로 온다. */
@@ -54,6 +55,8 @@ export function ExperimentMonitorView({ ctx }: { ctx: ResearchCtx }) {
   const counts: Record<RunStatus, number> = { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 };
   runs.forEach(r => { counts[r.status] += 1; });
   const finished = counts.succeeded + counts.failed + counts.cancelled;
+  // 출처는 예외만 보인다. 전부 따까리 실측이면 열 자체를 없앤다.
+  const showOrigin = shown.some(r => r.execution_origin !== 'local_measured');
   const exps = snap.data?.experiments ?? [];
 
   const invalidate = () => { void cache.invalidateQueries({ queryKey: KEY }); };
@@ -86,12 +89,12 @@ export function ExperimentMonitorView({ ctx }: { ctx: ResearchCtx }) {
             {counts.running > 0 && <Badge tone="info">실행 중 {counts.running}</Badge>}{counts.queued > 0 && <Badge>대기 {counts.queued}</Badge>}{counts.failed > 0 && <Badge tone="danger">실패 {counts.failed}</Badge>}{counts.cancelled > 0 && <Badge>취소 {counts.cancelled}</Badge>}</p>
           {runs.length > 0 && <progress className="rs-progress" value={finished} max={runs.length} aria-label={`완료한 실행 ${finished}개 / 전체 ${runs.length}개`} />}
           <p className="rs-muted">끝난 실행 수만 셉니다. 실행기가 실행 중 진행률을 알려 주는 경우에만 실행별 진행률이 표시되고, 남은 시간은 추정하지 않습니다.</p>
-          {exp && <p className="rs-muted">{adapterLabel(exp.adapter_id)} · {STRATEGY[exp.strategy as Strategy]?.label ?? exp.strategy} · 주요 지표 {exp.primary_metric}</p>}
+          {exp && <p className="rs-muted">{adapterLabel(exp.adapter_id)} · {STRATEGY[exp.strategy as Strategy]?.label ?? exp.strategy} · 주요 지표 {metricLabel(exp.primary_metric)}{metricLabel(exp.primary_metric) !== exp.primary_metric && <> <code className="tk-mono rs-code">{exp.primary_metric}</code></>}</p>}
         </>}
       </Section>
       <Section title="자원·실행기 상태">
         <ul className="rs-adapterlist">{adapters.filter(a => a.adapter_id !== 'external_report').map(a => <li key={a.adapter_id}>
-          <span>{adapterLabel(a.adapter_id)}</span> {a.ready ? <Badge tone="success">준비됨</Badge> : <Badge tone="danger">사용 불가</Badge>}{a.reason && !a.ready && <span className="rs-reason">{a.reason}</span>}</li>)}
+          <span>{adapterLabel(a.adapter_id)}</span> {a.ready ? <Badge tone="success">준비됨</Badge> : <Badge tone="danger">사용 불가</Badge>}{a.reason && !a.ready && <span className="rs-reason">실행 환경이 준비되지 않았습니다. <code className="tk-mono rs-code">{a.reason}</code></span>}</li>)}
           {!adapters.length && <li className="rs-muted">실행기 상태를 받지 못했습니다.</li>}</ul>
         {!observedOwners ? <p className="rs-muted">서버에서 실행 소유권 관측 정보를 받지 못했습니다.</p> : <>
           {locks.length > 0 ? <p>관측된 실행 소유권: {locks.map((l, i) => <Badge key={i} tone="warning">{lockName(l)}</Badge>)}</p>
@@ -111,21 +114,21 @@ export function ExperimentMonitorView({ ctx }: { ctx: ResearchCtx }) {
       {!runsQ.isPending && !shown.length && <Empty title={runs.length ? '이 상태의 실행이 없습니다' : '실행 기록이 없습니다'}>{ctx.studyId ? '실험 설계실에서 실험을 만들고 실행하면 여기에 나타납니다.' : '연구를 고르면 그 연구의 실행만 볼 수 있습니다.'}</Empty>}
       {shown.length > 0 && <div className="tk-datatable tk-datatable--sticky-col">
         <div className="tk-datatable__scroll" role="region" aria-label="실행 목록 (가로로 스크롤)" tabIndex={0}>
-          <table><thead><tr><th scope="col">설정</th><th scope="col">상태</th><th scope="col" className="tk-datatable__num">반복</th><th scope="col">진행</th><th scope="col" className="tk-datatable__num">소요</th><th scope="col">출처</th><th scope="col">시작</th><th scope="col">실패 원인</th><th scope="col"><span className="tk-sr-only">작업</span></th></tr></thead>
+          <table><thead><tr><th scope="col">설정</th><th scope="col">상태</th><th scope="col" className="tk-datatable__num">반복</th><th scope="col">진행</th><th scope="col" className="tk-datatable__num">소요</th>{showOrigin && <th scope="col">출처</th>}<th scope="col">시작</th><th scope="col">실패 원인</th><th scope="col"><span className="tk-sr-only">작업</span></th></tr></thead>
             <tbody>{shown.map(r => <tr key={r.id} aria-selected={runDetailId === r.id}>
               <th scope="row" className="tk-datatable__clip" title={labelOf(r)}><button type="button" className="tk-link" onClick={() => ctx.go({ run: r.id })}>{labelOf(r)}</button></th>
-              <td><RunStateBadge status={r.status} /></td>
+              <td><RunStateText status={r.status} /></td>
               <td className="tk-datatable__num">{r.repeat_index}</td>
               <td>{r.progress === null || r.progress === undefined ? <span className="rs-muted">{ACTIVE.includes(r.status) ? '진행률 없음' : '—'}</span> : <><progress value={r.progress} max={1} aria-label="실행 진행률" /> {Math.round(r.progress * 100)}%</>}</td>
               <td className="tk-datatable__num">{fmtDuration(r.wall_seconds)}</td>
-              <td><OriginBadge origin={r.execution_origin} provenance={r.provenance} /></td>
+              {showOrigin && <td>{r.execution_origin === 'local_measured' ? null : <OriginBadge origin={r.execution_origin} provenance={r.provenance} />}</td>}
               <td>{fmtTime(r.started_at)}</td>
               <td className="rs-wrapcell">{reasonCell(r)}</td>
               <td>{ACTIVE.includes(r.status) ? <Button size="xs" variant="danger" busy={cancel.isPending && cancel.variables === r.id} onClick={() => cancel.mutate(r.id)}>취소</Button>
-                : r.execution_origin === 'local_measured' || r.execution_origin === 'migrated_v1' ? <Button size="xs" onClick={() => retry.mutate(r.id)} busy={retry.isPending && retry.variables === r.id}>원 조건 다시 실행</Button> : null}</td>
+                : r.execution_origin === 'local_measured' || r.execution_origin === 'migrated_v1' ? <IconButton size="sm" aria-label="원 조건 다시 실행" title="원 조건 다시 실행" disabled={retry.isPending && retry.variables === r.id} onClick={() => retry.mutate(r.id)}><Icon name="retry" /></IconButton> : null}</td>
             </tr>)}</tbody></table>
         </div></div>}
-      {!expId && shown.some(r => !ACTIVE.includes(r.status)) && <p className="rs-muted">실행 한 건의 조건을 유지해 다시 돌리려면 행의 ‘원 조건 다시 실행’을 선택하세요.</p>}
+      {!expId && shown.some(r => !ACTIVE.includes(r.status)) && <p className="rs-muted">실행 한 건의 조건을 유지해 다시 돌리려면 행 끝의 다시 실행 아이콘을 선택하세요.</p>}
     </Section>
 
     {expId && detail.data && exp?.adapter_id === 'external_report' && <Section title="외부 결과 입력" hint="이 서버에서 실행하지 않는 실험입니다. 다른 환경에서 측정한 값을 입력하면 같은 비교 화면에서 볼 수 있습니다.">

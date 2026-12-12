@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
 import { Dialog } from '../../../ui/Dialog';
+import { TabList } from '../../../ui/Tabs';
 import { getMethod, errorText } from '../api';
 import { fmtPct, relationOther, safeLink, stringify } from '../format';
 import { useTaxonomy, rk } from '../hooks';
 import { EXECUTION, ORIGIN, RELATION, adapterLabel, metricLabel, AXIS_LABEL, STRATEGY } from '../labels';
 import { AXES, type MethodDetail, type Strategy } from '../types';
 import { EvidenceBadge, ExecutionStatusBadge, LifecycleBadge, MeasuredBadge } from './ExecutionStatusBadge';
-import { BulletList, Callout, Skeleton } from './parts';
+import { BulletList, Callout, ResearchRow, Skeleton } from './parts';
 import { PromoteModal } from './MethodFormModal';
 
 const TABS = [['overview', '개요'], ['params', '파라미터'], ['evidence', '근거'], ['relations', '관계'], ['history', '실험 이력']] as const;
@@ -41,9 +42,8 @@ export function MethodDetailDialog({ slug, onClose, onOpenMethod, onDesign, onOp
         </div>
         <p className="rs-detail__sum">{m.summary}</p>
         <ExecutionNote m={m} />
-        <div className="tk-tablist" role="tablist" aria-label="방법 상세 보기">
-          {TABS.map(([id, label]) => <button key={id} className="tk-tab" role="tab" id={`md-t-${id}`} aria-controls={`md-p-${id}`} aria-selected={tab === id} onClick={() => setTab(id)}>{label}{id === 'relations' && m.relations?.length ? ` ${m.relations.length}` : ''}{id === 'history' && m.related_experiments?.length ? ` ${m.related_experiments.length}` : ''}</button>)}
-        </div>
+        <TabList label="방법 상세 보기" idPrefix="md-t" panelId={`md-p-${tab}`} value={tab} onChange={id => setTab(id as Tab)}
+          items={TABS.map(([id, label]) => ({ id, label: label + (id === 'relations' && m.relations?.length ? ` ${m.relations.length}` : '') + (id === 'history' && m.related_experiments?.length ? ` ${m.related_experiments.length}` : '') }))} />
         <div className="tk-tabpanel rs-detail__panel" role="tabpanel" id={`md-p-${tab}`} aria-labelledby={`md-t-${tab}`} tabIndex={0}>
           {tab === 'overview' && <Overview m={m} />}
           {tab === 'params' && <Params m={m} />}
@@ -130,16 +130,11 @@ function Relations({ m, onOpen }: { m: MethodDetail; onOpen: (slug: string) => v
   const groups = Object.keys(RELATION).filter(t => rels.some(r => r.relation_type === t));
   return <div className="rs-stack">{groups.map(t => <section key={t} aria-label={RELATION[t].label}>
     <h4>{RELATION[t].label}</h4>
-    <ul className="rs-rellist">{rels.filter(r => r.relation_type === t).map((r, i) => {
+    <ul className="rs-rows">{rels.filter(r => r.relation_type === t).map((r, i) => {
       const o = relationOther(r, m.id);
       const cond = (r.conditions as { when_parameter?: Record<string, unknown> } | undefined)?.when_parameter;
-      return <li key={r.id ?? i}>
-        <button type="button" className="tk-link" onClick={() => onOpen(o.slug)}>{o.name}</button>
-        {o.status && <ExecutionStatusBadge status={o.status} />}
-        {t === 'precedes' && <span className="rs-muted"> {o.outgoing ? '→ 이 방법이 먼저' : '→ 상대가 먼저'}</span>}
-        {cond && <p className="rs-muted">조건: {Object.entries(cond).map(([k, v]) => `${k} = ${stringify(v)}`).join(', ')}</p>}
-        {r.note && <p>{r.note}</p>}
-      </li>;
+      const sub = [t === 'precedes' ? (o.outgoing ? '이 방법이 먼저' : '상대가 먼저') : null, cond ? `조건: ${Object.entries(cond).map(([k, v]) => `${k} = ${stringify(v)}`).join(', ')}` : null, r.note].filter(Boolean).join(' · ');
+      return <ResearchRow key={r.id ?? i} title={o.name} sub={sub || undefined} badges={o.status ? <ExecutionStatusBadge status={o.status} /> : undefined} onOpen={() => onOpen(o.slug)} />;
     })}</ul></section>)}
     <p className="rs-muted">조합 효과는 단독 효과의 합이 아닙니다. 조합은 별도 실험으로 검증하세요.</p></div>;
 }
@@ -147,8 +142,7 @@ function Relations({ m, onOpen }: { m: MethodDetail; onOpen: (slug: string) => v
 function History({ m, onOpen }: { m: MethodDetail; onOpen: (studyId: string | undefined, experimentId: string) => void }) {
   const list = m.related_experiments ?? [];
   if (!list.length) return <p className="rs-muted">이 방법으로 진행한 실험이 아직 없습니다. 실패한 실험도 여기 남습니다.</p>;
-  return <ul className="rs-rellist">{list.map(x => <li key={x.id}>
-    <button type="button" className="tk-link" onClick={() => onOpen(x.study_id, x.id)}>{x.name || x.title || x.id.slice(0, 8)}</button>
-    <span className="rs-muted"> {x.study_title ? `· ${x.study_title}` : ''}{x.strategy ? ` · ${STRATEGY[x.strategy as Strategy]?.label ?? x.strategy}` : ''}{x.state ? ` · ${x.state}` : ''}</span>
-    {x.best_summary && <p>{x.best_summary}</p>}</li>)}</ul>;
+  return <ul className="rs-rows">{list.map(x => <ResearchRow key={x.id} title={x.name || x.title || x.id.slice(0, 8)}
+    sub={[x.study_title, x.strategy ? STRATEGY[x.strategy as Strategy]?.label ?? x.strategy : null, x.state, x.best_summary].filter(Boolean).join(' · ')}
+    onOpen={() => onOpen(x.study_id, x.id)} />)}</ul>;
 }

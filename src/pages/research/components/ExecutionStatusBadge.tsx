@@ -48,3 +48,9 @@ export function PhaseBadge({ phase }: { phase: string | null | undefined }) {
   const p = phaseLabel(phase);
   return <span title={p.raw} className="rs-badge-wrap"><Badge tone={p.tone}>{p.label}</Badge></span>;
 }
+
+/** 표 안 상태 칸용: 점 + 글자. 배지를 행마다 반복하지 않아 표가 조용하고, 실패·실행 중만 색으로 눈에 띈다. */
+export function RunStateText({ status }: { status: RunStatus | string }) {
+  const s = status as RunStatus;
+  return <span className="rs-state" data-state={RUN_BADGE[s] ?? 'cancelled'}>{RUN_STATUS[s] ?? String(status)}</span>;
+}
