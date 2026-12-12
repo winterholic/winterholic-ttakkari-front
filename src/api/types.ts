@@ -683,7 +683,20 @@ export interface PmsProjectMemory {
   }[];
 }
 
+export interface PmsRemoteSource {
+  source: string;
+  status: "unsupported" | "unavailable" | "unreviewed" | "matches" | "revision_changed";
+  commit?: string;
+  reviewed_commit?: string | null;
+  fetched_at?: string;
+  stale?: boolean;
+  cached?: boolean;
+  error_code?: string;
+}
+
 export interface PmsDashboard {
+  remote_sources?: PmsRemoteSource[];
+  remote_source_error?: string;
   memory?: PmsProjectMemory;
   context?: PmsProjectContext;
   plan?: PmsPlanSnapshot;
