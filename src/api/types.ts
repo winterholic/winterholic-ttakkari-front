@@ -694,7 +694,13 @@ export interface PmsRemoteSource {
   error_code?: string;
 }
 
+export interface PmsPlanHistory {
+  entries: { id: string; at: string; actor: string; action: string; reason: string | null; evidence: string | null; revision: string | null; previous_revision: string | null; retired_ids: UUID[]; replacement_id: UUID | null; retired_titles: string[]; rewired_count: number; note_ids: UUID[] }[];
+  has_more: boolean;
+}
+
 export interface PmsDashboard {
+  plan_history?: PmsPlanHistory;
   remote_sources?: PmsRemoteSource[];
   remote_source_error?: string;
   memory?: PmsProjectMemory;
