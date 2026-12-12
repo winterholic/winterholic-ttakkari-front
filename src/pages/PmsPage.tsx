@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { listPmsNotes, listPmsTasks } from "../api/client";
 import type { PmsProject, PmsTask } from "../api/types";
 import { Board } from "../features/pms/Board";
+import { DependencyFocus } from "../features/pms/DependencyFocus";
 import { Dashboard } from "../features/pms/Dashboard";
 import { Notes } from "../features/pms/Notes";
 import { ProjectFrame } from "../features/pms/ProjectFrame";
@@ -102,6 +103,7 @@ function PlanView({ project }: { project: PmsProject }) {
   if (query.isError) return <ErrorState error={query.error} what="계획" onRetry={() => void query.refetch()} />;
   const tasks = query.data.tasks;
   return <div className="pms-dash">
+    <DependencyFocus tasks={tasks} />
     <section className="pms-panel">
       <header className="pms-panel__head"><h2>현재 작업 계획</h2><span className="pms-hint">{tasks.length}개 노드</span></header>
       <p className="pms-hint">현재 계획의 계층을 보여줍니다. 순서나 완료율은 실행 명령 또는 목표 완료 증거가 아닙니다.</p>
