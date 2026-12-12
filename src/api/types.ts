@@ -622,6 +622,13 @@ export interface PmsGoalContext {
   decisions: string[];
   validation: string[];
   original_request_run_id: UUID | null;
+  pms_completion_receipt?: {
+    project_id: UUID;
+    recorded_at: string;
+    remaining_count: number;
+    revision: string;
+    remaining: { task_ids: UUID[]; kind: "covered" | "outside_goal"; reason: string; requirement_ids: string[] }[];
+  } | null;
   runs: PmsGoalRun[];
   runs_truncated: boolean;
 }
