@@ -27,7 +27,8 @@ for (const w of WIDTHS) {
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
       const root = document.documentElement;
-      const clipped = (el) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowX)) return true; } return false; };
+      // 화면 몸통(.tk-screen__body)의 overflow-x:hidden 이 넘친 본문을 가려 문서 scrollWidth 가 정상으로 보이므로 hidden 은 안전한 상자로 치지 않는다. 가로 스크롤 상자(auto|scroll)와 SVG 안쪽만 허용한다.
+      const clipped = (el) => { if (el.closest('svg')) return true; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/(auto|scroll)/.test(o.overflowX)) return true; if (p.classList.contains('tk-chart__plot')) return true; } return false; };
       const leaks = [...document.querySelectorAll('.research *, dialog[open] *')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.right > window.innerWidth + 1 && !clipped(el); }).slice(0, 3).map((el) => el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 40));
       const small = window.matchMedia('(pointer: coarse)').matches ? [...document.querySelectorAll('.research button:not(.tk-select__trigger), .research input:not([type=checkbox]):not([type=radio]), .research select')].filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.height < 43; }).slice(0, 3).map((el) => (el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 24) + ' ' + Math.round(el.getBoundingClientRect().height)) : [];
       return { over: root.scrollWidth - root.clientWidth, leaks, small };

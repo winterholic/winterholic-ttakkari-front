@@ -45,7 +45,8 @@ progress { accent-color: var(--tk-color-text-brand); }
 .tk-stat > dt, .tk-stat > dd { margin: 0; }
 
 /* ---- 섹션 ---- */
-.rs-section { display: grid; align-content: start; gap: var(--tk-space-3); padding-block: 0 var(--tk-space-5); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); min-width: 0; }
+.rs-section { display: grid; align-content: start; gap: var(--tk-space-3); padding-block: 0 var(--tk-space-5); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.rs-section__head > * { min-width: 0; max-width: 100%; }
 .rs-section:last-child { border-bottom: 0; }
 .rs-section__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--tk-space-3); }
 .rs-section__head h3 { margin: 0; font-size: var(--tk-font-size-lg); line-height: var(--tk-font-line-height-heading); }
@@ -179,7 +180,8 @@ progress { accent-color: var(--tk-color-text-brand); }
 th[data-changed="true"], td[data-changed="true"] { background: var(--tk-color-status-warning-bg); }
 
 /* ---- 모니터 ---- */
-.rs-monitor { display: grid; gap: var(--tk-space-4); min-width: 0; }
+.rs-monitor { display: grid; gap: var(--tk-space-4); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.rs-monitor > * { min-width: 0; }
 .rs-monitor__bar, .rs-analysis__bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--tk-space-3); }
 .rs-monitor__sel, .rs-analysis__sel { flex: 1 1 calc(var(--tk-space-24) * 2); min-width: 0; }
 .rs-monitor__top { display: grid; gap: var(--tk-space-4); grid-template-columns: minmax(0, 1fr); }
@@ -195,7 +197,8 @@ th[data-changed="true"], td[data-changed="true"] { background: var(--tk-color-st
 .rs-facts { display: grid; gap: var(--tk-space-2); }
 
 /* ---- 분석 ---- */
-.rs-analysis { display: grid; gap: var(--tk-space-4); min-width: 0; }
+.rs-analysis { display: grid; gap: var(--tk-space-4); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.rs-analysis > * { min-width: 0; }
 .rs-analysis__head h2 { margin: 0 0 var(--tk-space-1); font-size: var(--tk-font-size-xl); overflow-wrap: anywhere; }
 .rs-analysis__head { display: grid; gap: var(--tk-space-1-5); }
 .rs-analysis__foot { padding-bottom: var(--tk-space-6); }

@@ -4,6 +4,7 @@ import type { CredentialTtlDays, LinkIssued, ShareProject, ShareLink, SnapshotPo
 import * as api from "../../api/contextSharing";
 import { describeShareError } from "./errors";
 import { Dialog } from "../../ui/Dialog";
+import { NativeSelect } from "../../ui/NativeSelect";
 
 const date = (value: string | null | undefined) => value ? new Date(value).toLocaleString("ko-KR") : "기록 없음";
 
@@ -78,8 +79,8 @@ export function ShareLinkPanel({ project }: { project: ShareProject }) {
     </div>
     <div className="share-credential-form">
       <label className="share-field">링크 이름<input className="tk-field" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="예: 기획 검토용" disabled={pending} /></label>
-      <label className="share-field">만료 기간<select className="tk-field" value={ttl} onChange={(e) => setTtl(Number(e.target.value) as CredentialTtlDays)} disabled={pending}><option value={1}>1일</option><option value={3}>3일 · 기본</option><option value={7}>7일</option><option value={30}>30일</option></select></label>
-      <label className="share-field">공유할 snapshot<select className="tk-field" value={policy} onChange={(e) => setPolicy(e.target.value as SnapshotPolicy)} disabled={pending}><option value="pinned">현재 snapshot 고정</option><option value="latest">이후 최신 게시물 따라가기</option></select></label>
+      <label className="share-field">만료 기간<NativeSelect value={ttl} onChange={(e) => setTtl(Number(e.target.value) as CredentialTtlDays)} disabled={pending}><option value={1}>1일</option><option value={3}>3일 · 기본</option><option value={7}>7일</option><option value={30}>30일</option></NativeSelect></label>
+      <label className="share-field">공유할 snapshot<NativeSelect value={policy} onChange={(e) => setPolicy(e.target.value as SnapshotPolicy)} disabled={pending}><option value="pinned">현재 snapshot 고정</option><option value="latest">이후 최신 게시물 따라가기</option></NativeSelect></label>
       <label className="share-check"><input type="checkbox" checked={allowExport} onChange={(e) => setAllowExport(e.target.checked)} disabled={pending} /><span>파일 내보내기 허용</span></label>
       <button className="tk-button tk-button--primary" disabled={pending || !label.trim() || project.publication?.status !== "active"} onClick={() => void issue()}>{pending ? "링크 발급 중" : "공유 링크 생성"}</button>
     </div>
@@ -87,7 +88,7 @@ export function ShareLinkPanel({ project }: { project: ShareProject }) {
     {error && <p className="share-alert" role="alert">{error}</p>}{notice && <p className="share-notice" role="status">{notice}</p>}
     {issued && <section className="share-issued" aria-label="발급된 공유 링크"><strong>원문 링크 · 지금 한 번만 표시됩니다</strong><code>{issued.url}</code><p>만료 {date(issued.expires_at)} · {policy === "pinned" ? "현재 게시물에 고정" : "최신 게시물"}</p><div className="share-actions"><button className="tk-button tk-button--primary" onClick={() => void copyUrl()}>링크 복사 후 원문 지우기</button><button className="tk-button tk-button--secondary" onClick={() => setIssued(null)}>닫기</button></div></section>}
     {linksQ.isLoading ? <p role="status">링크 목록을 불러오는 중</p> : linksQ.isError ? <div role="alert"><p>{describeShareError(linksQ.error).body}</p><button className="tk-button tk-button--secondary" onClick={() => void linksQ.refetch()}>링크 목록 다시 불러오기</button></div> : <ul className="share-credential-list" aria-label="공유 링크 목록">{(linksQ.data?.links ?? []).map((link) => <li key={link.id}>
-      <div className="share-key-primary"><strong>{link.label || "이름 없는 링크"}</strong><span>{link.snapshot_policy === "pinned" ? `고정 snapshot ${link.pinned_snapshot_id ?? "확인 불가"}` : "최신 게시물"}{link.scopes.includes("export") ? " · 내보내기 허용" : " · 읽기 전용"}</span></div>
+      <div className="share-key-primary"><strong title={link.label || undefined}>{link.label || "이름 없는 링크"}</strong><span>{link.snapshot_policy === "pinned" ? `고정 snapshot ${link.pinned_snapshot_id ?? "확인 불가"}` : "최신 게시물"}{link.scopes.includes("export") ? " · 내보내기 허용" : " · 읽기 전용"}</span></div>
       <span className={`share-key-state share-key-state--${link.status}`}>{link.status === "active" ? "활성" : link.status === "expired" ? "만료" : link.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span>
       <span>생성 {date(link.issued_at)}</span><span>만료 {date(link.expires_at)}</span><span>마지막 사용 {lastUsed(link)}</span>
       {link.status === "active" && <button className="tk-button tk-button--secondary" onClick={() => setRevokeTarget(link)}>링크 폐기: {link.label}</button>}

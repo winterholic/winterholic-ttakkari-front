@@ -10,6 +10,8 @@ import { toast } from "../ui/toastStore";
 import { EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenStates";
 import { errorText } from "../features/viewer/api";
 import "./reverse.css";
+import { NativeSelect } from "../ui/NativeSelect";
+import { hasHangul } from "../ui/hangul";
 
 const KEY = ["reverse", "jobs"] as const;
 const STATUS: Record<ReverseSummary["status"], string> = {
@@ -130,8 +132,8 @@ export function ReversePage() {
             <div><label className="rv-label" htmlFor="rv-title">짧은 제목 <span className="rv-note">(선택)</span></label>
               <input className="tk-input" id="rv-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="예: 오래된 로그 정리 CLI" /></div>
             <div><label className="rv-label" htmlFor="rv-workspace">작업공간</label>
-              <select className="tk-input" id="rv-workspace" value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}><option value="">기본 작업공간</option>
-                {(workspaces.data ?? []).map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>)}</select></div>
+              <NativeSelect id="rv-workspace" value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}><option value="">기본 작업공간</option>
+                {(workspaces.data ?? []).map((ws) => <option key={ws.id} value={ws.id}>{ws.name}</option>)}</NativeSelect></div>
           </div>
           <label className="rv-label" htmlFor="rv-references">참고 URL·파일·문서 <span className="rv-note">(줄바꿈으로 구분)</span></label>
           <textarea id="rv-references" className="rv-references" value={referencesText} onChange={(e) => setReferencesText(e.target.value)} rows={2} placeholder="https://… 또는 fixtures/input.json" />
@@ -139,10 +141,10 @@ export function ReversePage() {
           <details className="rv-advanced"><summary>고급 설정 <span>{recommendationLabel} · 추천 방식: {MODE_LABEL[suggestedMode]}</span></summary>
             <p className="rv-note">설명에서 추정한 추천입니다. 요청 전에 유형과 진행 방식을 바꿀 수 있어요.</p>
             <div className="rv-form-grid">
-              <div><label className="rv-label" htmlFor="rv-type">대상 유형 · {recommendationLabel}</label><select className="tk-input" id="rv-type" value={targetType} onChange={(e) => setTargetType(e.target.value as ReverseTargetType)}>
-                {TYPE_OPTIONS.map((v) => <option key={v} value={v}>{TARGET_LABEL[v]}</option>)}</select></div>
-              <div><label className="rv-label" htmlFor="rv-mode">진행 방식 · 추천: {MODE_LABEL[suggestedMode]}</label><select className="tk-input" id="rv-mode" value={mode} onChange={(e) => setMode(e.target.value as ReverseMode)}>
-                {MODE_OPTIONS.map((v) => <option key={v} value={v}>{MODE_LABEL[v]}</option>)}</select></div>
+              <div><label className="rv-label" htmlFor="rv-type">대상 유형 · {recommendationLabel}</label><NativeSelect id="rv-type" value={targetType} onChange={(e) => setTargetType(e.target.value as ReverseTargetType)}>
+                {TYPE_OPTIONS.map((v) => <option key={v} value={v}>{TARGET_LABEL[v]}</option>)}</NativeSelect></div>
+              <div><label className="rv-label" htmlFor="rv-mode">진행 방식 · 추천: {MODE_LABEL[suggestedMode]}</label><NativeSelect id="rv-mode" value={mode} onChange={(e) => setMode(e.target.value as ReverseMode)}>
+                {MODE_OPTIONS.map((v) => <option key={v} value={v}>{MODE_LABEL[v]}</option>)}</NativeSelect></div>
             </div>
             <label className="rv-label" htmlFor="rv-repairs">자동 수정 시도 상한: {repairs}</label><input id="rv-repairs" type="range" min="0" max="3" step="1" value={repairs} onChange={(e) => setRepairs(Number(e.target.value))} />
             <div className="rv-plan"><strong>예상 조사 순서</strong><ol>{planSteps.map((step) => <li key={step}>{step}</li>)}</ol></div>
@@ -160,10 +162,10 @@ export function ReversePage() {
           <label className="rv-filter-search"><span className="tk-sr-only">작업 검색</span><input className="tk-input" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="제목·설명 검색" /></label>
           <details className="rv-filter-more"><summary>조건 필터{filterType !== "all" || filterMode !== "all" || filterValidation !== "all" ? " (적용 중)" : ""}</summary>
             <div className="rv-filter-more__body">
-              <label><span className="tk-sr-only">유형 필터</span><select className="tk-input" value={filterType} onChange={(e) => setFilterType(e.target.value)}><option value="all">모든 유형</option>{TYPE_OPTIONS.map((v) => <option key={v} value={v}>{TARGET_LABEL[v]}</option>)}</select></label>
-              <label><span className="tk-sr-only">방식 필터</span><select className="tk-input" value={filterMode} onChange={(e) => setFilterMode(e.target.value)}><option value="all">모든 방식</option>{MODE_OPTIONS.map((v) => <option key={v} value={v}>{MODE_LABEL[v]}</option>)}</select></label>
-              <label><span className="tk-sr-only">검증 상태 필터</span><select className="tk-input" value={filterValidation} onChange={(e) => setFilterValidation(e.target.value)}>
-                <option value="all">모든 검증 상태</option><option value="match">일치</option><option value="mismatch">불일치</option><option value="unverified">미검증</option></select></label>
+              <label><span className="tk-sr-only">유형 필터</span><NativeSelect value={filterType} onChange={(e) => setFilterType(e.target.value)}><option value="all">모든 유형</option>{TYPE_OPTIONS.map((v) => <option key={v} value={v}>{TARGET_LABEL[v]}</option>)}</NativeSelect></label>
+              <label><span className="tk-sr-only">방식 필터</span><NativeSelect value={filterMode} onChange={(e) => setFilterMode(e.target.value)}><option value="all">모든 방식</option>{MODE_OPTIONS.map((v) => <option key={v} value={v}>{MODE_LABEL[v]}</option>)}</NativeSelect></label>
+              <label><span className="tk-sr-only">검증 상태 필터</span><NativeSelect value={filterValidation} onChange={(e) => setFilterValidation(e.target.value)}>
+                <option value="all">모든 검증 상태</option><option value="match">일치</option><option value="mismatch">불일치</option><option value="unverified">미검증</option></NativeSelect></label>
             </div>
           </details>
         </div>
@@ -182,7 +184,7 @@ export function ReversePage() {
                     <Link className="rv-row-item__title" to={`/reverse/${j.id}`}>{j.title || shortTarget(j.target)}</Link>
                     <time className="rv-time" dateTime={j.updated_at}>{shortDate(j.updated_at)}</time>
                   </div>
-                  {j.title && <p className="rv-row-item__target">{shortTarget(j.target)}</p>}
+                  {j.title && <p className="rv-row-item__target" data-prose={hasHangul(j.target) || undefined}>{shortTarget(j.target)}</p>}
                   {j.overview && <p className="rv-row-item__excerpt">{j.overview}</p>}
                   <p className="rv-row-item__state">
                     <span className="rv-status" data-status={j.status}>{STATUS[j.status]}</span>

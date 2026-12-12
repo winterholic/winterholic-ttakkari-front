@@ -9,7 +9,9 @@
 .share-projects li, .share-key-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-2); padding: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-md); }
 .share-projects a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--tk-space-1) var(--tk-space-3); width: 100%; color: inherit; text-decoration: none; }
 .share-projects a:focus-visible { outline: var(--tk-border-width-accent) solid var(--tk-color-action-primary-bg); outline-offset: var(--tk-space-1); border-radius: var(--tk-radius-sm); }
-.share-projects a > strong { font-size: var(--tk-font-size-md); overflow-wrap: anywhere; }
+/* 긴 프로젝트·키 이름은 두 줄까지 보이고 말줄임(전체는 title). 글자 단위로 여러 줄 접히면 한 항목이 화면을 차지한다. */
+.share-projects a > strong, .share-key-primary > :is(strong, span) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.share-projects a > strong { font-size: var(--tk-font-size-md); }
 .share-projects a > span { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
 .share-project-detail { display: grid; gap: var(--tk-space-3); min-width: 0; }
 .share-project-summary { border-color: var(--tk-color-border-default); }

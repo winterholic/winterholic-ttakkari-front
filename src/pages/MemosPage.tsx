@@ -7,6 +7,7 @@ import { MemoEditor } from "../features/planner/MemoEditor";
 import { ScopeBadge } from "../features/planner/scope";
 import { formatWhen } from "../features/viewer/kinds";
 import { EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenStates";
+import { HeaderAction } from "../shell/HeaderActions";
 import { PageHeader } from "../shell/PageHeader";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { Dialog } from "../ui/Dialog";
@@ -119,9 +120,7 @@ export function MemosPage() {
         title={current ? current.name : category === "none" ? "미분류" : "메모"}
         meta={list.data ? `${memos.length}개` : undefined}
         actions={
-          <Link className="tk-button tk-button--sm tk-button--primary" to={`/memos/new${qs}`}>
-            <Icon name="plus" />새 메모
-          </Link>
+          <HeaderAction to={`/memos/new${qs}`} label="새 메모" icon="plus" />
         }
       />
       <div className="planner-memos__layout">

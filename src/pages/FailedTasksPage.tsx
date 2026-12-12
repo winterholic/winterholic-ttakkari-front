@@ -11,6 +11,7 @@ import { Icon } from "../ui/Icon";
 import "../features/tasks/tasks.css";
 import { Art } from "../ui/Art";
 import { actualEngine, actualModel } from "../features/chat/runView";
+import { hasHangul } from "../ui/hangul";
 
 const PERIODS = [
   { value: "all", label: "전체 기간" },
@@ -133,7 +134,7 @@ function FailedRow({ run }: { run: FailedRunOut }) {
           <Icon name="circle-x" />
           {reason.summary}
         </p>
-        {reason.raw && <p className="failed-run__raw">{reason.raw}</p>}
+        {reason.raw && <p className="failed-run__raw" data-prose={hasHangul(reason.raw) || undefined}>{reason.raw}</p>}
       </div>
       <div className="failed-run__what">
         <p className="failed-run__title">{run.prompt.split("\n", 1)[0] || "제목 없는 작업"}</p>

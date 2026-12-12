@@ -5,6 +5,7 @@ import { collectionMissionTrace, type MissionTrace as Trace } from "../../api/co
 import { Button } from "../../ui/Button";
 import { CollectionErrorNotice } from "./CollectionErrorNotice";
 import { requirementFulfillment } from "./missionProjects";
+import { NativeSelect } from "../../ui/NativeSelect";
 
 const STATE: Record<string, string> = {
   met: "충족", partial: "일부 확보", active: "출처 확보", pending: "대기", empty: "검색 결과 없음", blocked: "접근 제한", unmet: "미충족",
@@ -162,10 +163,10 @@ function Documents({ trace }: { trace: Trace }) {
     <p className="kb-note">추적 API가 반환한 문서 목록 범위이며 전체 누계가 아닙니다. 적재 처리 자료 수와 다른 모수입니다.</p>
     <div className="trace-filters">
       <input className="tk-input" type="search" aria-label="자료 검색" placeholder="제목이나 주소로 검색" value={text} onChange={e => { setText(e.target.value); reset(); }} />
-      <select className="tk-input" aria-label="대상" value={target} onChange={e => { setTarget(e.target.value); reset(); }}>
-        <option value="">모든 대상</option>{owners.map(key => <option key={key} value={key}>{labelOf.get(key) ?? key}</option>)}<option value="-">그 밖의 출처</option></select>
-      <select className="tk-input" aria-label="출처 등급" value={grade} onChange={e => { setGrade(e.target.value); reset(); }}>
-        <option value="">모든 등급</option>{Object.keys(trace.grades).map(label => <option key={label} value={label}>{label} ({trace.grades[label]})</option>)}</select>
+      <NativeSelect aria-label="대상" value={target} onChange={e => { setTarget(e.target.value); reset(); }}>
+        <option value="">모든 대상</option>{owners.map(key => <option key={key} value={key}>{labelOf.get(key) ?? key}</option>)}<option value="-">그 밖의 출처</option></NativeSelect>
+      <NativeSelect aria-label="출처 등급" value={grade} onChange={e => { setGrade(e.target.value); reset(); }}>
+        <option value="">모든 등급</option>{Object.keys(trace.grades).map(label => <option key={label} value={label}>{label} ({trace.grades[label]})</option>)}</NativeSelect>
     </div>
     {found.length === 0 ? <p className="kb-note">조건에 맞는 응답 문서가 없습니다.</p>
       : <ul className="trace-docs">{found.slice(0, shown).map(d => <DocLink key={d.document_id} doc={d} />)}</ul>}

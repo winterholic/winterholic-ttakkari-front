@@ -12,6 +12,7 @@ import { OrderButtons } from "./OrderButtons";
 import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
+import { BreakableText } from "../../ui/BreakableText";
 
 export const ACCOUNTS_KEY = ["accounts"] as const;
 
@@ -484,7 +485,7 @@ function AccountModeSection({ pool, q }: { pool: AccountPool; q: UseQueryResult<
                 <span className="account-row__rank" aria-label={`${i + 1}순위`}>{i + 1}</span>
                 <span className="tk-list__body">
                   <span className="tk-list__title">
-                    {a.name}
+                    <BreakableText text={a.name} />
                     {showWorkBadge && a.pool === "work" && <span className="tk-badge tk-badge--info account-group">회사</span>}
                   </span>
                   <span className="tk-list__meta">

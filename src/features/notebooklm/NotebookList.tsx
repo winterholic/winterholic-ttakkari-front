@@ -56,7 +56,7 @@ function NotebookRow({ nb, onRename, onDelete }: { nb: NlmNotebook; onRename: ()
       <button type="button" className="nlm-nb__open" onClick={() => navigate(`/notebooklm/${encodeURIComponent(nb.id)}`)}>
         <Icon name="notebook" className="nlm-nb__icon" />
         <span className="nlm-nb__text">
-          <strong className="nlm-nb__title">{nb.title || "제목 없음"}</strong>
+          <strong className="nlm-nb__title" title={nb.title || undefined}>{nb.title || "제목 없음"}</strong>
           <small>소스 {nb.source_count}개 · 수정 {when(nb.updated_at ?? nb.created_at)}</small>
         </span>
         {!nb.is_owner && <Badge>공유받음</Badge>}

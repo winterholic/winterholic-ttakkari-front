@@ -42,7 +42,7 @@
 
 /* 엔진·계정 표시는 한 줄의 조용한 메타다. 알약 테두리·배경을 벗기고 점(·)으로 잇는다. 정보(엔진, 계정, 폴백)는 그대로다. */
 .run-attribution { gap: var(--tk-space-0-5) var(--tk-space-2); margin-block: var(--tk-space-1) 0; color: var(--tk-color-text-tertiary); }
-.run-attribution > * + *::before { content: "·"; margin-right: var(--tk-space-2); color: var(--tk-color-text-tertiary); }
+.run-attribution > :not(:last-child)::after { content: "·"; margin-left: var(--tk-space-2); color: var(--tk-color-text-tertiary); }
 .run-attribution :is(.engine-badge, .account-badge),
 .tk-run__meta .account-badge { padding: 0; border: 0; background: none; color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); }
 .run-attribution .engine-badge[data-engine] { color: var(--tk-color-text-tertiary); background: none; border: 0; }

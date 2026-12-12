@@ -6,6 +6,7 @@ import { reverseEvidenceLabel, reverseV2FromDetail, type ReverseComparison, type
 import { Button } from "../../ui/Button";
 import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
+import { NativeSelect } from "../../ui/NativeSelect";
 
 const STATUS_LABEL: Record<string, string> = {
   queued: "대기 중", running: "진행 중", waiting: "모델 대기 중", partial: "부분 완료", done: "완료", failed: "실패", needs_input: "추가 설명 필요",
@@ -330,12 +331,12 @@ export function Reconstruction({ job, timeline }: { job: ReverseDetail; timeline
       <summary className="rv-phase-summary">작업 설정<span className="rv-note"> · 제목, 대상 유형, 실행 방식</span></summary>
       <div className="rv-settings-grid">
         <label className="rv-label">작업 제목<input className="tk-input" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-        <label className="rv-label">대상 유형<select className="tk-input" value={targetType} onChange={(event) => setTargetType(event.target.value as ReverseTargetType)}>
+        <label className="rv-label">대상 유형<NativeSelect value={targetType} onChange={(event) => setTargetType(event.target.value as ReverseTargetType)}>
           {[["auto", "자동"], ["cli", "CLI"], ["api", "API"], ["web", "웹"], ["source", "소스"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
-        <label className="rv-label">실행 방식<select className="tk-input" value={mode} onChange={(event) => setMode(event.target.value as ReverseMode)}>
+        </NativeSelect></label>
+        <label className="rv-label">실행 방식<NativeSelect value={mode} onChange={(event) => setMode(event.target.value as ReverseMode)}>
           {[["auto", "자동"], ["analyze", "분석"], ["reconstruct", "재현"], ["analyze_reconstruct", "분석 후 재현"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
+        </NativeSelect></label>
         <Button variant="ghost" disabled={active || saveSettings.isPending} busy={saveSettings.isPending} onClick={() => saveSettings.mutate({ title: title.trim(), target_type: targetType, mode })}>변경 저장</Button>
       </div>
     </details>

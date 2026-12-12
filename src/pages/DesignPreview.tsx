@@ -3,6 +3,7 @@ import { useState } from "react";
 import { getDesignSystemPreview } from "../api/client";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { NativeSelect } from "../ui/NativeSelect";
 
 /** A committed DS example gets scripts in an opaque origin; no app cookies, API, forms or popups. */
 export function DesignPreview({ system, name, revision, item, source }: { system: string; name: string; revision: string; item?: string; source: () => void }) {
@@ -29,7 +30,7 @@ export function DesignPreview({ system, name, revision, item, source }: { system
     {query.isPending && <div className="ds-preview__loading" role="status"><span className="tk-spinner" aria-hidden="true" />미리보기를 준비하는 중</div>}
     {query.isError && <div className="ds-error"><p className="tk-error" role="alert">{query.error instanceof Error ? query.error.message : "미리보기를 불러오지 못했어요."}</p><Button variant="ghost" onClick={() => void query.refetch()}>다시 시도</Button><p className="ds-note">원문 보기에서 내용을 먼저 확인할 수 있어요.</p></div>}
     {query.data && <>
-      {query.data.sections.length > 0 && <label className="ds-jump"><span className="ds-note">바로 이동</span><select className="tk-select" aria-label="미리보기 구간 이동" value={targetSection} onChange={(e) => setSection(e.target.value)}><option value="">처음부터 보기</option>{query.data.sections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>}
+      {query.data.sections.length > 0 && <label className="ds-jump"><span className="ds-note">바로 이동</span><NativeSelect aria-label="미리보기 구간 이동" value={targetSection} onChange={(e) => setSection(e.target.value)}><option value="">처음부터 보기</option>{query.data.sections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</NativeSelect></label>}
       <div className="ds-preview__canvas">{!expanded && canvas(false)}</div>
       <div className="ds-tools ds-preview__foot"><p className="ds-note">미리보기 안에서 스크롤해 더 볼 수 있어요.</p><Button variant="ghost" size="sm" onClick={() => setAttempt((v) => v + 1)}>처음 상태로</Button></div>
       {query.data.warnings.length > 0 && <details className="ds-disclosure"><summary>일부 자산을 표시하지 못했어요 ({query.data.warnings.length})</summary><ul>{query.data.warnings.map((w) => <li key={w}>{w}</li>)}</ul></details>}
