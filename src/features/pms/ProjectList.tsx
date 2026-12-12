@@ -50,8 +50,8 @@ function ProjectCard({ p, base }: { p: PmsProject; base: Base }) {
         </span>
         {p.description && <span className="pms-card__desc">{p.description}</span>}
         <span className="pms-card__progress">
-          <Meter value={p.progress} label={`${p.name} 진행률`} tone={progressTone(p.progress, null, c.overdue)} />
-          <span className="pms-card__pct">{p.progress}%</span>
+          <Meter value={p.progress} label={`${p.name} 등록 작업 진행률`} tone={progressTone(p.progress, null, c.overdue)} />
+          <span className="pms-card__pct">계획 {p.progress}%</span>
         </span>
         <span className="pms-card__meta">
           <span>작업 {c.total}</span>
@@ -102,7 +102,7 @@ export function ProjectList({ base }: { base: Base }) {
   return (
     <div className="tk-screen">
       <PageHeader
-        title={base === "pms" ? "PMS" : "WBS"}
+        title={base === "pms" ? "Projects" : "WBS · 상세 계획"}
         meta={list.data ? `프로젝트 ${projects.length}개` : undefined}
         actions={<Button variant="primary" size="sm" onClick={() => setCreating(true)}><Icon name="plus" />새 프로젝트</Button>}
       />
@@ -111,9 +111,9 @@ export function ProjectList({ base }: { base: Base }) {
           <div className="pms-page">
             <p className="pms-lead">
               {base === "pms"
-                ? "프로젝트의 진행 상황과 칸반, 이슈를 한곳에서 봐요."
+                ? "AI의 목표, 실제 실행 기록, 계획, 발견과 판단을 한곳에서 확인해요."
                 : "프로젝트를 작업 단위로 쪼개고 담당자·일정을 잡아요."}
-              {" "}같은 프로젝트와 작업을 {base === "pms" ? "WBS" : "PMS"}에서도 이어서 볼 수 있어요.
+              {" "}계획의 상세 편집과 간트·칸반은 프로젝트 안에서 열 수 있어요.
             </p>
             <div className="pms-toolbar">
               <div className="tk-segmented" role="radiogroup" aria-label="범위">
