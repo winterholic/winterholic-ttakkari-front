@@ -7,7 +7,7 @@
 .weather-heading .weather-eyebrow { color: var(--tk-color-text-brand); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-semibold); letter-spacing: .04em; }
 .weather-daynav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tk-space-1); padding-bottom: var(--tk-space-2); }
 .weather-daynav input { flex: 1; width: 0; min-width: min(100%, 6rem); max-width: var(--tk-size-layout-sidebar); }
-.weather-history { display: flex; align-items: center; gap: var(--tk-space-2); overflow-x: auto; padding: var(--tk-space-2) var(--tk-space-px) var(--tk-space-4); scrollbar-width: thin; }
+.weather-history { display: flex; align-items: center; gap: var(--tk-space-2); overflow-x: auto; padding: var(--tk-space-6) var(--tk-space-px) var(--tk-space-4); scrollbar-width: thin; }
 .weather-history > span { flex: none; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .weather-history button { display: inline-flex; align-items: center; gap: var(--tk-space-2); flex: none; min-height: var(--tk-size-touch-target-min); padding: 0 var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-full); background: var(--tk-color-surface-default); color: var(--tk-color-text-secondary); cursor: pointer; font: inherit; font-size: var(--tk-font-size-sm); }
 .weather-history button[aria-current="date"] { border-color: var(--tk-color-border-brand); color: var(--tk-color-text-brand); box-shadow: inset 0 0 0 var(--tk-border-width-hairline) var(--tk-color-border-brand); }
