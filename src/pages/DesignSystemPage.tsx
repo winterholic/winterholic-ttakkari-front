@@ -166,7 +166,7 @@ export function DesignSystemPage() {
     if (window.matchMedia?.("(max-width: 1023px)").matches) requestAnimationFrame(() => document.querySelector(".ds-detail")?.scrollIntoView({ block: "start" }));
   }
   return <div className="tk-screen">
-    <PageHeader title="디자인시스템" meta="눈으로 보고, 필요한 정보를 찾아보세요" />
+    <PageHeader title="디자인시스템" />
     <div className="tk-screen__body"><div className="tk-container tk-container--lg ds-stack">
       {catalog.isPending && <p className="ds-note" role="status">디자인시스템을 불러오는 중</p>}
       {catalog.isError && <Failure error={catalog.error} retry={() => void catalog.refetch()} />}

@@ -220,7 +220,8 @@
 .trace-row { display: flex; align-items: start; gap: var(--tk-space-2); min-width: 0; border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
 .trace-row > details { flex: 1; min-width: 0; }
 .trace-row summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name state" "bar n"; align-items: center; gap: var(--tk-space-1) var(--tk-space-3); list-style: none; }
-.trace-row summary::-webkit-details-marker { display: none; }
+/* 격자 영역으로 칸을 정한 줄이라 공통 chevron(::before)이 칸을 밀어낸다. 접힘 표시는 이 줄이 자기 방식으로 낸다 */
+.trace-row summary::-webkit-details-marker, .trace-row summary::before { display: none; }
 .trace-row__name { grid-area: name; overflow-wrap: anywhere; }
 .trace-row summary em { grid-area: state; font-style: normal; font-size: var(--tk-font-size-xs); color: var(--tk-color-text-secondary); }
 .trace-row[data-status="met"] summary em { color: var(--tk-color-text-brand); }

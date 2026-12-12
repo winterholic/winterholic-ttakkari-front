@@ -120,7 +120,7 @@ export function StartScreen() {
 
   return (
     <div className="tk-screen">
-      <PageHeader title="저장소 평가" meta={account ? `계정 ${account}` : "GitHub 저장소 품질 점수"} />
+      <PageHeader title="저장소 평가" meta={account ? `계정 ${account}` : undefined} />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg ra">
           <div className="ra-grid">

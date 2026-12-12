@@ -57,7 +57,7 @@ export function FilesPage() {
 
   return (
     <div className="tk-screen">
-      <PageHeader title="파일" meta={tab === "find" && ws ? `${ws.name} · ${ws.root_path}` : "폰에서 내 컴퓨터로 보내기"} />
+      <PageHeader title="파일" meta={tab === "find" && ws ? `${ws.name} · ${ws.root_path}` : undefined} />
       <ArtifactViewerHost>
         <div className="tk-screen__body">
           <div className="tk-container tk-container--md files-page__content">

@@ -80,7 +80,7 @@ export function HarnessPage() {
   }
 
   return <div className="tk-screen">
-    <PageHeader title="하네스" meta="내 하네스를 한 곳에서 · 읽기 전용" actions={<>
+    <PageHeader title="하네스" meta="읽기 전용" actions={<>
       <button type="button" className="tk-icon-button" aria-label="검색" aria-pressed={nav.find} onClick={() => update(nav.find ? { find: null, q: null, fg: null, warn: null, item: null } : { find: "1", item: null })}><Icon name="search" /></button>
       <button type="button" className="tk-icon-button" aria-label="다시 읽기" onClick={() => void refresh()}><Icon name="retry" /></button>
     </>} />

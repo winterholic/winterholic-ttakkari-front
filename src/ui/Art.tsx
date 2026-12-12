@@ -4,8 +4,8 @@ import { Icon } from "./Icon";
 
 export type ArtSize = "sm" | "md" | "lg";
 
-// 디자인 시스템 docs/23 §3 슬롯 크기(CSS px). sizes 속성에 쓴다.
-const SLOT_PX: Record<ArtSize, number> = { sm: 96, md: 154, lg: 230 };
+// 디자인 시스템 docs/23 §3 슬롯 크기(CSS px). sizes 속성에 쓴다. 실제 폭은 화면 높이 20%(lg 30%) 상한이 더 줄일 수 있다.
+const SLOT_PX: Record<ArtSize, number> = { sm: 72, md: 120, lg: 230 };
 
 // 납품된 컷의 키(동기화된 manifest). 여기 없는 키는 요청하지 않고 자리만 그린다.
 const DELIVERED = new Set(Object.keys(manifest));

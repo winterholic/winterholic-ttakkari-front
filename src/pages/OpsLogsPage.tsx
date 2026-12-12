@@ -166,7 +166,7 @@ export function OpsLogsPage() {
   useForegroundResync(() => { void qc.invalidateQueries({ queryKey: ["ops"] }); });
   return (
     <div className="tk-screen">
-      <PageHeader title="로그·이슈" meta="운영 오류를 이슈로 묶어 보여 줘요" />
+      <PageHeader title="로그·이슈" />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg">
           <div className="ops">

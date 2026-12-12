@@ -165,13 +165,12 @@ export function CreativePage() {
     <div className="tk-screen">
       <PageHeader
         title="콘텐츠 스튜디오"
-        meta="아이디어를 장면으로, 장면을 한 편의 영상으로"
         actions={
           <>
-            <Link className="tk-button" to="/creative/plan">
+            <Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/plan">
               제작 계획
             </Link>
-            <Link className="tk-button" to="/creative/records">
+            <Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/records">
               제작 기록
             </Link>
           </>
@@ -341,9 +340,8 @@ export function CreativeDetailPage() {
     <div className="tk-screen">
       <PageHeader
         title={q.data?.name ?? "콘텐츠 제작"}
-        meta="장면을 고르고, 수정하고, 영상으로 확인하세요"
         actions={
-          <Link className="tk-button" to="/creative">
+          <Link className="tk-button tk-button--sm tk-button--ghost" to="/creative">
             목록
           </Link>
         }

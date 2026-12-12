@@ -62,7 +62,7 @@ export function ActiveTasks({ currentId }: { currentId?: string }) {
         {running.length > 0 ? (
           <TaskTree items={running} currentId={currentId} currentPath={path} label="진행 중인 일" />
         ) : (
-          <p className="active-tasks__empty">지금 도는 일이 없어요. 따까리에게 맡긴 일이 여기서 가지를 뻗어요.</p>
+          <p className="active-tasks__empty">실행 중인 작업 없음</p>
         )}
       </div>
       {recent.length > 0 && (

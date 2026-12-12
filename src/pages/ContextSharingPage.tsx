@@ -268,7 +268,7 @@ ${readExample}
 }`;
   }
 
-  const header = <PageHeader title={projectId ? selected?.name ?? "공유 프로젝트 상세" : "공유 프로젝트"} meta={projectId ? "현재 공개 맥락과 게시 이력을 확인합니다." : "프로젝트의 현재 게시 맥락과 공유 상태를 관리합니다."} actions={<Link className="tk-button tk-button--secondary" to="/context-library">맥락 도서관</Link>} />;
+  const header = <PageHeader title={projectId ? selected?.name ?? "공유 프로젝트 상세" : "공유 프로젝트"} actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/context-library">맥락 도서관</Link>} />;
 
   return <div className="tk-screen share-page">
     {header}

@@ -107,7 +107,7 @@ export function ReversePage() {
   const recommendationLabel = targetType === "auto" ? `추천 유형: ${TARGET_LABEL[suggestedType]}` : `선택한 유형: ${TARGET_LABEL[targetType]}`;
 
   return <div className="tk-screen">
-    <PageHeader title="리버스 엔지니어링" meta={jobs.data ? `작업 ${jobs.data.items.length}개` : "대상을 관찰하고 동작을 비교해 재현합니다"} />
+    <PageHeader title="리버스 엔지니어링" meta={jobs.data ? `작업 ${jobs.data.items.length}개` : undefined} />
     <div className="tk-screen__body"><div className="tk-container tk-container--lg"><div className="rv">
       <form className="rv-start rv-create" onSubmit={(e) => { e.preventDefault(); if (target.trim() && !start.isPending) start.mutate(); }}>
         <div className="rv-create__intro"><span className="rv-eyebrow">새 작업</span><h2 className="tk-heading-4">무엇을 재현할까요?</h2>

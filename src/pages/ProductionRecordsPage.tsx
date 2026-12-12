@@ -176,8 +176,7 @@ export function ProductionRecordsPage() {
     <div className="tk-screen">
       <PageHeader
         title="제작 기록"
-        meta="어떤 과정으로 만들었고 어떤 결과가 나왔는지"
-        actions={<Link className="tk-button" to="/creative">스튜디오</Link>}
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/creative">스튜디오</Link>}
       />
       <div className="tk-screen__body">
         <div className="tk-container records-home">
@@ -615,8 +614,8 @@ export function ProductionRecordDetailPage() {
     <div className="tk-screen">
       <PageHeader
         title={r?.title ?? "제작 기록"}
-        meta={r ? `${r.source_label} · ${fmtDate(r.created_at)}` : "과정과 결과물 상세"}
-        actions={<Link className="tk-button" to="/creative/records">목록</Link>}
+        meta={r ? `${r.source_label} · ${fmtDate(r.created_at)}` : undefined}
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/records">목록</Link>}
       />
       <div className="tk-screen__body">
         <div className="tk-container records-detail">

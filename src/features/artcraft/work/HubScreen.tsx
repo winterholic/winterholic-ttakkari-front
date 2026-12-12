@@ -42,7 +42,6 @@ export function HubScreen() {
     <div className="tk-screen">
       <PageHeader
         title="ArtCraft"
-        meta="에이전트에게 창작 작업 시키기"
         actions={<Link className="tk-button tk-button--ghost tk-button--sm" to="/artcraft/manage"><Icon name="settings" /><span>관리</span></Link>}
       />
       <ArtifactViewerHost followup={viewer.current ? <OutputFollowup artifactId={viewer.current} /> : undefined}>

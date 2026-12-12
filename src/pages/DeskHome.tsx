@@ -170,7 +170,7 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
 
   const showPanel = isDesktop && panelOpen;
   const deskSelected = showPanel && !selected;
-  const meta = liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : "맡긴 일이 여기서 가지를 뻗어요";
+  const meta = liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : undefined;
 
   return (
     <div className="tk-screen">

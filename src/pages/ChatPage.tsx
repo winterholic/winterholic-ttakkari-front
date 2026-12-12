@@ -267,13 +267,16 @@ function ChatScreen({ sessionId }: { sessionId: string }) {
 
   const title = isDesk ? "따까리" : (session.data?.title ?? "불러오는 중");
   const kindLabel = kind === "orchestrator" ? (session.data?.parent_id ? "기획" : "오케스트레이터") : kind === "worker" ? "작업" : (workspace.data?.name ?? "대화");
+  // 따까리 본 화면은 살아 있는 맥락(진행 중인 일·회사 계정 제약)이 있을 때만 한 줄을 쓴다. 고정 소개 문구는 두지 않는다.
+  const deskNote = liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : null;
   const meta = session.data && (
     isDesk ? (
-      <>
-        {activeRun ? <span className="tk-dot tk-dot--live" aria-hidden /> : null}
-        {/* 모바일은 헤더 폭이 좁아 모드 전환 옆에 한 마디만 남긴다 */}
-        {liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : "무엇이든 맡겨요"}
-      </>
+      deskNote ? (
+        <>
+          {activeRun ? <span className="tk-dot tk-dot--live" aria-hidden /> : null}
+          {deskNote}
+        </>
+      ) : undefined
     ) : (
       <span className="chat-crumbs">
         {activeRun ? <span className="tk-dot tk-dot--live" aria-hidden /> : null}

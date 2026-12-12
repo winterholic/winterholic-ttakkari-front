@@ -88,7 +88,7 @@ export function KnowledgeLibraryPage() {
 
   // 부분 완료(degraded)는 AI 심층 추출만 빠진 정상 완료다. L2 가 꺼진 서버에서는 모든 문서가 그렇게 끝나므로 "주의"로 세지 않는다.
   const attention = pipe?.held ?? 0;
-  const meta = counts ? `문서 ${n(counts.documents)} · 패시지 ${n(counts.passages)}` : "공식 문서·표준을 원문 근거와 함께";
+  const meta = counts ? `문서 ${n(counts.documents)} · 패시지 ${n(counts.passages)}` : undefined;
   const running = counts?.pipeline_running ?? 0;
   const failed = counts?.pipeline_failed ?? 0;
   const metrics = counts ? ([

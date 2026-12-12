@@ -23,7 +23,8 @@
   background: var(--tk-color-surface-raised);
 }
 .assistant-flow details > summary { cursor: pointer; list-style: none; }
-.assistant-flow details > summary::-webkit-details-marker { display: none; }
+/* 줄 전체가 요약 행이라 표식 없이 쓴다(원래 의도). 공통 chevron 도 끈다 */
+.assistant-flow details > summary::-webkit-details-marker, .assistant-flow details > summary::before { display: none; }
 .assistant-flow__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--tk-space-1) var(--tk-space-3); }
 .assistant-flow__hint { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .assistant-flow > details { display: grid; gap: var(--tk-space-3); }

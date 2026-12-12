@@ -36,7 +36,7 @@ export function ArtcraftManagePage() {
   });
   const go = (next: Tab, key?: string) => setParams(next === "apps" ? {} : { tab: next, ...(key ? { focus: key } : {}) }, { replace: true });
   const apps = overview.data?.apps;
-  const meta = apps ? `${apps.length}개 앱 · 실행 중 ${apps.filter((a) => a.gui.running).length}` : "설치된 ArtCraft 앱 관제";
+  const meta = apps ? `${apps.length}개 앱 · 실행 중 ${apps.filter((a) => a.gui.running).length}` : undefined;
   return (
     <div className="tk-screen">
       <PageHeader

@@ -99,7 +99,7 @@ export function GithubShell() {
     <div className="tk-screen">
       <PageHeader
         title={titleFor(location.pathname)}
-        meta={active ? "계정 " + active : "GitHub 조회"}
+        meta={active ? "계정 " + active : undefined}
         actions={active ? (
           <Menu
             label={"계정 전환: " + active}

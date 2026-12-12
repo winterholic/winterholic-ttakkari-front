@@ -56,8 +56,8 @@ export function FailedTasksPage() {
 
   return (
     <div className="tk-screen">
-      <PageHeader title="실패한 작업" meta="실패한 실행을 최신순으로 모아 봅니다."
-        actions={<Link className="tk-button tk-button--sm" to="/tasks">전체 작업</Link>} />
+      <PageHeader title="실패한 작업"
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/tasks">전체 작업</Link>} />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--thread tasks-page failed-tasks-page">
           <div className="tk-segmented failed-tasks-page__period" role="radiogroup" aria-label="실패 시기">
@@ -79,7 +79,7 @@ export function FailedTasksPage() {
             </div>
           )}
           {query.isError && (
-            <div className="tk-empty tk-empty--boxed">
+            <div className="tk-empty tk-empty--page">
               <Art name="state-error" />
               <p className="tk-empty__title">실패 목록을 불러오지 못했어요</p>
               <Button size="sm" onClick={() => void query.refetch()}><Icon name="retry" />다시 시도</Button>
@@ -125,7 +125,7 @@ export function FailedTasksPage() {
             </section>
           )}
           {query.isSuccess && items.length === 0 && (
-            <div className="tk-empty tk-empty--boxed">
+            <div className="tk-empty tk-empty--page">
               <Art name="state-complete" />
               <p className="tk-empty__title">실패한 작업이 없어요</p>
               <p className="tk-body-sm tk-text-tertiary">실패한 실행이 생기면 이곳에 모여요.</p>

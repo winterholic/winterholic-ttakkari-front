@@ -998,7 +998,6 @@ export function CreativePlanDetailPage() {
     <div className="tk-screen">
       <PageHeader
         title={plan?.name ?? "제작 계획"}
-        meta="예상 길이와 제작 가능 여부를 렌더 전에 확인해요"
         actions={
           <Link className="tk-button" to="/creative/plan">
             새 계획
@@ -1075,7 +1074,7 @@ export function CreativePlanNewPage() {
   const projects = useQuery({ queryKey: ["creative"], queryFn: creativeList });
   return (
     <div className="tk-screen">
-      <PageHeader title="제작 워크스페이스" meta="의도를 입력하면 필요한 설정만 보여 드려요" />
+      <PageHeader title="제작 워크스페이스" />
       <div className="tk-screen__body"><div className="tk-container creative-plan">
         <nav className="cw-nav" aria-label="바로 가기">
           <Link className="tk-button" to="/creative/records">제작 기록</Link>

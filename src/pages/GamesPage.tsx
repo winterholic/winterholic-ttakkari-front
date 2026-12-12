@@ -30,7 +30,7 @@ export function GamesPage() {
   });
   return (
     <div className="tk-screen">
-      <PageHeader title="게임 스튜디오" meta="게임 화면을 보며 AI에게 고쳐 달라고 맡기는 곳" />
+      <PageHeader title="게임 스튜디오" />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--md games-list">
           <GameCreate onCreated={(out) => navigate("/games/" + out.game.id)} />

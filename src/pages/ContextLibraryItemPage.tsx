@@ -68,11 +68,11 @@ export function ContextLibraryItemPage() {
   const from = (location.state as { from?: string } | null)?.from ?? `/context-library?tab=search&scope=${scope}`;
   const q = useQuery({ queryKey: ["ctxlib", "item", kind, id, scope], queryFn: () => libItem(kind!, id, scope), enabled: Boolean(kind && id) });
   const item = q.data;
-  if (!kind) return <div className="tk-screen"><PageHeader title="항목을 찾을 수 없어요" actions={<Link className="tk-button" to={from}>뒤로</Link>} /></div>;
+  if (!kind) return <div className="tk-screen"><PageHeader title="항목을 찾을 수 없어요" actions={<Link className="tk-button tk-button--sm tk-button--ghost" to={from}>뒤로</Link>} /></div>;
   return (
     <div className="tk-screen">
       <PageHeader title={item?.name ?? item?.title ?? item?.heading ?? (item?.kind === "memory" ? "상세 기억" : "맥락 항목")}
-        actions={<Link className="tk-button" to={from}>검색 결과로 돌아가기</Link>} />
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to={from}>검색 결과로 돌아가기</Link>} />
       <div className="tk-screen__body"><div className="tk-container tk-container--lg"><main className="cl-page cl-item">
         {q.isError && <LibError error={q.error} what="항목 상세" onRetry={() => void q.refetch()} />}
         {!item && !q.isError && <ListSkeleton rows={4} label="항목 상세를 불러오는 중" />}

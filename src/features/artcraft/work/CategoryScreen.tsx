@@ -82,7 +82,6 @@ export function CategoryScreen({ categoryId }: { categoryId: string }) {
     <div className="tk-screen">
       <PageHeader
         title={category?.title ?? "ArtCraft"}
-        meta={category?.tagline}
         actions={<Link className="tk-button tk-button--ghost tk-button--sm" to="/artcraft"><Icon name="back" /><span>전체</span></Link>}
       />
       <ArtifactViewerHost followup={viewer.current ? <OutputFollowup artifactId={viewer.current} /> : undefined}>
