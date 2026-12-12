@@ -418,3 +418,16 @@
 .project-goal__detail > summary { cursor: pointer; font-weight: var(--tk-font-weight-medium); font-size: var(--tk-font-size-sm); }
 .project-goal__detail[open] > summary { margin-bottom: var(--tk-space-3); }
 .project-goal__evidence { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+
+/* Shared project memory: distinct evidence and hypothesis records, no extra card chrome. */
+.project-memory__sources { display: grid; gap: var(--tk-space-2); margin-block: var(--tk-space-3); min-width: 0; }
+.project-memory__sources > h3 { font-size: var(--tk-font-size-sm); margin: 0; }
+.project-memory__source { display: grid; gap: var(--tk-space-1); min-width: 0; padding-block: var(--tk-space-2); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); overflow-wrap: anywhere; }
+.project-memory__source > strong { font-size: var(--tk-font-size-sm); }
+.project-memory__source > p { margin: 0; }
+.project-memory__entries { list-style: none; margin: 0; padding: 0; }
+.project-memory__entries > li { display: grid; gap: var(--tk-space-1); padding-block: var(--tk-space-3); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); overflow-wrap: anywhere; }
+.project-memory__entries > li:last-child { border-bottom: 0; }
+.project-memory__entries p { margin: 0; white-space: pre-wrap; }
+.project-memory__meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--tk-space-2); font-size: var(--tk-font-size-sm); }
+.project-memory__meta > time { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
