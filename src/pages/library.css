@@ -1,16 +1,11 @@
-/* 보관함의 파일 / 에이전트 파일 구분. 헤더와 첫 줄 사이는 파일(.files-tabs)·비서 관리(.assistant-tabs)와 같은 space-4. */
-.library-page__filters { padding-block-start: var(--tk-space-4); min-width: 0; }
-.library-tabs { margin: 0; }
-/* 필터 줄 → 개수 → 날짜 묶음 사이: 필터 아래 padding(12)이 개수 줄과 묶음 머리 사이에 한 번 더 쌓여 상하가 벌어졌다. 묶음 머리의 기본 margin 은 디자인 시스템(.tk-list__group)에서 걷었다. */
-.library-page .tk-filterbar { padding-bottom: var(--tk-space-1); }
-/* 모바일(390px 등)에서 칩 목록이 화면 폭을 뚫고 나가지 않고 컨테이너 안에서 가로 스크롤되도록 보장 */
-.library-page .tk-chips {
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
+/* 보관함 상단은 두 줄이다: 구분 탭 한 줄, 검색 + 형식 한 줄. 이전에는 구분·검색·칩 세 층이 첫 화면의 3분의 1을 차지했다. */
+.library-page__filters { display: flex; flex-direction: column; gap: var(--tk-space-2); padding-block: var(--tk-space-3) var(--tk-space-2); min-width: 0; }
+.library-find { display: flex; align-items: center; gap: var(--tk-space-2); min-width: 0; }
+.library-find > .tk-input-wrap { flex: 1 1 auto; min-width: 0; }
+/* 형식 select 는 가장 긴 선택지("발표 자료")에 맞춘 내용 폭. 검색칸이 남는 폭을 쓴다 */
+.library-find__type { flex: 0 0 auto; width: auto; }
+.library-find__type > select { width: auto; min-width: 7rem; }
 
-.library-page .tk-list__body, .library-page .tk-filterbar__row > * { min-width: 0; }
+.library-page .tk-list__body { min-width: 0; }
 .library-page .tk-list__meta > span { overflow-wrap: anywhere; }
-@media (max-width: 480px) { .library-tabs > label { min-width: 0; gap: var(--tk-space-1); padding-inline: var(--tk-space-1); overflow-wrap: anywhere; } .library-page .tk-button-group { padding-inline: var(--tk-space-4); } }
+@media (max-width: 480px) { .library-page .tk-button-group { padding-inline: var(--tk-space-4); } }

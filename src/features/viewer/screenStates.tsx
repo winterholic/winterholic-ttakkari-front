@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Art } from "../../ui/Art";
 import type { ArtSize } from "../../ui/Art";
-import { Icon, KIND_GLYPH } from "../../ui/Icon";
+import { Icon } from "../../ui/Icon";
 import type { IconName } from "../../ui/Icon";
 import type { ArtifactOut } from "../../api/types";
+import { ArtifactGlyph } from "./ArtifactGlyph";
 import { errorText } from "./api";
 import { extOf, formatSize, formatWhen, retentionSoon } from "./kinds";
 import { useOnline } from "./hooks";
@@ -84,26 +85,23 @@ export function keepReasonLabel(reason?: string): string {
   }
 }
 
-/** 결과물 한 줄의 안쪽(글리프 · 이름과 메타 · 정책 배지). 보관함·작업 공간이 같은 모양을 쓴다(docs/09 §1). */
-export function ArtifactRowContent({ a, extraMeta }: { a: ArtifactOut; extraMeta?: ReactNode }) {
-  const g = KIND_GLYPH[a.kind] ?? KIND_GLYPH.other;
-  const icon: IconName = a.kind === "html" ? "globe" : g.icon;
+/**
+ * 결과물 한 줄의 안쪽(앞 타일 · 이름과 메타 · 정책 표시). 보관함·작업 공간이 같은 모양을 쓴다(docs/09 §1).
+ * 출처·보관 사유처럼 모든 행에 붙는 값은 배지로 반복하지 않는다. 출처는 source 한 조각의 글로만 두고, 예외(변환 실패·곧 정리·민감)만 눈에 띄게 한다.
+ */
+export function ArtifactRowContent({ a, source }: { a: ArtifactOut; source?: string | null }) {
   const soon = retentionSoon(a.retention_until);
   const convert = a.kind === "pptx" || a.kind === "docx";
   return (
     <>
-      <span className="tk-glyph" data-type={g.type}><Icon name={icon} /></span>
+      <ArtifactGlyph a={a} />
       <span className="tk-list__body">
         <span className="tk-list__title">{a.filename}</span>
         <span className="tk-list__meta">
           <span className="tk-ext">{extOf(a.filename).toUpperCase() || (a.category ? a.category.toUpperCase() : a.kind.toUpperCase())}</span>
-          {extraMeta}
-          <span className="tk-badge tk-badge--muted tk-badge--xs">{originLabel(a.origin)}</span>
-          {a.area === "files" && a.keep_reason && (
-            <span className="tk-badge tk-badge--primary tk-badge--xs">{keepReasonLabel(a.keep_reason)}</span>
-          )}
-          <span>{formatSize(a.size_bytes)}</span>
+          {source && <span className="artifact-source" title={source}>{source}</span>}
           <span>{formatWhen(a.created_at)}</span>
+          <span>{formatSize(a.size_bytes)}</span>
           {convert && a.preview_status === "ready" && <span>변환 미리보기</span>}
           {convert && (a.preview_status === "pending" || a.preview_status === "processing") && (
             <span className="tk-artifact__status"><span className="tk-spinner tk-spinner--xs" aria-hidden />미리보기 만드는 중</span>

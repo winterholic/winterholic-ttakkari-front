@@ -1,6 +1,7 @@
 // 스텁이 [] 를 돌려줘서 오류 경계로 떨어지던 화면용 합성 데이터(맥락 공유·NotebookLM·ArtCraft·하네스·디자인시스템·운영 로그·원격 데스크톱·지식 도서관·수집·TTS).
 // 모양은 src/api/*Types.ts 와 각 화면 코드에서 읽어 맞췄다. 실제 계정·이메일·IP·저장소는 쓰지 않고(example.com·예약 대역만), 긴 한국어 제목·긴 영문 경로·여러 상태를 한 번에 섞는다.
 // 모르는 경로는 undefined 를 돌려 stub.mjs 가 다음 규칙으로 넘긴다.
+import { results } from './fixtures-results.mjs';
 const now = '2026-10-17T00:00:00Z';
 const ago = (min) => new Date(Date.parse(now) - min * 60000).toISOString();
 const LONG_KO = '아주 긴 한국어 제목으로 작성된 공식 문서 정리와 모바일 화면 검증 보고서, 두 줄 이상으로 줄바꿈되어야 하는 경우';
@@ -395,6 +396,6 @@ function reverseList(orig) {
 export function pages(path, method, search, ref, origReverse) {
   const q = new URLSearchParams(search ?? '');
   if (path === 'reverse' && origReverse) return reverseList(origReverse);
-  return tasks(path, q, ref) ?? gamesFx(path) ?? repoAppraisal(path, method, q) ?? contextSharing(path, method, q) ?? notebooklm(path) ?? artcraft(path, method, q) ?? harness(path, method, q) ?? designSystems(path, method, q)
+  return results(path, method, q) ?? tasks(path, q, ref) ?? gamesFx(path) ?? repoAppraisal(path, method, q) ?? contextSharing(path, method, q) ?? notebooklm(path) ?? artcraft(path, method, q) ?? harness(path, method, q) ?? designSystems(path, method, q)
     ?? opsLogs(path, method, q) ?? remoteDesktop(path) ?? kb(path, method, q) ?? collectMissions(path) ?? tts(path);
 }

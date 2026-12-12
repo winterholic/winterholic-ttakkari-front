@@ -58,13 +58,25 @@ describe("작업 공간 개요(/workspace)", () => {
     mount("/workspace");
     const list = await screen.findByRole("navigation", { name: "결과물이 있는 세션" });
     expect(screen.getByRole("heading", { name: "작업 공간" })).toBeTruthy();
-    expect(screen.getByText(/세션별로 모아 봐요/)).toBeTruthy();
+    expect(screen.getByText(/세션별 결과물을 열어 보고/)).toBeTruthy();
     const rows = within(list).getAllByRole("link");
     expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/workspace/s2", "/workspace/s1", "/workspace/gone"]);
     expect(rows[0].textContent).toContain("여행 사진");
-    expect(rows[0].textContent).toContain("결과물 2");
+    expect(rows[0].textContent).toContain("결과물 2개");
     expect(rows[2].textContent).toContain("제목 없는 세션");
     expect(screen.queryByText("세션 작업 공간")).toBeNull();
+  });
+
+  it("실행 중인 세션에만 '작업 중' 표시를 붙인다(예외만 배지)", async () => {
+    h.listSessions.mockResolvedValue([
+      { id: "s1", title: "분기 보고서", active_run_id: "r1" },
+      { id: "s2", title: "여행 사진", active_run_id: null },
+    ]);
+    h.listArtifacts.mockResolvedValue([art("a1", "s1", "2026-10-12T10:00:00+09:00"), art("a2", "s2", "2026-10-12T09:00:00+09:00")]);
+    mount("/workspace");
+    const list = await screen.findByRole("navigation", { name: "결과물이 있는 세션" });
+    expect(within(list).getAllByText("작업 중")).toHaveLength(1);
+    expect(within(list).getAllByRole("link")[0].textContent).toContain("작업 중");
   });
 
   it("결과물이 없으면 무엇이 모이는지와 채팅 시작하기를 안내한다", async () => {

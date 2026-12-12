@@ -1,10 +1,16 @@
-/* 작업 공간 맨 위 한 줄 설명. 처음 온 사람이 이 화면이 무엇인지 알게 한다 */
-.workspace-intro {
-  margin: 0; padding: var(--tk-space-3) var(--tk-space-4) var(--tk-space-1);
-  color: var(--tk-color-text-secondary);
-  font: var(--tk-font-weight-regular) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans);
+/* 세션 목록(/workspace): 폭이 넓어도 이름 옆에 메타를 모은 읽기 폭으로 둔다. 전체 폭이면 꺾쇠가 1100px 밖으로 떨어졌다. */
+.workspace-overview { padding-block: var(--tk-space-3) var(--tk-space-6); }
+
+/* 세션 작업 공간 상단: 목록 위 한 줄 이동. 설명 문장은 헤더 메타(세션 제목)와 겹쳐 뺐다. */
+.workspace-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding: var(--tk-space-2) var(--tk-space-4); }
+.workspace-nav a { display: inline-flex; align-items: center; gap: var(--tk-space-1); min-height: var(--tk-size-touch-target-min); color: var(--tk-color-text-link); font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); text-decoration: none; border-radius: var(--tk-radius-sm); }
+.workspace-nav a > .tk-icon { --tk-_icon: var(--tk-size-icon-sm); }
+.workspace-nav a:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); }
+@media (hover: hover) { .workspace-nav a:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
+
+/* 데스크톱 분할: 결과물이 주인공이라 뷰어가 넓고 목록은 이름이 읽힐 만큼만. 손잡이로 바꾼 폭(--tk-_split)이 있으면 그것이 우선한다. */
+@media (min-width: 1024px) {
+  .workspace-page .tk-split__pane--secondary { flex-basis: var(--tk-_split, 68%); }
+  .workspace-page .tk-split__pane--primary { flex: 1 1 0; }
 }
-.workspace-intro--session { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--tk-space-1) var(--tk-space-3); }
-.workspace-intro__links { display: flex; gap: var(--tk-space-3); flex: none; }
-.workspace-intro__links a { color: var(--tk-color-text-link); font-weight: var(--tk-font-weight-medium); text-decoration: none; }
-.workspace-intro__links a:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); border-radius: var(--tk-radius-sm); }
+.workspace-page .tk-list__body { min-width: 0; }

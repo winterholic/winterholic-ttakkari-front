@@ -11,9 +11,11 @@ import { formatSize, formatWhen, glyphTypeForFilename } from "../features/viewer
 import { EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenStates";
 import { useArtifactViewer } from "../features/viewer/useArtifactViewer";
 import { useDefaultWorkspace } from "../features/workspace/useDefaultWorkspace";
-import { TransferPanel } from "../features/transfer/TransferPanel";
+import { PathText, TransferPanel, shortPath } from "../features/transfer/TransferPanel";
 import { PageHeader } from "../shell/PageHeader";
+import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 
 /** 백엔드 오류 코드 → 사람 말. 모르는 코드는 서버 메시지를 그대로 보여 준다. */
 const REGISTER_ERRORS: Record<string, string> = {
@@ -57,22 +59,13 @@ export function FilesPage() {
 
   return (
     <div className="tk-screen">
-      <PageHeader title="파일" meta={tab === "find" && ws ? `${ws.name} · ${ws.root_path}` : undefined} />
+      <PageHeader title="파일" meta={tab === "find" ? (ws?.name ?? "내 컴퓨터에서 찾기") : "폰의 사진과 파일을 이 컴퓨터로 보내요"} />
       <ArtifactViewerHost>
         <div className="tk-screen__body">
-          <div className="tk-container tk-container--md files-page__content">
-            <div className="tk-segmented tk-segmented--block files-tabs" role="radiogroup" aria-label="파일">
-              <label>
-                <input type="radio" name="files-tab" checked={tab === "send"} onChange={() => setNav({ tab: null })} />
-                <Icon name="share" />
-                보내기
-              </label>
-              <label>
-                <input type="radio" name="files-tab" checked={tab === "find"} onChange={() => setNav({ tab: "find" })} />
-                <Icon name="search" />
-                찾기
-              </label>
-            </div>
+          <div className="tk-container tk-container--sm files-page__content">
+            <TabList className="files-tabs" label="파일" idPrefix="files-tab" panelId="files-panel" value={tab} onChange={(id) => setNav({ tab: id === "find" ? "find" : null })}
+              items={[{ id: "send", label: "보내기" }, { id: "find", label: "찾기" }]} />
+            <div id="files-panel" role="tabpanel" aria-labelledby={`files-tab-${tab}`} className="files-panel">
             {tab === "send" && <TransferPanel />}
             {tab === "find" && wsQuery.isPending && <ListSkeleton rows={4} label="워크스페이스를 불러오는 중" />}
             {tab === "find" && wsQuery.isError && <ErrorState error={wsQuery.error} what="워크스페이스" onRetry={() => void wsQuery.refetch()} />}
@@ -84,8 +77,6 @@ export function FilesPage() {
                       <Icon name="search" />
                       <input className="tk-input" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="파일 이름으로 찾기" aria-label="파일 이름 검색" />
                     </span>
-                  </div>
-                  <div className="tk-chips" role="group" aria-label="보기 옵션">
                     <button className="tk-chip" type="button" aria-pressed={showHidden} onClick={() => setNav({ hidden: showHidden ? null : "1" })}><Icon name="eye" />숨김 파일</button>
                   </div>
                   {q === "" && <Breadcrumb ws={ws} path={path} onGo={(p) => setNav({ path: p === "." ? null : p })} />}
@@ -113,6 +104,7 @@ export function FilesPage() {
                 </aside>
               </>
             )}
+            </div>
           </div>
         </div>
       </ArtifactViewerHost>
@@ -122,10 +114,12 @@ export function FilesPage() {
 
 function Breadcrumb({ ws, path, onGo }: { ws: WorkspaceOut; path: string; onGo: (p: string) => void }) {
   const segs = path === "." ? [] : path.split("/").filter(Boolean);
+  // 처음 칸은 이름이 아니라 실제 위치다. 경로를 보여 주는 자리라 모노체 + '/' 로 읽힌다.
+  const rootLabel = shortPath(ws.root_path);
   return (
-    <nav className="tk-path" aria-label="현재 위치">
+    <nav className="tk-path files-path" aria-label="현재 위치">
       <ol>
-        <li>{segs.length === 0 ? <span aria-current="location">{ws.name}</span> : <a href="#root" onClick={(e) => { e.preventDefault(); onGo("."); }}>{ws.name}</a>}</li>
+        <li title={ws.name}>{segs.length === 0 ? <span aria-current="location">{rootLabel}</span> : <a href="#root" onClick={(e) => { e.preventDefault(); onGo("."); }}>{rootLabel}</a>}</li>
         {segs.map((s, i) => {
           const to = segs.slice(0, i + 1).join("/");
           return (
@@ -187,7 +181,7 @@ function FileRow({ e, wsId, showPath, onOpenDir }: { e: FileEntry; wsId: UUID; s
       <span className="tk-list__body">
         <span className="tk-list__title">{e.name}{isDir && "/"}</span>
         <span className="tk-list__meta">
-          {showPath && <span className="tk-mono">{e.rel_path}</span>}
+          {showPath && <PathText path={e.rel_path} />}
           {!isDir && e.size !== null && <span>{formatSize(e.size)}</span>}
           {e.modified_at && <span>{formatWhen(e.modified_at)}</span>}
         </span>
@@ -210,9 +204,9 @@ function FileRow({ e, wsId, showPath, onOpenDir }: { e: FileEntry; wsId: UUID; s
       <span className="tk-list__end">
         {sensitive}
         {e.type === "file" && (
-          <button className="tk-button tk-button--sm" type="button" aria-busy={reg.isPending || undefined} onClick={() => !reg.isPending && reg.mutate()}>
+          <Button variant="ghost" size="sm" busy={reg.isPending} onClick={() => !reg.isPending && reg.mutate()}>
             {reg.isPending ? "등록 중" : "결과물로 등록"}
-          </button>
+          </Button>
         )}
       </span>
     </div>
