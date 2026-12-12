@@ -1,7 +1,7 @@
 .notifications-page { padding-block: var(--tk-space-4) var(--tk-space-8); min-width: 0; }
 .notifications-tabs .tk-tab { min-height: var(--tk-size-touch-target-min); min-width: var(--tk-size-touch-target-min); justify-content: center; }
 .notification-push-settings { min-height: var(--tk-size-touch-target-min); }
-.notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: 0; flex-wrap: wrap; }
+.notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: var(--tk-space-1) 0; flex-wrap: wrap; } /* 탭 밑줄에 붙어 눌려 보이던 줄과 탭 사이를 띄운다 */
 .notifications-toolbar .tk-button { min-height: var(--tk-size-touch-target-min); }
 .notifications-day { display: grid; gap: var(--tk-space-2); min-width: 0; }
 .notifications-day__title { margin: 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); }

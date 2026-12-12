@@ -308,7 +308,7 @@ const taskNodes = [
   tn('tk2', 'tk1', 'worker', '채팅 화면 여백·정렬 계측', 'running', { engine: 'codex', profile: '개인 계정 B', model: 'gpt-5' }),
   tn('tk3', 'tk1', 'worker', '작업 화면 트리 상태 아이콘 점검', 'queued', { engine: 'claude', profile: '회사 계정', pool: 'work' }),
   tn('tk4', 'tk1', 'worker', '설정 화면 폼 접근성 점검', 'succeeded'),
-  tn('tk5', 'tk1', 'worker', '실패한 빌드 로그 분석과 재시도', 'failed', { engine: 'antigravity', profile: '개인 계정 C', model: 'gemini' }),
+  tn('tk5', 'tk1', 'worker', '실패한 빌드 로그 분석과 재시도', 'failed', { engine: 'antigravity', profile: '개인 계정 C', model: 'gemini', last_result: '빌드 명령이 종료 코드 1 로 끝났어요.' }),
   tn('tk6', 'tk2', 'worker', '하위 작업: 긴 제목 줄바꿈 확인 ' + LONG_ID, 'running', { engine: 'codex', profile: '개인 계정 B', model: 'gpt-5' }),
   tn('tk7', 'tk1', 'worker', '취소된 중복 조사', 'cancelled'),
   tn('tk8', null, 'orchestrator', LONG_KO, 'succeeded', { pool: 'work', profile: '회사 계정' }),

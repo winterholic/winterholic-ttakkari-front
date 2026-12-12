@@ -71,6 +71,7 @@ export function TaskCanvas({
   focusId,
   overlay,
   bottomInset = 0,
+  bare = false,
   label,
 }: {
   forest: TreeItem[];
@@ -83,6 +84,8 @@ export function TaskCanvas({
   overlay?: ReactNode;
   /** 아래에 떠 있는 입력창 높이. 맞춤 때 그만큼 비운다. */
   bottomInset?: number;
+  /** 맡긴 일도 대화도 없는 빈 진입. 줌할 대상도 눌러서 갈 곳도 없으니 따까리 노드와 확대 막대를 그리지 않는다. */
+  bare?: boolean;
   label: string;
 }) {
   const { ref, view, zoomAt, fit, reveal } = usePanZoom();
@@ -204,7 +207,7 @@ export function TaskCanvas({
             />
           ))}
         </svg>
-        {layout.nodes.map((p) => (
+        {layout.nodes.filter((p) => !(bare && p.id === DESK_ID)).map((p) => (
           <NodeCard
             key={p.id}
             p={p}
@@ -218,7 +221,7 @@ export function TaskCanvas({
           />
         ))}
       </div>
-      <div className="tcanvas__zoom" data-no-pan role="toolbar" aria-label="확대">
+      {!bare && <div className="tcanvas__zoom" data-no-pan role="toolbar" aria-label="확대">
         <button className="tk-icon-button tk-icon-button--sm" type="button" aria-label="축소" onClick={() => zoomAt(view.k / ZOOM_STEP)}>
           <Icon name="zoom-out" />
         </button>
@@ -228,7 +231,7 @@ export function TaskCanvas({
         <button className="tk-icon-button tk-icon-button--sm" type="button" aria-label="확대" onClick={() => zoomAt(view.k * ZOOM_STEP)}>
           <Icon name="zoom-in" />
         </button>
-      </div>
+      </div>}
       {overlay}
     </div>
   );
@@ -281,7 +284,7 @@ const NodeCard = memo(function NodeCard({
       data-selected={selected ? "" : undefined}
       data-dim={dim ? "" : undefined}
     >
-      <button className="tnode__main" type="button" aria-pressed={selected} onClick={() => onSelect(it.node.id)} onFocus={onFocus} title={it.node.title}>
+      <button className="tnode__main" type="button" aria-pressed={selected} onClick={() => onSelect(it.node.id)} onFocus={onFocus} title={[it.node.title, [it.node.engine, it.node.profile].filter(Boolean).join(" · ")].filter(Boolean).join("\n")}>
         <StatusGlyph status={status} />
         <span className="tnode__text">
           <span className="tnode__title">

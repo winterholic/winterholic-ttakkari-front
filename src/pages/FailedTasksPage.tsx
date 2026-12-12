@@ -1,7 +1,9 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router";
-import { listFailedRuns } from "../api/client";
+import { Link, useNavigate } from "react-router";
+import { createRun, listFailedRuns } from "../api/client";
+import { toast } from "../ui/toastStore";
+import { failureReason } from "../features/tasks/failureReason";
 import type { FailedRunOut, ISODateTime } from "../api/types";
 import { PageHeader } from "../shell/PageHeader";
 import { Button } from "../ui/Button";
@@ -26,12 +28,6 @@ function sessionKind(run: FailedRunOut): string {
 
 function runLink(run: FailedRunOut): string {
   return `${run.pool === "work" ? "/work" : "/chat"}/${run.session_id}`;
-}
-
-function failureReason(error: string | null, exitCode: number | null): string {
-  const summary = error?.replace(/\s+/g, " ").trim();
-  if (summary) return summary.length > 240 ? `${summary.slice(0, 239)}…` : summary;
-  return exitCode === null ? "실패 이유가 기록되지 않았어요." : `종료 코드 ${exitCode}`;
 }
 
 function failedTime(value: ISODateTime): string {
@@ -60,7 +56,7 @@ export function FailedTasksPage() {
         actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/tasks">전체 작업</Link>} />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--thread tasks-page failed-tasks-page">
-          <div className="tk-segmented failed-tasks-page__period" role="radiogroup" aria-label="실패 시기">
+          <div className="tk-segmented tasks-page__seg failed-tasks-page__period" role="radiogroup" aria-label="실패 시기">
             {PERIODS.map((option) => (
               <label key={option.value}>
                 <input type="radio" name="failed-period" checked={period === option.value}
@@ -89,31 +85,7 @@ export function FailedTasksPage() {
             <section className="tk-section" aria-labelledby="failed-runs-title">
               <div className="tk-section__head"><h2 className="tk-section__title" id="failed-runs-title">에이전트 실행</h2></div>
               <ul className="tk-list tk-list--inset failed-run-list">
-                {items.map((run) => {
-                  const engine = actualEngine(run);
-                  const profile = engine === run.engine ? run.profile : null;
-                  return (
-                  <li key={run.id}>
-                    <Link className="tk-list__item tk-list__item--interactive failed-run" to={runLink(run)}>
-                      <span className="tk-list__body failed-run__body">
-                        <span className="failed-run__titleline">
-                          <span className="tk-badge tk-badge--danger">실패</span>
-                          <span className="tk-list__title">{run.prompt.split("\n", 1)[0] || "제목 없는 작업"}</span>
-                        </span>
-                        <span className="tk-list__meta failed-run__meta">
-                          {run.workspace_name} · {run.session_title} · {sessionKind(run)}
-                        </span>
-                        <span className="tk-list__meta failed-run__meta">
-                          {engine} · {profile ?? "계정 미상"} · {actualModel(run) ?? "모델 미지정"}
-                        </span>
-                        <span className="failed-run__reason">{failureReason(run.error, run.exit_code)}</span>
-                        <span className="tk-list__meta failed-run__time">{failedTime(run.failed_at)}</span>
-                      </span>
-                      <span className="tk-list__end failed-run__linklabel">원래 대화 열기</span>
-                    </Link>
-                  </li>
-                  );
-                })}
+                {items.map((run) => <FailedRow key={run.id} run={run} />)}
               </ul>
               {query.hasNextPage && (
                 <div className="tasks-page__more">
@@ -134,5 +106,50 @@ export function FailedTasksPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** 한 행: [실패 원인] [어떤 작업·언제] [다음 행동]. 원인이 주인공이고 원문 코드는 mono 보조다. */
+function FailedRow({ run }: { run: FailedRunOut }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const engine = actualEngine(run);
+  const profile = engine === run.engine ? run.profile : null;
+  const reason = failureReason(run.error, run.exit_code);
+  // 같은 세션에 같은 지시를 다시 낸다(대화 화면의 "다시 시도"와 같은 동작). 보낸 뒤 그 세션으로 가서 진행을 본다.
+  const retry = useMutation({
+    mutationFn: () => createRun(run.session_id, { prompt: run.prompt, context_artifact_ids: run.context_artifact_ids }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["runs"] });
+      void qc.invalidateQueries({ queryKey: ["tasks"] });
+      navigate(runLink(run));
+    },
+    onError: (e) => toast({ message: `다시 시도하지 못했어요 · ${e instanceof Error ? e.message : String(e)}`, tone: "danger" }),
+  });
+  return (
+    <li className="failed-run">
+      <div className="failed-run__cause">
+        <p className="failed-run__summary">
+          <Icon name="circle-x" />
+          {reason.summary}
+        </p>
+        {reason.raw && <p className="failed-run__raw">{reason.raw}</p>}
+      </div>
+      <div className="failed-run__what">
+        <p className="failed-run__title">{run.prompt.split("\n", 1)[0] || "제목 없는 작업"}</p>
+        <p className="tk-list__meta failed-run__meta failed-run__time">{failedTime(run.failed_at)}</p>
+        <p className="tk-list__meta failed-run__meta">{run.workspace_name} · {run.session_title} · {sessionKind(run)}</p>
+        <p className="tk-list__meta failed-run__meta">{engine} · {profile ?? "계정 미상"} · {actualModel(run) ?? "모델 미지정"}</p>
+      </div>
+      <div className="failed-run__actions">
+        <Button size="sm" onClick={() => retry.mutate()} disabled={retry.isPending}>
+          <Icon name="retry" />
+          {retry.isPending ? "보내는 중" : "다시 시도"}
+        </Button>
+        <Link className="tk-button tk-button--sm tk-button--ghost" to={runLink(run)} aria-label="원래 대화 열기">
+          열기
+        </Link>
+      </div>
+    </li>
   );
 }

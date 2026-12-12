@@ -28,3 +28,22 @@
   pointer-events: none;
 }
 .thread-jump-slot > .tk-jump { position: static; flex: none; align-self: flex-end; pointer-events: auto; }
+
+/* 실행 카드: 대화 본문이 주인공이다. 기본 표면은 중립(테두리 default)이고 상태는 왼쪽 얇은 막대와 배지로만 말한다.
+   막대 색은 실행 중·사람 대기·실패만 의미색이고, 끝난·취소·대기열은 조용한 중립 선으로 둔다. */
+/* 간격 소유권: 카드 padding 16→12, 단계·로그·버튼 사이 gap 12→8(실측: 로그 버튼 위아래 12/16px 가 카드 안 여백으로 겹쳐 보였다). */
+.tk-thread .tk-run { --tk-component-run-padding: var(--tk-space-3); --tk-component-run-gap: var(--tk-space-2); }
+.tk-thread .tk-run,
+.tk-thread .tk-run[data-state="running"],
+.tk-thread .tk-run[data-state="waiting"] { border-color: var(--tk-color-border-subtle); }
+.tk-thread .tk-run[data-state="succeeded"],
+.tk-thread .tk-run[data-state="cancelled"],
+.tk-thread .tk-run[data-state="queued"] { --tk-_rail: var(--tk-color-border-strong); }
+
+/* 엔진·계정 표시는 한 줄의 조용한 메타다. 알약 테두리·배경을 벗기고 점(·)으로 잇는다. 정보(엔진, 계정, 폴백)는 그대로다. */
+.run-attribution { gap: var(--tk-space-0-5) var(--tk-space-2); margin-block: var(--tk-space-1) 0; color: var(--tk-color-text-tertiary); }
+.run-attribution > * + *::before { content: "·"; margin-right: var(--tk-space-2); color: var(--tk-color-text-tertiary); }
+.run-attribution :is(.engine-badge, .account-badge),
+.tk-run__meta .account-badge { padding: 0; border: 0; background: none; color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); }
+.run-attribution .engine-badge[data-engine] { color: var(--tk-color-text-tertiary); background: none; border: 0; }
+.run-attribution .engine-badge__mark { color: var(--tk-color-text-secondary); }

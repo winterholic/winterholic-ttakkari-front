@@ -117,7 +117,9 @@ function Branch(props: BranchProps) {
               {node.title || "제목 없는 일"}
             </span>
             {/* 카드에서는 끝난 일의 결과를 한 줄 붙여 트리만 훑어도 무엇이 나왔는지 보이게 한다 */}
-            {card && node.last_result && !isActive(node.status) && <span className="task-row__result">{node.last_result}</span>}
+            {node.last_result && !isActive(node.status) && (card || node.status === "failed") && (
+              <span className="task-row__result" data-failed={node.status === "failed" ? "" : undefined}>{node.last_result}</span>
+            )}
           </span>
           {meta && <span className="task-row__meta">{meta}</span>}
         </RowLink>

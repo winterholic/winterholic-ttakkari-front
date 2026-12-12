@@ -115,6 +115,8 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
   const runList = runs.data ?? [];
   const lastRun = runList[runList.length - 1];
   const liveRoots = forest.filter((t) => t.activeBelow > 0 || isActive(t.node.status)).length;
+  // 판도 대화도 비었을 때만 "빈 진입"이다. 대화가 있으면 따까리 노드가 마지막 답을 보여 주고 폰에서 대화로 가는 유일한 길이라 남긴다.
+  const boardEmpty = !runs.isPending && forest.length === 0 && runList.length === 0;
   const deskCard = {
     title: pool === "work" ? "따까리 · 회사" : "따까리",
     sub: lastRun && isActive(lastRun.status)
@@ -205,6 +207,7 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
                 onSelect={select}
                 focusId={selected}
                 bottomInset={COMPOSER_INSET}
+                bare={boardEmpty}
                 label="맡긴 일의 계층"
                 overlay={
                   <>
@@ -236,6 +239,7 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
             )}
             {/* 입력창은 판 밖에 둔다. 판이 오류로 멈춰도 따까리에게 지시할 수 있어야 한다. */}
             <div className="home__composer">
+              {boardEmpty && <p className="home__hint">무엇이든 맡겨 주세요. 맡긴 일은 여기에 가지처럼 펼쳐져요.</p>}
               <SessionComposer
                 sessionId={deskId}
                 draftKey={`desk:${deskId}`}
