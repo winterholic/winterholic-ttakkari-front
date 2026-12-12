@@ -36,5 +36,3 @@
     linear-gradient(to right, color-mix(in srgb, var(--tk-color-ink-text) 28%, transparent), transparent) left center / var(--tk-space-4) 100% no-repeat scroll,
     linear-gradient(to left, color-mix(in srgb, var(--tk-color-ink-text) 28%, transparent), transparent) right center / var(--tk-space-4) 100% no-repeat scroll,
     var(--tk-component-code-block-bg); }
-/* .tk-prose table 이 display:block 이라 안쪽 표가 내용 폭으로 줄어 머리 배경이 중간에서 끊겼다. 표는 table 로 두고 상자(.tk-table-wrap)가 가로 스크롤한다. */
-.gh-md .tk-table-wrap > table { display: table; width: 100%; }

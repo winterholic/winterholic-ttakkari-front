@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck and production build
         if: steps.install.outcome == 'success' && !cancelled()
         run: pnpm build
+      - name: Design system CSS stays first in the production build
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: pnpm check:css-order
       - name: Unit and component regression tests
         if: steps.install.outcome == 'success' && !cancelled()
         run: pnpm test --run --maxWorkers=2

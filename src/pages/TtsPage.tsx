@@ -158,7 +158,7 @@ function TtsWorkspace({ voices, status }: { voices: TtsVoice[]; status?: TtsStat
             onChange={(e) => setText(e.target.value)}
             aria-describedby={`${id}-count`}
           />
-          <p className="tk-help tts-count" id={`${id}-count`}>
+          <p className="tk-help tk-help--row tts-count" id={`${id}-count`}>
             {!trimmed && <span className="tts-count__need">글을 적으면 음성을 만들 수 있어요</span>}
             <span>{text.length.toLocaleString("ko-KR")} / {maxTextChars.toLocaleString("ko-KR")}자</span>
           </p>

@@ -169,7 +169,7 @@ export function CreativePage() {
         actions={<HeaderLinks label="바로 가기" items={[{ label: "제작 계획", to: "/creative/plan" }, { label: "제작 기록", to: "/creative/records" }]} />}
       />
       <div className="tk-screen__body">
-        <div className="tk-container creative-home">
+        <div className="tk-container tk-container--lg creative-home">
           <div className="creative-intro">
             <span className="creative-eyebrow">
               AI CREATIVE STUDIO · PREVIEW

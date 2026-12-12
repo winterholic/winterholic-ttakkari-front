@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: var(--tk-space-5);
   padding-block: var(--tk-space-6);
-  max-width: 65rem;
   min-width: 0;
   container: creative-content / inline-size;
 }

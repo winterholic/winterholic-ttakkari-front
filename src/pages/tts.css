@@ -11,7 +11,7 @@
 .tts-controls > .tk-field { flex: 0 1 auto; min-width: 0; }
 .tts-controls > .tk-field:first-child { flex: 1 1 14rem; }
 .tts-controls__go { margin-inline-start: auto; }
-.tts-count, .tk-field > .tts-count.tk-help { display: flex; justify-content: space-between; gap: var(--tk-space-3); align-self: stretch; }
+.tts-count { gap: var(--tk-space-3); align-self: stretch; }
 .tts-count__need { color: var(--tk-color-text-tertiary); }
 /* 안내는 왼쪽, 글자 수는 오른쪽 끝으로 떼어 한 문장처럼 읽히지 않게 한다 */
 .tts-count > span:last-child { margin-inline-start: auto; text-align: end; white-space: nowrap; /* lint-ok: 카운터는 짧은 숫자라 줄바꿈하면 안 된다 */ }

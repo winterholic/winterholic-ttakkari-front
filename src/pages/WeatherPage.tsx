@@ -233,7 +233,7 @@ export function WeatherPage() {
   const busy = generate.isPending || isInProgress(active?.status);
   return <div className="tk-screen weather-page">
     <PageHeader title="날씨 브리핑" />
-    <div className="tk-screen__body"><div className="tk-container tk-container--md weather-page__container">
+    <div className="tk-screen__body"><div className="tk-container tk-container--lg weather-page__container">
       <header className="weather-heading">
         <div><p className="weather-eyebrow">매일 낮 12:00 · Asia/Seoul</p><h1>{dayLabel(activeDay)}</h1>
           {!isToday && <p>지난 날짜에 만들어진 브리핑을 보고 있어요.</p>}</div>

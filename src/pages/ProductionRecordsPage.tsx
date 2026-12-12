@@ -179,7 +179,7 @@ export function ProductionRecordsPage() {
         actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/creative">스튜디오</Link>}
       />
       <div className="tk-screen__body">
-        <div className="tk-container records-home">
+        <div className="tk-container tk-container--lg records-home">
           {q.isPending && <p role="status">제작 기록을 불러오는 중</p>}
           {q.isError && isRecordsUnsupported(q.error) && <Unsupported />}
           {q.isError && !isRecordsUnsupported(q.error) && (
@@ -654,7 +654,7 @@ export function ProductionRecordDetailPage() {
         actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/records">목록</Link>}
       />
       <div className="tk-screen__body">
-        <div className="tk-container records-detail">
+        <div className="tk-container tk-container--lg records-detail">
           {q.isPending && <p role="status">제작 기록을 불러오는 중</p>}
           {q.isError && isRecordsUnsupported(q.error) && (
             <div className="tk-empty tk-empty--boxed records-pending" role="status">

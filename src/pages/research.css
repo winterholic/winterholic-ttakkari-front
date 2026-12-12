@@ -311,6 +311,7 @@ th[data-changed="true"], td[data-changed="true"] { background: var(--tk-color-st
 .rs-notice[data-tone="danger"] { border-inline-start-color: var(--tk-color-status-danger-border); }
 .rs-notice[data-tone="warning"] { border-inline-start-color: var(--tk-color-status-warning-border); }
 .rs-notice > summary { display: flex; align-items: center; gap: var(--tk-space-2); min-height: var(--tk-size-control-md); cursor: pointer; list-style: none; }
+@media (pointer: coarse) { .rs-notice > summary { min-height: var(--tk-size-touch-target-min); } }
 .rs-notice > summary::-webkit-details-marker { display: none; }
 .rs-notice > summary::after { content: "▾"; flex: none; margin-inline-start: auto; color: var(--tk-color-text-tertiary); }
 .rs-notice[open] > summary::after { content: "▴"; }

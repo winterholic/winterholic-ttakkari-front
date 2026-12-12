@@ -4,10 +4,6 @@
   flex-direction: column;
   gap: var(--tk-space-6);
   padding-block: var(--tk-space-6);
-  max-width: 90rem;
-}
-.creative-home {
-  max-width: 65rem;
 }
 .creative-intro {
   padding-block: var(--tk-space-4);

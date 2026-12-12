@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest",
+    "check:css-order": "node scripts/check-css-order.mjs",
     "lint": "eslint . && node scripts/ui-lint.mjs && node scripts/ui-sweep/coverage.mjs",
     "check:layout": "bash scripts/ui-sweep/run.sh",
     "check:layout:coverage": "node scripts/ui-sweep/coverage.mjs"

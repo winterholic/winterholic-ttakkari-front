@@ -1006,7 +1006,7 @@ export function CreativePlanDetailPage() {
         }
       />
       <div className="tk-screen__body">
-        <div className="tk-container creative-plan">
+        <div className="tk-container tk-container--lg creative-plan">
           {intentLink && !intentLink.linked && (
             <div className="tk-callout tk-callout--warning" role="note">
               <Icon className="tk-callout__icon" name="warning" />
@@ -1079,7 +1079,7 @@ export function CreativePlanNewPage() {
         title="제작 워크스페이스"
         actions={<HeaderLinks label="바로 가기" items={[{ label: "제작 기록", to: "/creative/records" }, { label: "기존 편집기", to: "/creative/legacy" }]} />}
       />
-      <div className="tk-screen__body"><div className="tk-container creative-plan">
+      <div className="tk-screen__body"><div className="tk-container tk-container--lg creative-plan">
         <IntentWorkspace />
 
         <section aria-labelledby="my-plans-title">

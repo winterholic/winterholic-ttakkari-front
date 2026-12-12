@@ -1,4 +1,4 @@
-.weather-page__container { max-width: var(--tk-size-container-lg); min-width: 0; }
+.weather-page__container { min-width: 0; }
 .weather-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-4); padding-block: var(--tk-space-5) var(--tk-space-4); }
 .weather-heading h1 { margin: 0; font-size: var(--tk-font-size-2xl); line-height: var(--tk-font-line-height-snug); }
 .weather-heading > div { display: grid; gap: var(--tk-space-1); min-width: 0; }
