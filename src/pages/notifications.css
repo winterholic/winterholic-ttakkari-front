@@ -1,14 +1,16 @@
 .notifications-page { padding-block: var(--tk-space-4) var(--tk-space-8); min-width: 0; }
 .notifications-tabs .tk-tab { min-height: var(--tk-size-touch-target-min); min-width: var(--tk-size-touch-target-min); justify-content: center; }
 .notification-push-settings { min-height: var(--tk-size-touch-target-min); }
-.notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: var(--tk-space-1) 0; flex-wrap: wrap; } /* 탭 밑줄에 붙어 눌려 보이던 줄과 탭 사이를 띄운다 */
+.notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: var(--tk-space-3) 0; flex-wrap: wrap; } /* 탭 밑줄에 붙어 눌려 보이던 줄과 탭 사이를 띄운다(4 → 12) */
 .notifications-toolbar .tk-button { min-height: var(--tk-size-touch-target-min); }
 .notifications-day { display: grid; gap: var(--tk-space-2); min-width: 0; }
 .notifications-day__title { margin: 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); }
 .notifications-list { list-style: none; padding: 0; margin: 0; border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); overflow: hidden; }
 .notification-row { display: flex; align-items: center; gap: var(--tk-space-2); padding-right: var(--tk-space-2); }
 .notification-row + .notification-row { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
-.notification-row[data-unread="true"] { background: var(--tk-color-surface-brand-subtle); }
+/* 안 읽음은 면 전체를 파랗게 칠하지 않고(전 행이 같은 파랑이 되어 강조가 무뎌졌다) 왼쪽 점과 굵은 제목으로 가볍게 알린다. "안 읽음" 글자도 남아 색에 기대지 않는다. */
+.notification-row { position: relative; }
+.notification-row[data-unread="true"]::before { content: ""; position: absolute; left: var(--tk-space-1); top: calc(var(--tk-space-4) + var(--tk-space-1)); width: var(--tk-space-2); height: var(--tk-space-2); border-radius: var(--tk-radius-full); background: var(--tk-color-surface-brand); pointer-events: none; }
 .notification-row__link { display: flex; align-items: flex-start; gap: var(--tk-space-3); flex: 1; min-width: 0; padding: var(--tk-space-4); color: var(--tk-color-text-primary); text-decoration: none; }
 .notification-row__link:hover { background: var(--tk-color-action-ghost-bg-hover); }
 .notification-row__link:focus-visible { outline-offset: calc(-1 * var(--tk-focus-ring-width)); }
@@ -32,11 +34,12 @@
 }
 /* The panel owns the vertical spacing; individual children do not add it again. */
 .notifications-page > [role="tabpanel"] { display: grid; gap: var(--tk-space-4); min-width: 0; }
-.notifications-toolbar > .tk-checkbox { min-height: var(--tk-size-touch-target-min); }
+.notifications-toolbar > .tk-checkbox { min-height: var(--tk-size-touch-target-min); align-items: center; } /* 위쪽 정렬이라 같은 줄의 "모두 읽음" 과 약 10px 어긋났다 */
 .notification-row__meta > * { min-width: 0; overflow-wrap: anywhere; }
 .notification-row__meta time { overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   .notification-row__link { padding: var(--tk-space-3); gap: var(--tk-space-2); }
+  .notification-row[data-unread="true"]::before { top: calc(var(--tk-space-3) + var(--tk-space-1)); }
   .notification-row__meta time { margin-left: 0; }
   .notifications-more > .tk-button { width: 100%; min-height: var(--tk-size-touch-target-min); }
 }

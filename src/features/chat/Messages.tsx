@@ -149,7 +149,7 @@ export function AgentMessage({
             <AppMarkdown workspaceId={run.workspace_id} sessionId={run.session_id} onOpenArtifact={onOpen}>
               {view.text}
             </AppMarkdown>
-            {live && <span className="tk-caret" aria-hidden />}
+            {live && <span className="tk-typing"><i aria-hidden /><i aria-hidden /><i aria-hidden /><span className="tk-sr-only">답을 쓰는 중</span></span>}
           </div>
           )
         ) : (
