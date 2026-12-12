@@ -431,3 +431,6 @@
 .project-memory__entries p { margin: 0; white-space: pre-wrap; }
 .project-memory__meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--tk-space-2); font-size: var(--tk-font-size-sm); }
 .project-memory__meta > time { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
+
+.project-tool-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2) var(--tk-space-4); font-size: var(--tk-font-size-sm); }
+.project-tool-links > a { min-width: 0; overflow-wrap: anywhere; }
