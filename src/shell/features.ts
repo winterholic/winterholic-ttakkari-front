@@ -37,8 +37,7 @@ export const FEATURES: readonly Feature[] = [
   { root: "calendar", to: "/calendar", icon: "calendar", label: "캘린더", description: "일정과 한국 공휴일", mobileTab: true },
   { root: "checklists", to: "/checklists", icon: "circle-check", label: "체크리스트", description: "매일 할 일과 고정 항목 체크·알림" },
   { root: "meetings", to: "/meetings", icon: "mic", label: "회의록", description: "녹음·전사에서 결정과 할 일을 정리" },
-  { root: "pms", to: "/pms", icon: "kanban", label: "PMS", description: "프로젝트 현황·칸반·이슈를 한눈에" },
-  { root: "wbs", to: "/wbs", icon: "wbs", label: "WBS", description: "작업 분해 트리와 간트 일정" },
+  { root: "pms", to: "/pms", icon: "kanban", label: "Projects", description: "AI 프로젝트 목표·계획(WBS/PMS)·실행·공유 맥락" },
   { root: "games", to: "/games", icon: "gamepad", label: "게임 스튜디오", description: "게임 화면을 보며 AI에게 고쳐 달라고 맡기기" },
   { root: "creative", to: "/creative", icon: "palette", label: "콘텐츠 스튜디오", description: "음악과 장면을 조합해 자막이 있는 영상 만들기" },
   { root: "logs", to: "/logs", icon: "terminal", label: "로그·이슈", description: "운영 오류를 이슈로 묶어 보고 배포 실패 원인 확인" },
@@ -56,7 +55,7 @@ export const FEATURES: readonly Feature[] = [
 /** 지금 경로가 어느 부가 기능 안인가. 채팅·설정처럼 목록에 없는 화면이면 undefined. */
 export function featureAt(pathname: string): Feature | undefined {
   const root = pathname.split("/")[1];
-  return FEATURES.find((f) => f.root === root);
+  return FEATURES.find((f) => f.root === (root === "wbs" ? "pms" : root));
 }
 
 /** 모바일 더보기 화면에 모을 기능: 하단 탭에 자리가 없는 것 전부. */
@@ -73,8 +72,7 @@ export const FEATURE_GROUPS = {
     "calendar",
     "checklists",
     "meetings",
-    "pms",
-    "wbs"
+    "pms"
   ],
   "AI·지식·연구": [
     "research",
