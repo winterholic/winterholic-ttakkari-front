@@ -49,7 +49,7 @@ export const pmsTask = (i) => ({
   id: `t${i}`, project_id: 'p1', parent_id: null, position: i, depth: 0, wbs: String(i + 1), has_children: false,
   title: i === 3 ? '아주 긴 제목의 작업 VeryLongUnbrokenIdentifier_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 칸반 카드 줄바꿈 확인' : `작업 ${i + 1} 칸반 카드 제목`,
   description: '', priority: ['low', 'normal', 'high', 'urgent'][i % 4], assignee: i % 3 ? '민수' : null, status: STATUS_CYCLE[i % 4], progress: i % 4 === 3 ? 100 : i % 4 === 0 ? 0 : 50,
-  start_date: '2026-10-01', end_date: '2026-10-20', dates_rollup: false, overdue: i === 2, predecessors: [], created_at: now, updated_at: now, done_at: i % 4 === 3 ? now : null,
+  start_date: '2026-10-01', end_date: '2026-10-20', dates_rollup: false, overdue: i === 2, predecessors: i === 3 ? ['t1', 't2'] : i === 4 ? ['t3'] : [], created_at: now, updated_at: now, done_at: i % 4 === 3 ? now : null,
 });
 const project = (i) => ({
   id: `p${i}`, name: `AIP (Application Intent Protocol) 긴 프로젝트 이름 ${i} 그리고 더 긴 부제목`, description: '모바일에서 프로젝트의 긴 이름과 설명이 모두 표시되는지 확인합니다. '.repeat(2),
