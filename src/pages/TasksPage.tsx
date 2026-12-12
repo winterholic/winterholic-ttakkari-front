@@ -275,7 +275,7 @@ function LibraryRow({ root }: { root: TaskRoot }) {
           <span className="tk-list__body">
             <span className="tasks-row__top">
               <StatusGlyph status={status} />
-              <span className="tk-list__title">
+              <span className="tk-list__title" title={root.title || undefined}>
                 {root.pool === "work" && <span className="tk-badge tk-badge--info task-row__pool">회사</span>}
                 {root.title || "제목 없는 일"}
               </span>
@@ -355,7 +355,7 @@ function SearchResults({ q, pool }: { q: string; pool: AccountPool | null }) {
                 )}
                 <span className="tasks-row__top">
                   <StatusGlyph status={h.node.status} />
-                  <span className="tk-list__title">
+                  <span className="tk-list__title" title={h.node.title}>
                     <Highlight text={h.node.title} q={q} />
                   </span>
                 </span>
