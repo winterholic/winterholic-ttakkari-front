@@ -266,9 +266,9 @@ describe("회의록 상세", () => {
   it("탭은 요약·전사·반영 제안 셋이고, 예전 항목별 탭 주소는 요약으로 열린다", async () => {
     h.getMeeting.mockResolvedValue(detail());
     renderAt("/meetings/m1?tab=decision");
-    const tabs = await screen.findByRole("radiogroup", { name: "회의록 내용" });
-    expect(within(tabs).getAllByRole("radio").map((r) => r.parentElement?.textContent)).toEqual(["요약·분석", "전사", "반영 제안2"]);
-    expect((within(tabs).getByRole("radio", { name: /요약·분석/ }) as HTMLInputElement).checked).toBe(true);
+    const tabs = await screen.findByRole("tablist", { name: "회의록 내용" });
+    expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["요약·분석", "전사", "반영 제안2"]);
+    expect(within(tabs).getByRole("tab", { name: /요약·분석/ }).getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("list", { name: "결정 사항" })).toBeTruthy();
   });
 

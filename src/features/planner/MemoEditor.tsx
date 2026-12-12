@@ -272,7 +272,7 @@ function MemoForm({ memo, defaultCategory }: { memo: MemoOut | null; defaultCate
                 onChange={(e) => setTagDraft(e.target.value)}
                 onKeyDown={onTagKey}
               />
-              <Button disabled={!canAddTag} onClick={submitTag}>
+              <Button size="sm" variant="ghost" disabled={!canAddTag} onClick={submitTag}>
                 <Icon name="plus" />
                 추가
               </Button>

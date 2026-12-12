@@ -24,6 +24,9 @@ const VIEWS: { id: ViewId; label: string }[] = [
   { id: "timeGridWeek", label: "주" },
   { id: "listMonth", label: "목록" },
 ];
+/** 주소의 ?view= 값. 월은 기본이라 주소에 쓰지 않는다. */
+const VIEW_PARAM: Record<ViewId, string> = { dayGridMonth: "month", timeGridWeek: "week", listMonth: "list" };
+export const viewFromParam = (value: string | null): ViewId => VIEWS.find((v) => VIEW_PARAM[v.id] === value)?.id ?? "dayGridMonth";
 const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin];
 const LUNAR_DISPLAY_KEY = "tk-calendar-lunar-display";
 
@@ -33,21 +36,34 @@ const LUNAR_DISPLAY_KEY = "tk-calendar-lunar-display";
  */
 export function CalendarPage() {
   const cal = useRef<FullCalendar>(null);
-  const [view, setView] = useState<ViewId>("dayGridMonth");
   const [showLunar, setShowLunar] = useState(() => localStorage.getItem(LUNAR_DISPLAY_KEY) !== "false");
   const [title, setTitle] = useState("");
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   // 일정 알림을 누르면 `/calendar?event=<id>&date=YYYY-MM-DD` 로 새로 열린다(서비스 워커가 창을 이동시킨다).
   // 그 날짜에서 시작해 일정을 열어 두고, 새로고침해도 다시 열리지 않게 주소에서 지운다.
   const [params, setParams] = useSearchParams();
+  // 보기는 주소가 원본이다. 목록 링크로 들어와도, 뒤로 가기로 돌아와도 그 보기가 열린다.
+  const view = viewFromParam(params.get("view"));
   const [linked] = useState(() => {
     const date = params.get("date");
     return { eventId: params.get("event"), date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined };
   });
   const [editor, setEditor] = useState<EditorTarget | null>(() => (linked.eventId ? { mode: "edit", eventId: linked.eventId } : null));
   useEffect(() => {
-    if (linked.eventId) setParams({}, { replace: true });
+    // view 같은 다른 쿼리는 남기고 알림 진입용 값만 지운다.
+    if (linked.eventId) setParams((prev) => { const next = new URLSearchParams(prev); next.delete("event"); next.delete("date"); return next; }, { replace: true });
   }, [linked, setParams]);
+  useEffect(() => {
+    const api = cal.current?.getApi();
+    if (api && api.view.type !== view) api.changeView(view);
+  }, [view]);
+  const selectView = (id: ViewId) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (id === "dayGridMonth") next.delete("view");
+      else next.set("view", VIEW_PARAM[id]);
+      return next;
+    });
 
   const events = useQuery({
     queryKey: ["calendar", "events", range?.from, range?.to],
@@ -72,7 +88,6 @@ export function CalendarPage() {
   const api = () => cal.current?.getApi();
   const onDates = (a: DatesSetArg) => {
     setTitle(a.view.title);
-    setView(a.view.type as ViewId);
     setRange(visibleRange(a.start, a.end));
   };
   const dateClass = (date: Date) => {
@@ -106,7 +121,7 @@ export function CalendarPage() {
           <button className="tk-icon-button" type="button" aria-label="이전" onClick={() => api()?.prev()}>
             <Icon name="chevron-left" />
           </button>
-          <button className="tk-button tk-button--sm" type="button" onClick={() => api()?.today()}>
+          <button className="tk-button tk-button--sm tk-button--ghost" type="button" onClick={() => api()?.today()}>
             오늘
           </button>
           <button className="tk-icon-button" type="button" aria-label="다음" onClick={() => api()?.next()}>
@@ -120,7 +135,7 @@ export function CalendarPage() {
           <div className="tk-segmented" role="radiogroup" aria-label="보기">
             {VIEWS.map((v) => (
               <label key={v.id}>
-                <input type="radio" name="cal-view" checked={view === v.id} onChange={() => api()?.changeView(v.id)} />
+                <input type="radio" name="cal-view" checked={view === v.id} onChange={() => selectView(v.id)} />
                 {v.label}
               </label>
             ))}
@@ -148,7 +163,7 @@ export function CalendarPage() {
           locale={koLocale}
           timeZone="UTC"
           now={seoulNow}
-          initialView="dayGridMonth"
+          initialView={view}
           initialDate={linked.date}
           headerToolbar={false}
           height="100%"
@@ -176,7 +191,7 @@ export function CalendarPage() {
             const compact = showLunar && a.view.type === "dayGridMonth" ? formatLunarDateCompact(lunarDate(date)) : null;
             return (
               <span className="planner-cal__day-content">
-                <span>{day}</span>
+                <span className="planner-cal__day-num">{day}</span>
                 {compact && <span className="planner-cal__lunar" aria-label={compact}>{compact}</span>}
               </span>
             );

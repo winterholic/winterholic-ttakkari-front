@@ -1,12 +1,25 @@
 /* 메모·캘린더. 디자인 시스템 토큰만 쓴다(hex·dark: 금지). */
 
 /* ---- 메모: 모바일 편집은 페이지, 데스크톱 편집은 가운데 모달(#memo-dialog). */
-.planner-memos__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--tk-space-3) var(--tk-space-4) var(--tk-space-6); }
+.planner-memos__layout { display: flex; flex: 1 1 auto; min-height: 0; }
+.planner-memos__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--tk-space-2) var(--tk-space-4) var(--tk-space-6); }
+/* 넓은 화면: 목록 | 편집 칸. 편집 칸은 읽기 폭(prose)을 넘기지 않고 왼쪽에 붙여, 남는 폭은 오른쪽 여백이 된다 */
+.planner-memos[data-split] .planner-memos__list { flex: 0 0 22rem; border-right: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+.planner-memos__pane { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--tk-space-4) var(--tk-space-6) var(--tk-space-8); }
+.planner-memos__pane > .memo-editor { width: 100%; max-width: 44rem; flex: 1 1 auto; }
+.planner-memos__placeholder { margin: 0; padding-top: var(--tk-space-8); color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); }
 .planner-memos__list .tk-list__title { display: flex; align-items: center; gap: var(--tk-space-1); }
 .planner-memos__list .tk-list__title > .tk-icon { flex: none; --tk-_icon: var(--tk-size-icon-sm); color: var(--tk-color-text-brand); }
 .planner-memos__list .tk-list__item[aria-current] { background: var(--tk-color-interactive-selected-bg); }
-.planner-memos__list .tk-filterbar { margin-bottom: var(--tk-space-3); }
-.planner-memos__list .tk-filterbar { padding-top: 0; }
+/* 거르기: 검색 한 줄(가변) + 카테고리 탭 한 줄. 태그는 접힌 보조 */
+.planner-memos__filters { display: flex; flex-direction: column; gap: var(--tk-space-1); margin-bottom: var(--tk-space-2); min-width: 0; }
+.planner-memos__searchrow { display: flex; align-items: center; gap: var(--tk-space-2); min-width: 0; }
+.planner-memos__searchrow > .tk-input-wrap { flex: 1 1 auto; min-width: 0; }
+.planner-memos__tagtoggle { flex: none; }
+.planner-memos__tagtoggle > .memo-chip-count { margin-left: var(--tk-space-1); }
+.memo-cats { display: flex; align-items: center; gap: var(--tk-space-1); min-width: 0; }
+.memo-cats > .tk-tablist { flex: 1 1 auto; min-width: 0; }
+.memo-cats .memo-cat-dot { margin-right: var(--tk-space-1-5); }
 
 /* 카테고리 색: 디자인 토큰의 범주 색(라이트·다크 대비가 맞춰져 있다)만 쓴다 */
 .memo-cat-dot {
@@ -20,12 +33,12 @@
 .memo-cat-dot[data-color="red"] { --memo-cat: var(--tk-color-chart-categorical-5); }
 .memo-cat-dot[data-color="gray"] { --memo-cat: var(--tk-color-chart-categorical-6); }
 
-/* 목록 위 칩 줄: 카테고리(하나 고르기) → 검색 → 태그(여러 개). 폰에서는 한 줄 가로 스크롤, 넓은 화면에서는 줄바꿈 */
+/* 태그 칩 줄(여러 개 고르기). 폰에서는 한 줄 가로 스크롤, 넓은 화면에서는 줄바꿈 */
 .memo-chip-count { margin-left: var(--tk-space-0-5); color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-variant-numeric: tabular-nums; }
 .tk-chip[aria-pressed="true"] > .memo-chip-count { color: inherit; opacity: 0.75; }
-.memo-cats__manage { color: var(--tk-color-text-tertiary); border-style: dashed; }
+.memo-cats__manage { flex: none; color: var(--tk-color-text-tertiary); }
 .memo-tags { align-items: center; }
-.memo-tags > .tk-icon { flex: none; --tk-_icon: var(--tk-size-icon-sm); color: var(--tk-color-text-tertiary); }
+.memo-tags > .tk-chip > .tk-icon { --tk-_icon: var(--tk-size-icon-xs); margin-left: var(--tk-space-1); }
 .memo-tags__clear { color: var(--tk-color-text-tertiary); }
 /* 터치 영역: 보이는 크기는 디자인 시스템 그대로(칩 32px, 버튼 sm 32px)이고, 손가락으로는 투명한 ::after 로 44px 이상 눌린다.
    칩 줄은 가로 스크롤 상자라 안쪽만 눌리므로, 줄 위아래에 같은 만큼 안쪽 여백을 주고 바깥 여백으로 되돌려 배치는 그대로 둔다. */
@@ -35,7 +48,7 @@
   .planner-memos .tk-chip::after { inset: calc(-1 * var(--tk-space-1-5)) 0; }
 }
 @media (min-width: 640px) {
-  .memo-cats, .memo-tags { flex-wrap: wrap; overflow: visible; }
+  .memo-tags { flex-wrap: wrap; overflow: visible; }
 }
 
 /* 목록 항목: 메타 줄 하나에 카테고리 · 시각 · 태그(폰에서 항목 높이를 늘리지 않게) */
@@ -116,11 +129,15 @@
 .memo-page .memo-editor__bar > .tk-icon-button:last-child { margin-right: calc(-1 * var(--tk-space-2)); }
 .memo-page .memo-editor__status { overflow-wrap: anywhere; }
 /* 제목은 글 머리처럼: 상자 없이 아래 줄 하나만. 제목·태그·본문 상자가 연달아 쌓이던 것을 줄인다 */
-.memo-page .memo-editor__title {
+.memo-page .memo-editor__title, .planner-memos__pane .memo-editor__title {
   padding-inline: 0; border-color: transparent; border-bottom-color: var(--tk-color-border-subtle); border-radius: 0; background: transparent;
   font-size: var(--tk-font-size-xl);
 }
-.memo-page .memo-editor__title:focus-visible { box-shadow: none; border-bottom-color: var(--tk-component-input-border-focus); }
+.memo-page .memo-editor__title:focus-visible, .planner-memos__pane .memo-editor__title:focus-visible { box-shadow: none; border-bottom-color: var(--tk-component-input-border-focus); }
+/* 본문은 글 쓰는 면이다: 상자 테두리 없이 읽기 폭으로 */
+.planner-memos__pane .memo-editor__body { flex: 1 0 auto; min-height: 20rem; padding-inline: 0; border-color: transparent; background: transparent; }
+/* 태그 추가 버튼은 입력 옆에서 조용히(글자가 있을 때만 또렷해진다) */
+.memo-editor__tag-add > .tk-button { color: var(--tk-color-text-secondary); }
 .memo-editor__tag { max-width: 100%; }
 .memo-editor__tag > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .memo-editor__tag-add > .tk-input { min-width: 0; }
@@ -237,4 +254,34 @@
   .memo-editor__tag-x { width: var(--tk-size-touch-target-min); height: var(--tk-size-touch-target-min); }
   .memo-editor__tag-x::after { content: none; }
   .memo-editor__tag { height: auto; min-height: var(--tk-size-touch-target-min); }
+}
+
+/* 편집 칸(넓은 화면)·태그 줄: 칸이 스크롤 상자라 편집기가 칸 높이로 줄면 칩 줄이 눌린다. 페이지 편집기와 같이 내용 높이를 지킨다 */
+.planner-memos__pane > .memo-editor { flex: 0 0 auto; min-height: 100%; }
+.planner-memos__pane .memo-editor__fields { flex: 1 0 auto; }
+.planner-memos__pane .memo-editor__fields > :not(.memo-editor__body) { flex: none; }
+.memo-editor .memo-editor__tag-add { flex-wrap: nowrap; }
+.memo-editor .memo-editor__tag-add > .tk-input { flex: 1 1 0; }
+/* 카테고리 탭의 개수는 정보라서 조용하게(선택된 탭만 글자색으로 이어진다) */
+.memo-cats .tk-badge--count { background: var(--tk-color-surface-subtle); color: var(--tk-color-text-tertiary); }
+/* 태그가 다음 줄로 넘어가면 앞에 구분점만 외톨이로 남던 것: 폰에서는 태그를 아예 자기 줄에 둔다 */
+@media (max-width: 639px) {
+  .tk-list__meta > .memo-item__tags { flex-basis: 100%; }
+  .tk-list__meta > .memo-item__tags::before { content: none; }
+}
+
+/* 캘린더 도구줄: 이동(이전·오늘·다음)은 조용하게, 강조는 헤더의 "일정" 하나만 둔다.  */
+.planner-cal__bar { padding-block: var(--tk-space-1-5); }
+@media (max-width: 480px) { .planner-cal__bar { row-gap: var(--tk-space-0-5); } }
+/* 오늘: 칸 바탕 틴트만으로는 토요일 파랑과 구별되지 않아, 날짜 숫자에 채운 원을 준다 */
+.planner-cal__day-num { display: inline-grid; place-items: center; min-width: 1.75em; padding-inline: var(--tk-space-1); border-radius: var(--tk-radius-full); }
+.planner-cal__body .fc-day-today .planner-cal__day-num { background: var(--tk-color-surface-brand); color: var(--tk-color-text-on-brand); font-weight: var(--tk-font-weight-semibold); }
+/* 월 칸의 일정: 진한 테두리 상자 대신 흰 바탕 + 왼쪽 강조선(회사 일정과 같은 문법). 오늘 칸의 틴트 위에서도 읽힌다 */
+.planner-cal__body .fc-daygrid-event:not(.tk-cal-work):not(.tk-cal-holiday) {
+  background: var(--tk-color-surface-default); border-color: var(--tk-color-border-subtle);
+  border-left: var(--tk-space-1) solid var(--tk-color-border-brand);
+}
+@media (max-width: 639px) {
+  /* 폰 월 칸은 55px 안팎이라 강조선을 가늘게 해 제목에 폭을 준다 */
+  .planner-cal__body .fc-daygrid-event:not(.tk-cal-work):not(.tk-cal-holiday) { border-left-width: var(--tk-space-0-5); }
 }

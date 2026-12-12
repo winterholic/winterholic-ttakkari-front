@@ -69,7 +69,33 @@ const briefing = {
   analysis_status: 'ok', analysis_engine: 'claude', analysis_model: 'opus', failure: null, scheduled_at: now, generated_at: now, push_sent_at: null, push_error: null, created_at: now, updated_at: now,
 };
 
+// 기록 도구(캘린더·체크리스트) 점검용 데이터. 기본 스텁은 일정 0건·체크 1건이라 밀도·완료 후퇴·일정 많은 날을 볼 수 없다.
+// 기본 캡처와 전후 비교가 깨지지 않게 UI_SWEEP_RICH=1 일 때만 켠다.
+const RICH = process.env.UI_SWEEP_RICH === '1';
+const seoulDay = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
+const richEvents = () => {
+  const d = seoulDay();
+  const mk = (i, title, from, to, extra = {}) => ({ ...event, id: `rich${i}`, title, start: `${d}T${from}:00`, end: `${d}T${to}:00`, ...extra });
+  return [
+    event,
+    mk(1, '아침 스탠드업', '09:30', '10:00'), mk(2, '디자인 리뷰', '11:00', '12:00'), mk(3, '점심 약속', '12:30', '13:30'),
+    mk(4, '고객사 미팅', '15:00', '16:00', { scope: 'work' }), mk(5, '운동', '19:00', '20:00'), mk(6, '종일 행사', '00:00', '23:59', { all_day: true, start: d, end: d }),
+  ];
+};
+const richChecklist = () => ({
+  day: seoulDay(), total: 5, completed: 2,
+  items: [
+    { id: 'c1', day: seoulDay(), title: '물 2L 마시기', checked: true, template_id: 't1' },
+    { id: 'c2', day: seoulDay(), title: '주간 회고 작성', checked: false, template_id: null },
+    { id: 'c3', day: seoulDay(), title: '영양제 챙기기', checked: false, template_id: 't2' },
+    { id: 'c4', day: seoulDay(), title: '아주 긴 체크리스트 항목 제목 VeryLongUnbrokenIdentifier_ABCDEFGHIJKLMNOPQRSTUVWXYZ', checked: true, template_id: null },
+    { id: 'c5', day: seoulDay(), title: '세금계산서 확인', checked: false, template_id: null },
+  ],
+});
+
 export function detail(path, method) {
+  if (RICH && method === 'GET' && path === 'calendar/events') return { events: richEvents() };
+  if (RICH && method === 'GET' && path === 'checklists') return richChecklist();
   if (method === 'GET' && path === 'meetings/m1') return meetingDetail;
   if (method === 'GET' && /^pms\/projects\/[^/]+\/dashboard$/.test(path)) return dashboard;
   if (method === 'GET' && /^pms\/projects\/[^/]+\/notes$/.test(path)) return { notes };

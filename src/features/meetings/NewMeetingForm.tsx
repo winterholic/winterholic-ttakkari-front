@@ -60,6 +60,13 @@ export function NewMeetingForm() {
     },
   });
 
+  // 비활성인 이유: 무엇을 채우면 켜지는지 말한다(받침 때문에 조사가 갈려서 문장을 경우별로 둔다)
+  const noTitle = !title.trim();
+  const noContent = mode === "audio" ? !file : !transcript.trim();
+  const missing = noTitle && noContent
+    ? (mode === "audio" ? "제목을 입력하고 녹음 파일을 고르면 시작할 수 있어요." : "제목과 전사 텍스트를 입력하면 시작할 수 있어요.")
+    : noTitle ? "제목을 입력하면 시작할 수 있어요."
+      : noContent ? (mode === "audio" ? "녹음 파일을 고르면 시작할 수 있어요." : "전사 텍스트를 입력하면 시작할 수 있어요.") : "";
   const ready = !!title.trim() && (mode === "audio" ? !!file && !!ws.data : !!transcript.trim());
 
   return (
@@ -75,41 +82,9 @@ export function NewMeetingForm() {
         <input id={`${id}-title`} className="tk-input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="예) 10월 2주차 주간 회의" autoComplete="off" />
       </div>
 
-      <div className="tk-grid mt-form__pair">
-        <div className="tk-field">
-          <span className="tk-label" id={`${id}-scope`}>범위</span>
-          <div className="tk-segmented tk-segmented--block" role="radiogroup" aria-labelledby={`${id}-scope`}>
-            {SCOPE_OPTIONS.map((s) => (
-              <label key={s.value}>
-                <input
-                  type="radio"
-                  name={`${id}-scope`}
-                  checked={scope === s.value}
-                  onChange={() => {
-                    setScope(s.value);
-                    setProject("");
-                  }}
-                />
-                {s.label}
-              </label>
-            ))}
-          </div>
-        </div>
-        <div className="tk-field">
-          <label className="tk-label" htmlFor={`${id}-date`}>회의 날짜 <span className="mt-optional">선택</span></label>
-          <input id={`${id}-date`} className="tk-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-      </div>
-
-      <div className="tk-field">
-        <label className="tk-label" id={`${id}-project-label`} htmlFor={`${id}-project`}>PMS 프로젝트 <span className="mt-optional">선택</span></label>
-        <Select id={`${id}-project`} labelledBy={`${id}-project-label`} value={project} options={options} onChange={setProject} />
-        <p className="tk-help">연결하면 그 프로젝트의 기존 결정·열린 액션과 비교해 충돌을 찾아요.</p>
-      </div>
-
       <div className="tk-field">
         <span className="tk-label" id={`${id}-mode`}>입력 방식</span>
-        <div className="tk-segmented tk-segmented--block" role="radiogroup" aria-labelledby={`${id}-mode`}>
+        <div className="tk-segmented" role="radiogroup" aria-labelledby={`${id}-mode`}>
           <label><input type="radio" name={`${id}-mode`} checked={mode === "text"} onChange={() => setMode("text")} />전사 텍스트</label>
           <label><input type="radio" name={`${id}-mode`} checked={mode === "audio"} onChange={() => setMode("audio")} />녹음 파일</label>
         </div>
@@ -145,9 +120,45 @@ export function NewMeetingForm() {
         </>
       )}
 
+      <div className="mt-form__group" role="group" aria-label="분류">
+      <div className="tk-grid mt-form__pair">
+        <div className="tk-field">
+          <span className="tk-label" id={`${id}-scope`}>범위</span>
+          <div className="tk-segmented" role="radiogroup" aria-labelledby={`${id}-scope`}>
+            {SCOPE_OPTIONS.map((s) => (
+              <label key={s.value}>
+                <input
+                  type="radio"
+                  name={`${id}-scope`}
+                  checked={scope === s.value}
+                  onChange={() => {
+                    setScope(s.value);
+                    setProject("");
+                  }}
+                />
+                {s.label}
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="tk-field">
+          <label className="tk-label" htmlFor={`${id}-date`}>회의 날짜 <span className="mt-optional">선택</span></label>
+          <input id={`${id}-date`} className="tk-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="tk-field">
+        <label className="tk-label" id={`${id}-project-label`} htmlFor={`${id}-project`}>PMS 프로젝트 <span className="mt-optional">선택</span></label>
+        <Select id={`${id}-project`} labelledBy={`${id}-project-label`} value={project} options={options} onChange={setProject} />
+        <p className="tk-help">연결하면 그 프로젝트의 기존 결정·열린 액션과 비교해 충돌을 찾아요.</p>
+      </div>
+
+      </div>
+
       {submit.error && <p className="tk-error" role="alert"><Icon name="warning" />{errorText(submit.error).message}</p>}
-      <div className="tk-button-group tk-button-group--end">
-        <Button variant="primary" type="submit" busy={submit.isPending} disabled={!ready}>
+      <div className="mt-form__submit">
+        {!ready && !!missing && !submit.isPending && <p className="mt-form__why" id={`${id}-why`}>{missing}</p>}
+        <Button variant="primary" type="submit" busy={submit.isPending} disabled={!ready} aria-describedby={!ready && missing ? `${id}-why` : undefined}>
           {mode === "audio" ? "녹음 올리기" : "분석 시작"}
         </Button>
       </div>

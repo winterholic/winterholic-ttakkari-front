@@ -84,15 +84,26 @@ describe("메모 목록 거르기", () => {
     expect(screen.getByRole("link", { name: "새 메모" }).getAttribute("href")).toBe("/memos/new?c=c1&t=%EC%97%85%EB%AC%B4");
   });
 
-  it("카테고리를 바꾸면 태그 거르기를 풀고, 태그 칩으로 다시 좁힌다", async () => {
+  it("카테고리를 바꾸면 태그 거르기를 풀고, 접힌 태그 필터를 펴서 다시 좁힌다", async () => {
     mount("/memos?t=생활");
-    const cats = await screen.findByRole("group", { name: "카테고리" });
+    const cats = await screen.findByRole("tablist", { name: "카테고리" });
     await screen.findByText("회사", { selector: ".memo-item__cat" });
-    fireEvent.click(within(cats).getByRole("button", { name: /회사/ }));
+    fireEvent.click(within(cats).getByRole("tab", { name: /회사/ }));
     await waitFor(() => expect(h.listMemos).toHaveBeenLastCalledWith({ q: undefined, tags: [], category: "c1" }));
+    // 태그 거르기는 접혀 있다. 폈을 때만 전체 태그 칩이 나온다.
+    expect(screen.queryByRole("group", { name: "태그로 좁히기" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /^태그/ }));
     const tagGroup = await screen.findByRole("group", { name: "태그로 좁히기" });
     fireEvent.click(tagGroup.querySelector("button")!);
     await waitFor(() => expect(h.listMemos).toHaveBeenLastCalledWith({ q: undefined, tags: ["업무"], category: "c1" }));
+  });
+
+  it("접어 둬도 고른 태그는 칩으로 남아 눌러서 풀 수 있다", async () => {
+    mount("/memos?t=업무");
+    const group = await screen.findByRole("group", { name: "태그로 좁히기" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["#업무"]);
+    fireEvent.click(within(group).getByRole("button", { name: "#업무" }));
+    await waitFor(() => expect(h.listMemos).toHaveBeenLastCalledWith({ q: undefined, tags: [], category: undefined }));
   });
 });
 
@@ -137,7 +148,24 @@ describe("메모 편집 화면", () => {
     expect(screen.queryByRole("dialog", { name: "새 메모" })).toBeNull();
   });
 
-  it("데스크톱에서는 기존 메모 모달을 유지한다", async () => {
+  it("넓은 화면에서는 모달 없이 목록 옆 편집 칸에 연다", async () => {
+    vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q.includes("1024px"), addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    mount("/memos/new");
+    const pane = await screen.findByRole("region", { name: "메모 편집" });
+    expect(within(pane).getByRole("textbox", { name: "본문" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "새 메모" })).toBeNull();
+    expect(screen.getByRole("region", { name: "메모 목록" })).toBeTruthy();
+  });
+
+  it("넓은 화면에서 메모를 고르지 않았으면 편집 칸은 안내만 보인다", async () => {
+    vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q.includes("1024px"), addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    mount("/memos");
+    const pane = await screen.findByRole("region", { name: "메모 편집" });
+    expect(within(pane).queryByRole("textbox")).toBeNull();
+    expect(within(pane).getByText(/메모를 고르거나/)).toBeTruthy();
+  });
+
+  it("중간 폭에서는 기존 메모 모달을 유지한다", async () => {
     mount("/memos/new");
     expect(await screen.findByRole("dialog", { name: "새 메모" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "메모 목록" })).toBeTruthy();

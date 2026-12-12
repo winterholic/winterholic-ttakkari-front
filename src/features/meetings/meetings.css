@@ -17,7 +17,6 @@
 .mt-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-2) var(--tk-space-4); }
 .mt-toolbar__search { flex: 1 1 12rem; max-width: 22rem; }
 .mt-row { text-decoration: none; }
-.mt-pending { color: var(--tk-color-text-warning); font-weight: var(--tk-font-weight-medium); }
 
 /* 진행 단계 */
 .mt-panel { display: flex; flex-direction: column; gap: var(--tk-space-3); padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); min-width: 0; }
@@ -33,17 +32,18 @@
 .mt-steps__item[data-state="failed"] .mt-steps__dot { background: var(--tk-color-status-danger-bg); border-color: var(--tk-color-status-danger-border); color: var(--tk-color-status-danger-text); }
 
 /* 프로젝트·메타 */
-.mt-meta { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--tk-space-3) var(--tk-space-6); }
+.mt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2) var(--tk-space-3); }
+/* 범위·프로젝트는 설정이라 한 줄에 조용히 두고, 행동은 오른쪽: 공유만 테두리, 나머지는 ghost */
+.mt-meta__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-1); margin-left: auto; }
 .mt-meta__project { flex: 1 1 10rem; max-width: 22rem; }
-.mt-meta__scope { flex: 0 1 7rem; }
+.mt-meta__scope { flex: 0 1 6.5rem; }
 .mt-meta__facts { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-4); margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
 .mt-meta__facts > div { display: flex; gap: var(--tk-space-1-5); }
 .mt-meta__facts dt { color: var(--tk-color-text-tertiary); }
 .mt-meta__facts dd { margin: 0; overflow-wrap: anywhere; }
 
-/* 탭 */
-.mt-tabs > label { gap: var(--tk-space-1); padding-inline: var(--tk-space-1); }
-.mt-tabs__count { display: inline-block; min-width: 1.25em; padding: 0 var(--tk-space-1); border-radius: var(--tk-radius-full); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-secondary); font: var(--tk-font-weight-medium) var(--tk-font-size-xs) / 1.4 var(--tk-font-family-mono); font-variant-numeric: tabular-nums; text-align: center; }
+/* 탭(TabList) 아래 본문과의 간격은 .mt-page gap 이 정한다 */
+.mt-panel-body { min-width: 0; }
 
 /* 본문 블록 */
 .mt-cards { display: flex; flex-direction: column; gap: var(--tk-space-3); margin: 0; padding: 0; list-style: none; }
@@ -88,18 +88,26 @@
 .mt-related__label { color: var(--tk-color-text-tertiary); }
 
 /* 요약·분석 */
-.mt-analysis { display: flex; flex-direction: column; gap: var(--tk-space-6); min-width: 0; }
-.mt-summary { display: flex; flex-direction: column; gap: var(--tk-space-3); padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-status-info-border); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-brand-subtle); min-width: 0; }
+.mt-analysis { display: flex; flex-direction: column; gap: var(--tk-space-5); min-width: 0; }
+.mt-summary { display: flex; flex-direction: column; gap: var(--tk-space-2); padding: var(--tk-space-3) var(--tk-space-4); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-brand-subtle); min-width: 0; }
 .mt-summary__title { display: flex; align-items: center; gap: var(--tk-space-1-5); margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
-.mt-summary__title > .tk-icon { --tk-_icon: var(--tk-size-icon-sm); flex: none; color: var(--tk-color-status-info-icon); }
 .mt-summary__body { display: flex; flex-direction: column; gap: var(--tk-space-2); }
 .mt-summary__body > .mt-prose { font-size: var(--tk-font-size-md); line-height: var(--tk-font-line-height-relaxed); }
 .mt-bullets { display: flex; flex-direction: column; gap: var(--tk-space-1-5); margin: 0; padding-left: var(--tk-space-5); color: var(--tk-color-text-primary); font-size: var(--tk-font-size-md); line-height: var(--tk-font-line-height-relaxed); overflow-wrap: anywhere; }
-.mt-quick { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); margin: 0; padding: 0; list-style: none; }
-.mt-section { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; scroll-margin-top: var(--tk-space-4); }
+/* 바로 가기: 칩이 아니라 조용한 링크 줄(결정·액션·논의·미해결 수). 칩 + 섹션 제목 개수가 같은 숫자를 두 번 말하던 것을 한 곳으로 */
+.mt-quick { display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-4); margin: 0; padding: 0; list-style: none; font-size: var(--tk-font-size-sm); }
+.mt-quick__link { min-height: var(--tk-size-control-sm); padding: 0; border: 0; background: none; color: var(--tk-color-text-secondary); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--tk-color-border-default); text-underline-offset: 0.25em; }
+.mt-quick__link:hover { color: var(--tk-color-text-primary); }
+.mt-quick__link:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-space-px); border-radius: var(--tk-radius-xs); }
+.mt-section { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; scroll-margin-top: var(--tk-space-4); }
 .mt-section__title { display: flex; align-items: center; gap: var(--tk-space-2); margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
-.mt-section__count { color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-medium) var(--tk-font-size-xs) / 1 var(--tk-font-family-mono); font-variant-numeric: tabular-nums; }
-.mt-block--decision { border-inline-start: var(--tk-border-width-accent) solid var(--tk-color-border-focus); }
+/* 결정·액션·논의·미해결: 카드가 아니라 제목 + 구분선 행. 완료·해결은 글자색으로 물러난다 */
+.mt-rows { margin: 0; padding: 0; list-style: none; }
+.mt-rowitem { display: flex; flex-direction: column; gap: var(--tk-space-1-5); padding-block: var(--tk-space-3); border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); min-width: 0; }
+.mt-rowitem > * { margin: 0; }
+.mt-rowitem[data-status="done"] .mt-item__text { color: var(--tk-color-text-tertiary); text-decoration: line-through; }
+.mt-rowitem[data-status="done"] .mt-prose, .mt-rowitem[data-status="done"] .mt-item__meta { color: var(--tk-color-text-tertiary); }
+.mt-rowitem[data-status="cancelled"] { opacity: 0.7; }
 .mt-fact { display: inline-flex; align-items: center; gap: var(--tk-space-1); color: var(--tk-color-text-secondary); }
 .mt-fact > .tk-icon { --tk-_icon: var(--tk-size-icon-xs); flex: none; }
 .mt-topic summary { cursor: pointer; }
@@ -158,10 +166,9 @@
   .mt-panel { padding: var(--tk-space-3); }
   .mt-block { padding: var(--tk-space-3); }
   .mt-item { flex-direction: column; }
-  .mt-summary { padding: var(--tk-space-3); }
+  .mt-meta__actions { margin-left: 0; }
   .mt-turn[data-labeled] { padding-block: var(--tk-space-2); }
   .mt-meta__project { max-width: none; }
-  .mt-tabs > label { padding-inline: 0; }
 }
 
 .mt-page > *, .mt-form__pair > *, .mt-meta__facts > div, .mt-steps__item { min-width: 0; }
@@ -170,10 +177,17 @@
 .mt-turn__who { max-width: 100%; }
 @media (max-width: 480px) {
   .mt-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mt-toolbar__search { flex-basis: 100%; max-width: none; min-width: 0; }
+  .mt-toolbar__search { order: -1; flex-basis: 100%; max-width: none; min-width: 0; }
   .mt-meta__facts > div { flex-wrap: wrap; }
-  .mt-tabs > label { min-width: 0; overflow-wrap: anywhere; }
 }
 @media (pointer: coarse) {
   .mt-details > summary, .mt-speakers__chip, .mt-turn__who { min-height: var(--tk-size-touch-target-min); }
 }
+
+/* 새 회의록: 시작 버튼은 항상 primary 이고, 꺼져 있을 때는 무엇을 채우면 켜지는지 버튼 옆에 말한다 */
+.mt-form__submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tk-space-2) var(--tk-space-3); }
+.mt-form__why { flex: 1 1 12rem; margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.mt-form__group { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; padding-top: var(--tk-space-4); border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+/* 라벨이 sr-only 라 .tk-field 의 라벨 gap 만 남아 두 select 의 세로 위치가 어긋났다 */
+.mt-meta > .tk-field { gap: 0; margin: 0; }
+.mt-page .mt-meta > .tk-field + .tk-field { margin: 0; } /* DS 의 .tk-field + .tk-field 위 여백(20px)이 가로 배치에서는 어긋남이 된다 */

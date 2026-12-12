@@ -84,10 +84,10 @@ function Toggle({ it, kind, a }: { it: MeetingItem; kind: "action" | "open_issue
   );
 }
 
-function Section({ id, title, count, children }: { id: string; title: string; count: number; children: ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className="mt-section" id={id} aria-labelledby={`${id}-h`}>
-      <h2 className="mt-section__title" id={`${id}-h`}>{title}<span className="mt-section__count">{count}</span></h2>
+      <h2 className="mt-section__title" id={`${id}-h`}>{title}</h2>
       {children}
     </section>
   );
@@ -122,21 +122,21 @@ export function AnalysisView({ m, a, onJump }: { m: MeetingDetail; a: Actions; o
     <div className="mt-analysis">
       {m.summary && (
         <section className="mt-summary" aria-labelledby="mt-summary-h">
-          <h2 className="mt-summary__title" id="mt-summary-h"><Icon name="memo" />핵심 요약</h2>
+          <h2 className="mt-summary__title" id="mt-summary-h">핵심 요약</h2>
           <div className="mt-summary__body"><SummaryText text={m.summary} /></div>
-          {quick.length > 0 && (
-            <ul className="mt-quick" aria-label="바로 가기">
-              {quick.map((q) => <li key={q.id}><button className="tk-chip" type="button" onClick={() => go(q.id)}>{q.label}</button></li>)}
-            </ul>
-          )}
         </section>
+      )}
+      {quick.length > 0 && (
+        <ul className="mt-quick" aria-label="바로 가기">
+          {quick.map((q) => <li key={q.id}><button className="mt-quick__link" type="button" onClick={() => go(q.id)}>{q.label}</button></li>)}
+        </ul>
       )}
 
       {decisions.length > 0 && (
-        <Section id="mt-sec-decision" title="결정 사항" count={decisions.length}>
-          <ul className="mt-cards" aria-label="결정 사항">
+        <Section id="mt-sec-decision" title="결정 사항">
+          <ul className="mt-rows" aria-label="결정 사항">
             {decisions.map((it) => (
-              <li key={it.id} className="mt-block mt-block--decision" data-status={it.status}>
+              <li key={it.id} className="mt-rowitem" data-status={it.status}>
                 <p className="mt-item__text">{it.text}</p>
                 {it.detail && <p className="mt-prose mt-prose--muted">{it.detail}</p>}
                 <Conflicts it={it} />
@@ -148,10 +148,10 @@ export function AnalysisView({ m, a, onJump }: { m: MeetingDetail; a: Actions; o
       )}
 
       {actions.length > 0 && (
-        <Section id="mt-sec-action" title="액션 아이템" count={actions.length}>
-          <ul className="mt-cards" aria-label="액션 아이템">
+        <Section id="mt-sec-action" title="액션 아이템">
+          <ul className="mt-rows" aria-label="액션 아이템">
             {[...actions].sort((x, y) => Number(x.status === "done") - Number(y.status === "done")).map((it) => (
-              <li key={it.id} className="mt-block" data-status={it.status}>
+              <li key={it.id} className="mt-rowitem" data-status={it.status}>
                 <div className="mt-item">
                   <div className="mt-item__main">
                     <p className="mt-item__text">{it.text}</p>
@@ -175,12 +175,12 @@ export function AnalysisView({ m, a, onJump }: { m: MeetingDetail; a: Actions; o
       )}
 
       {topics.length > 0 && (
-        <Section id="mt-sec-topic" title="주제별 논의" count={topics.length}>
-          <ul className="mt-cards" aria-label="주제별 논의">
+        <Section id="mt-sec-topic" title="주제별 논의">
+          <ul className="mt-rows" aria-label="주제별 논의">
             {topics.map((it) => {
               const body = it.detail || it.evidence || uidOf(it);
               return (
-                <li key={it.id} className="mt-block mt-topic">
+                <li key={it.id} className="mt-rowitem mt-topic">
                   {body ? (
                     <details open={topics.length <= 3 || undefined}>
                       <summary className="mt-item__text">{it.text}</summary>
@@ -198,10 +198,10 @@ export function AnalysisView({ m, a, onJump }: { m: MeetingDetail; a: Actions; o
       )}
 
       {issues.length > 0 && (
-        <Section id="mt-sec-issue" title="미해결 쟁점" count={issues.length}>
-          <ul className="mt-cards" aria-label="미해결 쟁점">
+        <Section id="mt-sec-issue" title="미해결 쟁점">
+          <ul className="mt-rows" aria-label="미해결 쟁점">
             {issues.map((it) => (
-              <li key={it.id} className="mt-block" data-status={it.status}>
+              <li key={it.id} className="mt-rowitem" data-status={it.status}>
                 <div className="mt-item">
                   <div className="mt-item__main">
                     <p className="mt-item__text">{it.text}</p>
