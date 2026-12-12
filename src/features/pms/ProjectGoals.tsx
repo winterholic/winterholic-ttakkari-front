@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getPmsDashboard } from "../../api/client";
-import type { PmsGoalContext, PmsGoalRun, PmsPlanSnapshot } from "../../api/types";
+import type { PmsGoalContext, PmsGoalRun, PmsPlanSnapshot, PmsProjectMemory } from "../../api/types";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
 
 const goalLabels = { active: "목표 진행 중", blocked: "중단·문제", paused: "일시 중지", complete: "목표 완료 기록" } as const;
@@ -73,6 +73,35 @@ function PlanHealth({ plan }: { plan: PmsPlanSnapshot }) {
   </section>;
 }
 
+const memoryLabels = { finding: "보고된 사실", hypothesis: "가설", decision: "결정", validation: "검증 기록", source_revision: "소스 리비전" } as const;
+const sourceLabels = { unreviewed: "검토 기록 없음", revision_changed: "보고된 SHA 변경", plan_changed: "계획 변경", matches: "마지막 검토와 일치" } as const;
+
+function ProjectMemory({ memory }: { memory: PmsProjectMemory }) {
+  return <section className="pms-panel" aria-label="프로젝트 공유 맥락">
+    <header className="pms-panel__head"><h2>공유 맥락</h2><span className="pms-panel__count">{memory.total}건 기록</span></header>
+    <p className="pms-hint">AI가 남긴 발견·가설·판단과 검증 기록이에요. 독립 검증 결과로 간주하지 않아요.</p>
+    {memory.sources.length > 0 && <div className="project-memory__sources">
+      <h3>소스 변경 신호</h3>
+      {memory.sources.map(source => <div key={source.source} className="project-memory__source">
+        <strong>{source.source}</strong>
+        <span className={source.health === "revision_changed" || source.health === "plan_changed" ? "pms-text-warning" : "pms-hint"}>{sourceLabels[source.health]}</span>
+        <p className="pms-hint"><code>{source.commit.slice(0, 12)}</code>{source.reviewed_commit && <> · 검토 기준 <code>{source.reviewed_commit.slice(0, 12)}</code></>} · <time dateTime={source.reported_at}>{when(source.reported_at)}</time></p>
+      </div>)}
+      {memory.source_total > memory.sources.length && <p className="pms-hint">최근 {memory.sources.length}/{memory.source_total}개 소스 표시</p>}
+      <p className="pms-hint">보고된 커밋 기준이며 원격 저장소를 직접 조회하지 않아요. 변경은 검토 후보이지 실행 중단 조건이 아니에요.</p>
+    </div>}
+    {memory.entries.length === 0 ? <p className="pms-muted">아직 공유 맥락이 없어요.</p> : <ol className="project-memory__entries">
+      {memory.entries.map(entry => <li key={entry.id}>
+        <div className="project-memory__meta"><strong>{memoryLabels[entry.kind]}</strong><time dateTime={entry.recorded_at}>{when(entry.recorded_at)}</time></div>
+        <p className="pms-lead">{entry.text}</p>
+        {entry.evidence && <p className="project-goal__evidence">{entry.evidence}</p>}
+      </li>)}
+    </ol>}
+    {memory.next_offset !== null && <p className="pms-hint">최근 {memory.entries.length}/{memory.retained}건 표시</p>}
+    {memory.history_truncated && <p className="pms-hint">최신 기록만 보존하며 이전 기록 일부는 보존 한도를 넘어 제외됐어요.</p>}
+  </section>;
+}
+
 export function ProjectGoals({ projectId }: { projectId: string }) {
   const query = useQuery({
     queryKey: ["pms", "goal-context", projectId],
@@ -83,10 +112,12 @@ export function ProjectGoals({ projectId }: { projectId: string }) {
   if (query.isError) return <ErrorState error={query.error} what="기획 맥락" onRetry={() => void query.refetch()} />;
   const context = query.data.context;
   const health = query.data.plan ? <PlanHealth plan={query.data.plan} /> : null;
-  if (!context) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
-  if (!context.goals.length) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section></>;
+  const memory = query.data.memory ? <ProjectMemory memory={query.data.memory} /> : null;
+  if (!context) return <>{health}{memory}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
+  if (!context.goals.length) return <>{health}{memory}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section></>;
   return <section className="project-goals" aria-label="연결된 기획과 실제 Run">
     {health}
+    {memory}
     <header className="pms-panel__head"><h2>연결된 기획 · {context.goal_total}개</h2><span className="pms-hint">조회 <time dateTime={context.observed_at}>{when(context.observed_at)}</time></span></header>
     <p className="pms-hint">Run은 서버에 기록된 상태입니다. 에이전트 프로세스의 생존이나 목표 성공을 별도로 보증하지 않아요.</p>
     {context.goals.map((goal) => <Goal key={goal.session_id} goal={goal} />)}
