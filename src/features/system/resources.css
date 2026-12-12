@@ -75,8 +75,9 @@
 .res { container-type: inline-size; }
 .res-cols, .res-main, .res-side { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; }
 /* 탭줄은 기간 선택까지 한 줄로 이어진다. 밑줄을 탭 묶음이 아니라 줄 전체에 둔다. */
-.res__tabs-wrap { align-items: flex-end; flex-wrap: wrap; gap: var(--tk-space-2) var(--tk-space-4); border-bottom: var(--tk-border-width-hairline) solid var(--tk-component-tabs-border); }
-.res__tabs { border-bottom: 0; }
+/* 밑줄은 줄 전체 하나로만 그린다. 탭 묶음이 자기 밑줄(box-shadow)을 따로 그리고 줄 전체는 border 로 1px 아래에 또 그려서, 기간 컨트롤 앞에서 한 번 끊겨 보이고 뒤에서 이어졌다. 선택 표시선은 탭 묶음 바닥에서 이 선 위에 겹친다. */
+.res__tabs-wrap { align-items: flex-end; flex-wrap: wrap; gap: var(--tk-space-2) var(--tk-space-4); box-shadow: inset 0 calc(-1 * var(--tk-border-width-hairline)) 0 var(--tk-component-tabs-border); }
+.res__tabs { box-shadow: none; }
 .res__tabs-wrap > .res-history__ranges { margin-bottom: var(--tk-space-1-5); }
 /* 그래프 카드 안에 하나뿐인 지표는 위 구분선이 필요 없다(카드 위쪽에 줄이 한 번 더 그어졌다). */
 .res-history__metric { padding-top: 0; border-top: 0; }
