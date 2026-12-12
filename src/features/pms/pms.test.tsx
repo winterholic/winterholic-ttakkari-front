@@ -10,7 +10,7 @@ import { DAY_W, barOf, chartRange, dayMarks, dragDates, monthMarks, snapDays } f
 import { progressTone } from "./ProjectList";
 import { parsePredecessors, visibleTasks } from "./WbsTable";
 
-const h = vi.hoisted(() => ({ listPmsProjects: vi.fn(), listPmsTasks: vi.fn(), patchPmsTask: vi.fn(), createPmsProject: vi.fn(), getPmsProject: vi.fn() }));
+const h = vi.hoisted(() => ({ listPmsProjects: vi.fn(), listPmsTasks: vi.fn(), patchPmsTask: vi.fn(), createPmsProject: vi.fn(), getPmsProject: vi.fn(), getPmsDashboard: vi.fn() }));
 vi.mock("../../api/client", async (orig) => ({
   ...(await orig<typeof import("../../api/client")>()),
   listPmsProjects: (...a: unknown[]) => h.listPmsProjects(...a),
@@ -18,6 +18,7 @@ vi.mock("../../api/client", async (orig) => ({
   patchPmsTask: (...a: unknown[]) => h.patchPmsTask(...a),
   createPmsProject: (...a: unknown[]) => h.createPmsProject(...a),
   getPmsProject: (...a: unknown[]) => h.getPmsProject(...a),
+  getPmsDashboard: (...a: unknown[]) => h.getPmsDashboard(...a),
 }));
 vi.mock("../../shell/PageHeader", () => ({
   PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
@@ -31,6 +32,7 @@ vi.mock("../../shell/PageHeader", () => ({
 import { Board } from "./Board";
 import { DependencyFocus, dependencyNeighbors } from "./DependencyFocus";
 import { ProjectList } from "./ProjectList";
+import { ProjectGoals } from "./ProjectGoals";
 
 beforeEach(() => {
   // jsdom 에는 dialog.showModal 이 없다. 계약(open 속성)만 흉내 낸다.
@@ -319,4 +321,17 @@ describe("프로젝트 선행관계 탐색", () => {
     fireEvent.click(screen.getByRole("button", { name: /검증/ }));
     expect(screen.getByText("현재 목록에서 확인할 수 없는 선행 작업 1개")).toBeTruthy();
   });
+});
+
+it("최근 활동 목록과 별개로 소스 검토 기준의 누락 가능성을 표시한다", async () => {
+  h.getPmsDashboard.mockResolvedValue({
+    memory: {
+      entries: [], retained: 0, total: 0, history_truncated: false, next_offset: null,
+      sources: [], source_total: 0, source_index_truncated: true,
+    },
+  });
+  wrap(<ProjectGoals projectId="p1" view="context" />);
+
+  expect(await screen.findByText("보존 한도나 이전 기록의 누락으로 일부 소스의 검토 기준이 없을 수 있어요.")).toBeTruthy();
+  expect(screen.queryByText(/이전 기록 일부는 보존 한도/)).toBeNull();
 });

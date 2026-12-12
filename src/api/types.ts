@@ -673,6 +673,7 @@ export interface PmsProjectMemory {
   history_truncated: boolean;
   next_offset: number | null;
   source_total: number;
+  source_index_truncated?: boolean;
   sources: {
     source: string;
     health: "unreviewed" | "revision_changed" | "plan_changed" | "matches";

@@ -130,10 +130,11 @@ function ProjectMemory({ memory, projectId }: { memory: PmsProjectMemory; projec
         <span className={source.health === "revision_changed" || source.health === "plan_changed" ? "pms-text-warning" : "pms-hint"}>{sourceLabels[source.health]}</span>
         <p className="pms-hint"><code>{source.commit.slice(0, 12)}</code>{source.reviewed_commit && <> · 검토 기준 <code>{source.reviewed_commit.slice(0, 12)}</code></>} · <time dateTime={source.reported_at}>{when(source.reported_at)}</time></p>
       </div>)}
-      {memory.source_total > memory.sources.length && <p className="pms-hint">최근 {memory.sources.length}/{memory.source_total}개 소스 표시</p>}
+      {memory.source_total > memory.sources.length && <p className="pms-hint">최근 보존된 소스 {memory.source_total}개 중 최근 {memory.sources.length}개 표시</p>}
       <p className="pms-hint">위 신호는 에이전트 보고 기준이에요. 변경은 검토 후보이지 실행 중단 조건이 아니에요.</p>
       <RemoteSourceCheck key={projectId} projectId={projectId} />
     </div>}
+    {memory.source_index_truncated && <p className="pms-hint">보존 한도나 이전 기록의 누락으로 일부 소스의 검토 기준이 없을 수 있어요.</p>}
     {memory.entries.length === 0 ? <p className="pms-muted">아직 공유 맥락이 없어요.</p> : <ol className="project-memory__entries">
       {memory.entries.map(entry => <li key={entry.id}>
         <div className="project-memory__meta"><strong>{memoryLabels[entry.kind]}</strong><time dateTime={entry.recorded_at}>{when(entry.recorded_at)}</time></div>
