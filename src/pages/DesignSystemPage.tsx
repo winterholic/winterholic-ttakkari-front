@@ -9,6 +9,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Button } from "../ui/Button";
 import { DesignPreview } from "./DesignPreview";
 import "./design-system.css";
+import { NativeSelect } from "../ui/NativeSelect";
 
 const KINDS: { id: DesignKind; label: string }[] = [
   { id: "token", label: "토큰" }, { id: "document", label: "사용 지침" },
@@ -187,9 +188,9 @@ export function DesignSystemPage() {
       {data && <>
         <div className="ds-heading ds-stack" data-selected={Boolean(selected)}>
           <label className="ds-select"><span className="ds-note">프로젝트</span>
-            <select className="tk-select" aria-label="디자인시스템 선택" value={system} onChange={(e) => update({ system: e.target.value, item: null, q: null, raw: null })}>
+            <NativeSelect aria-label="디자인시스템 선택" value={system} onChange={(e) => update({ system: e.target.value, item: null, q: null, raw: null })}>
               {data.items.map((s) => <option key={s.id} value={s.id}>{s.name} · v{s.version}</option>)}
-            </select>
+            </NativeSelect>
           </label>
           <nav className="ds-kinds" aria-label="조회 종류">{VIEWS.map((k) => <Button key={k.id} variant="ghost" aria-pressed={view === k.id} aria-label={k.label} onClick={() => update({ kind: k.id, item: null, q: null, raw: null })}><span className="ds-kind-full">{k.label}</span><span className="ds-kind-short" aria-hidden="true">{k.id === "component" ? "스타일" : k.id === "document" ? "지침" : k.id === "example" ? "예제" : k.label}</span></Button>)}</nav>
           {view !== "preview" && <><p className="ds-note">{VIEWS.find((v) => v.id === view)?.hint} · {(ds?.counts[kind] ?? 0).toLocaleString()}개</p><SearchBox key={`${system}:${text}`} initial={text} submit={(q) => update({ q, item: null })} /></>}

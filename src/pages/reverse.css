@@ -214,6 +214,7 @@
 .rv-row-item__title { min-width: 0; color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-semibold); text-decoration: none; overflow-wrap: anywhere; }
 @media (hover: hover) { .rv-row-item__title:hover { text-decoration: underline; } }
 .rv-time { flex: none; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-variant-numeric: tabular-nums; }
+.rv-row-item__target[data-prose] { font-family: var(--tk-font-family-sans); }
 .rv-row-item__target { margin: 0; color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / var(--tk-font-line-height-normal) var(--tk-font-family-mono); overflow-wrap: anywhere; }
 .rv-row-item__state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-1) var(--tk-space-3); margin: 0; font-size: var(--tk-font-size-sm); }
 .rv-row-item__kind { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }

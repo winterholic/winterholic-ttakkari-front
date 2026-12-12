@@ -10,6 +10,7 @@ import { errorText } from "../viewer/api";
 import { isOn } from "./mode";
 import { OrderButtons } from "./OrderButtons";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
+import { BreakableText } from "../../ui/BreakableText";
 
 export const overrideKey = (pool: AccountPool) => ["accounts", "override", pool] as const;
 const ENGINE: Record<string, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity CLI", muse: "Muse Code", opencode: "OpenCode", copilot: "GitHub Copilot CLI" };
@@ -55,7 +56,7 @@ export function OverrideBanner({ accounts, pool, onEdit }: { accounts: AccountOu
       <Icon name="clock" className="tk-callout__icon" />
       <div className="tk-callout__body">
         <strong className="tk-callout__title">임시 순서 적용 중 · {untilText(ov.data.until)}까지</strong>
-        <ol className="override-banner__order">{names.map((n, i) => <li key={`${i}-${n}`}>{n}</li>)}</ol>
+        <ol className="override-banner__order">{names.map((n, i) => <li key={`${i}-${n}`}><BreakableText text={n ?? ""} /></li>)}</ol>
         {/* 목록을 끌어 바꾼 기본 순서는 저장되지만, 임시 순서가 끝나기 전에는 실제로 쓰이지 않는다. */}
         <p className="override-banner__note">아래 목록을 바꿔도 이 시각까지는 위 순서가 먼저 쓰여요.</p>
         <div className="tk-button-group">

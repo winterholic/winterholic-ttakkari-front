@@ -25,6 +25,7 @@ import { explainCollectionError, filterAndSortMissions, missionNeeds, type Missi
 import { TabList } from "../../ui/Tabs";
 import { CollectionErrorNotice } from "./CollectionErrorNotice";
 import { preciseEvalSummary } from "./preciseEvalSummary";
+import { NativeSelect } from "../../ui/NativeSelect";
 
 // A continuation adds this much room from the preserved frontier. The owner never types a page count.
 const MORE_PAGES = 1000;
@@ -577,7 +578,7 @@ export function Missions() {
       {list.data && <>
         <div className="mission-list-tools">
           <label htmlFor="mission-search">프로젝트 검색</label><input id="mission-search" className="tk-input" type="search" value={search} placeholder="이름, 지시문, 조사 분야" onChange={event => setSearch(event.target.value)} />
-          <label htmlFor="mission-status">상태</label><select id="mission-status" className="tk-input" value={statusFilter} onChange={event => setStatusFilter(event.target.value as MissionListStatus)}><option value="all">모든 상태</option><option value="active">진행 중·대기</option><option value="attention">확인 필요</option><option value="finished">종료</option></select>
+          <label htmlFor="mission-status">상태</label><NativeSelect id="mission-status" value={statusFilter} onChange={event => setStatusFilter(event.target.value as MissionListStatus)}><option value="all">모든 상태</option><option value="active">진행 중·대기</option><option value="attention">확인 필요</option><option value="finished">종료</option></NativeSelect>
           <span className="kb-note" role="status">{filterAndSortMissions(items, { query: search, status: statusFilter }).length}개 · 최근 활동순</span>
         </div>
         {items.length === 0 ? <div className="mission-list-empty"><h3>아직 수집 프로젝트가 없습니다</h3><p>긴 지시문을 붙여 넣고 계획을 미리 본 뒤 첫 수집을 시작하세요.</p><Button type="button" variant="primary" onClick={() => go({ mission: null, new: "1", tab: null })}>연구 계획 작성</Button></div>

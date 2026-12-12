@@ -21,7 +21,7 @@ export function ProjectListView({ projects, loading, error, errorMessage, onRetr
       const publication = project.publication?.status === "active" ? project.publication : null;
       const postedAt = project.last_published_at ?? project.publication?.published_at;
       return <li key={project.entity_id}><Link to={`/context-sharing?project=${encodeURIComponent(project.entity_id)}`}>
-        <strong>{project.name}</strong>
+        <strong title={project.name}>{project.name}</strong>
         <span className="share-pstate" data-state={project.publication?.status ?? "none"}>{project.publication?.status === "active" ? "게시 중" : project.publication?.status === "revoked" ? "철회됨" : "게시 전"}</span>
         <span className="share-pmeta">
           <span>{scopeLabel(project.scope)}</span>

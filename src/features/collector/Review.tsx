@@ -8,6 +8,7 @@ import { COLLECT_REASON, failure, formatChars, shortHash } from "../kb/labels";
 import { ItemReview } from "../kb/Quality";
 import { STATUS } from "../kb/Collection";
 import "./review-workspace.css";
+import { NativeSelect } from "../../ui/NativeSelect";
 
 const POLICY_REASON = /policy|rights|permission|permitted|license|licence|robots|blocked/i;
 const DUPLICATE_REASON = /duplicate/i;
@@ -145,9 +146,9 @@ export function Review({ scope }: { scope?: KbScope } = {}) {
     <p className="kb-note">이 검토 응답에는 정밀 판정 엔진·모델·상태와 정밀 평가 대기 건수가 없습니다 · 미확인(사용자 조치 필요 수와 별도).</p>
     <div className="review-filters" aria-label="검토 필터">
       <label>자료 검색<input className="tk-input" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="주소·출처·미리보기" /></label>
-      <label>보류 사유<select className="tk-input" value={filters.reason} onChange={event => setFilter("reason", event.target.value)}><option value="">모든 사유</option>{[...new Set(rows.flatMap(item => item.reason_codes))].map(code => <option key={code} value={code}>{labelReason(code)}</option>)}</select></label>
-      <label>출처<select className="tk-input" value={filters.source} onChange={event => setFilter("source", event.target.value)}><option value="">모든 출처</option>{[...new Set(rows.map(item => item.source_key))].sort().map(source => <option key={source}>{source}</option>)}</select></label>
-      <label>가능 조치<select className="tk-input" value={filters.action} onChange={event => setFilter("action", event.target.value)}><option value="">모든 조치</option><option value="reprocess">재처리 가능</option><option value="none">재처리 불가</option></select></label>
+      <label>보류 사유<NativeSelect value={filters.reason} onChange={event => setFilter("reason", event.target.value)}><option value="">모든 사유</option>{[...new Set(rows.flatMap(item => item.reason_codes))].map(code => <option key={code} value={code}>{labelReason(code)}</option>)}</NativeSelect></label>
+      <label>출처<NativeSelect value={filters.source} onChange={event => setFilter("source", event.target.value)}><option value="">모든 출처</option>{[...new Set(rows.map(item => item.source_key))].sort().map(source => <option key={source}>{source}</option>)}</NativeSelect></label>
+      <label>가능 조치<NativeSelect value={filters.action} onChange={event => setFilter("action", event.target.value)}><option value="">모든 조치</option><option value="reprocess">재처리 가능</option><option value="none">재처리 불가</option></NativeSelect></label>
     </div>
     <p className="review-workspace__shared-note">자동 평가와 불확실성은 목록 API에서 제공되지 않아 미확인입니다. 우선 확인 표시는 사유 기반 제안이며 서버 순위나 자동 점수가 아닙니다. 각 행에서 출처·상태·사유·미리보기와 가능한 조치를 확인하고, 판정·적재는 필요한 자료에서만 펼치세요.</p>
     {pagination("top")}

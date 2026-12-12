@@ -165,9 +165,11 @@
 .kb3-stage__error[data-tone="note"] { color: var(--tk-color-text-secondary); }
 /* 값 그대로 보여야 하는 짧은 문자열(별칭·술어·파서 버전). tk-badge--mono 는 대문자로 바꿔서 값을 왜곡한다. */
 .kb3-tag { text-transform: none; font-family: var(--tk-font-family-mono); font-variant-ligatures: none; }
-/* 좁은 머리글에서만 줄이는 글자 */
-.kb3-wide-only { display: none; }
-@media (min-width: 640px) { .kb3-wide-only { display: inline; } }
+/* 좁은 머리글(<48rem)에서는 추가 버튼이 아이콘만 남고, 처리 현황 알약은 본문 구획이 같은 정보를 보여 주므로 뺀다. */
+@media (max-width: 47.99rem) {
+  .kb3-add { inline-size: var(--tk-size-control-sm); padding-inline: 0; }
+  .kb3-add__label, .kb3-pipeline { display: none; }
+}
 
 .kb3-stage > * { min-width: 0; overflow-wrap: anywhere; }
 .kb3-header-actions > .tk-button { max-width: 100%; }

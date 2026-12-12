@@ -106,3 +106,10 @@ button.tk-nav__link { width: 100%; border: 0; background: none; text-align: left
 .feature-grid__item[aria-current] { background: var(--tk-color-interactive-selected-bg); color: var(--tk-color-interactive-selected-text); }
 .feature-grid__item[aria-current] > .tk-icon { color: inherit; }
 .feature-grid__item:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); }
+
+/* 헤더 actions: 좁은 폭(<48rem)에서 제목 최소 폭을 지키려고 주 행동은 아이콘만 남긴다(HeaderAction). */
+.hdr-links { display: flex; align-items: center; gap: var(--tk-space-2); }
+@media (max-width: 47.99rem) {
+  .hdr-action { inline-size: var(--tk-size-control-sm); padding-inline: 0; }
+  .hdr-action__label { display: none; }
+}

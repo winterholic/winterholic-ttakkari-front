@@ -102,12 +102,12 @@ export function KnowledgeLibraryPage() {
     <div className="tk-screen">
       <PageHeader title="지식 도서관" meta={meta} actions={
         <div className="kb3-header-actions">
-          {/* 좁은 머리글에서 제목이 잘리지 않도록 좁은 화면에서는 "자료"와 "처리" 를 줄인다. 접근성 이름은 그대로다. */}
-          <Button variant="primary" size="sm" aria-label="자료 추가" onClick={() => openIngest()}>+ <span className="kb3-wide-only">자료 </span>추가</Button>
+          {/* 좁은 머리글에서 제목이 눌리지 않도록 좁은 화면(<48rem)에서는 추가를 아이콘으로, 처리 현황 알약은 본문 '처리 현황' 구획에 맡기고 뺀다. 접근성 이름은 그대로다. */}
+          <Button variant="primary" size="sm" aria-label="자료 추가" className="kb3-add" onClick={() => openIngest()}><Icon name="plus" /><span className="kb3-add__label">자료 추가</span></Button>
           <button type="button" className="tk-button tk-button--sm kb3-pipeline" data-state={failed > 0 ? "failed" : attention > 0 ? "attention" : running > 0 ? "running" : "idle"}
             aria-label={pipelineLabel(counts?.pipeline_running === undefined && counts?.pipeline_failed === undefined ? undefined : { running, failed, held: pipe?.held ?? 0, degraded: pipe?.degraded ?? 0 })}
             onClick={() => setJobsOpen(true)}>
-            <span>{counts?.pipeline_running === undefined && counts?.pipeline_failed === undefined ? "처리 현황" : <><span className="kb3-wide-only">처리 </span>{[running > 0 && `진행 ${running}`, failed > 0 && `실패 ${failed}`, attention > 0 && `보류 ${attention}`].filter(Boolean).join(" · ") || "대기 없음"}</>}</span>
+            <span>{counts?.pipeline_running === undefined && counts?.pipeline_failed === undefined ? "처리 현황" : <>처리 {[running > 0 && `진행 ${running}`, failed > 0 && `실패 ${failed}`, attention > 0 && `보류 ${attention}`].filter(Boolean).join(" · ") || "대기 없음"}</>}</span>
           </button>
           <button type="button" className="tk-icon-button" aria-label="다시 읽기" onClick={() => void queryClient.invalidateQueries({ predicate: (qy) => String(qy.queryKey[0]).startsWith("kb-") })}><Icon name="retry" /></button>
         </div>

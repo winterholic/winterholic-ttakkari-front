@@ -14,12 +14,18 @@ import { ProjectDetailView } from "../features/context-sharing/ProjectDetailView
 import { PublicationFlow } from "../features/context-sharing/PublicationFlow";
 import { ProjectApiKeyPanel } from "../features/context-sharing/ProjectApiKeyPanel";
 import { ShareLinkPanel } from "../features/context-sharing/ShareLinkPanel";
+import { NativeSelect } from "../ui/NativeSelect";
 
 type DraftEdit = Partial<DraftDocument> & { verified?: boolean };
 
 const scopeLabel = (s: ShareProject["scope"]) => s === "work" ? "회사" : s === "shared" ? "공통" : "개인";
 const problem = (e: unknown) => describeShareError(e);
 const date = (s: string | null | undefined) => s ? new Date(s).toLocaleString("ko-KR") : "확인 전";
+
+/** 키 한 줄 요약. 권한 이름이 길면 두 줄에서 말줄임이 되므로 같은 글을 title 로도 준다. */
+function keyMeta(k: { credential_type?: string; single_use?: boolean; scopes?: string[]; snapshot_policy?: string; pinned_snapshot_id?: string | null }): string {
+  return `${k.credential_type === "single_use_v1" || k.single_use ? "기존 1회용 키" : "재사용 API Key"} · ${(k.scopes ?? []).join(" / ") || "권한 확인 불가"} · ${k.snapshot_policy === "latest" ? "최신 게시물" : k.snapshot_policy === "pinned" ? `고정 ${k.pinned_snapshot_id ?? "snapshot"}` : "기존 정책"}`;
+}
 
 export function ContextSharingPage() {
   const qc = useQueryClient();
@@ -307,16 +313,16 @@ ${readExample}
         <section className="share-section" aria-label="접근 키 관리">
           <div className="share-section-head"><div><h2>접근 키</h2><p>키는 발급 순간에만 원문이 보이며, 만료 시각은 서버 정책을 따릅니다.</p></div></div>
           <div className="share-console-key-form">
-            <label className="share-field">발급 대상 프로젝트<select className="tk-field" value={consoleProjectSlug} onChange={(e) => setConsoleKeyProject(e.target.value)} disabled={!issuableProjects.length || projectsQ.isLoading || consoleKeyPending}>
+            <label className="share-field">발급 대상 프로젝트<NativeSelect value={consoleProjectSlug} onChange={(e) => setConsoleKeyProject(e.target.value)} disabled={!issuableProjects.length || projectsQ.isLoading || consoleKeyPending}>
               {projectsQ.isLoading ? <option value="">프로젝트 불러오는 중</option> : !issuableProjects.length && <option value="">게시 중인 프로젝트 없음</option>}{issuableProjects.map((p) => <option key={p.slug} value={p.slug!}>{p.name}</option>)}
-            </select></label>
+            </NativeSelect></label>
             <label className="share-field">키 이름<input className="tk-field" value={keyLabel} onChange={(e) => setKeyLabel(e.target.value)} disabled={consoleKeyPending} placeholder="예: Claude Desktop" /></label>
             <fieldset className="share-scopes"><legend>허용 범위</legend>{(["read", "search", "export"] as KeyScope[]).map((s) => <label className="share-check" key={s}><input type="checkbox" checked={keyScopes.includes(s)} disabled={consoleKeyPending} onChange={(e) => setKeyScopes((v) => e.target.checked ? [...v, s] : v.filter((x) => x !== s))} /><span>{s === "read" ? "읽기" : s === "search" ? "검색" : "내보내기"}</span></label>)}</fieldset>
             <button className="tk-button tk-button--primary" disabled={!consoleProjectSlug || !keyScopes.length || consoleKeyPending} onClick={() => void issueConsoleKey()}>{consoleKeyPending ? "발급 중" : "키 발급"}</button>
           </div>
           {issued && <section className="share-issued" aria-label="발급된 키"><strong>원문 키 · 지금 한 번만 보입니다</strong><code>{issued.key}</code><button className="tk-button" onClick={() => void copyKey()}>키 복사</button><button className="tk-button tk-button--secondary" onClick={() => setIssued(null)}>닫기</button></section>}
           {error && <p role="alert" className="share-alert">{error}</p>}
-          {consoleKeysQ.isLoading ? <p role="status">키 목록을 불러오는 중</p> : consoleKeysQ.isError ? <div role="alert"><p>{problem(consoleKeysQ.error).body || problem(consoleKeysQ.error).title}</p><button className="tk-button tk-button--secondary" onClick={() => void consoleKeysQ.refetch()}>키 목록 다시 불러오기</button></div> : consoleKeysQ.data && <ul className="share-key-list" aria-label="접근 키 목록">{(consoleKeysQ.data.keys ?? []).map((k) => <li key={k.id}><div className="share-key-primary"><strong>{k.label || "이름 없는 키"}</strong><span>{projects.find((p) => p.slug === k.project_slug)?.name ?? k.project_slug}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary share-revoke" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
+          {consoleKeysQ.isLoading ? <p role="status">키 목록을 불러오는 중</p> : consoleKeysQ.isError ? <div role="alert"><p>{problem(consoleKeysQ.error).body || problem(consoleKeysQ.error).title}</p><button className="tk-button tk-button--secondary" onClick={() => void consoleKeysQ.refetch()}>키 목록 다시 불러오기</button></div> : consoleKeysQ.data && <ul className="share-key-list" aria-label="접근 키 목록">{(consoleKeysQ.data.keys ?? []).map((k) => <li key={k.id}><div className="share-key-primary"><strong title={k.label || undefined}>{k.label || "이름 없는 키"}</strong><span>{projects.find((p) => p.slug === k.project_slug)?.name ?? k.project_slug}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary share-revoke" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
         </section>
         <p className="share-agent-hint">“이 프로젝트 맥락 공유해 줘”, “키 발급해 줘”라고 대화에서 맡기면 따까리가 처리합니다.</p>
         <p className="share-site-settings">연결 설정: {projectsQ.isLoading ? "확인 중" : projectsQ.isError ? "확인 실패" : projectsQ.data?.gateway?.configured ? "설정됨" : "미설정"} · 연결 설정 진단은 기존 <code>/status</code>이며, 위 사이트 운영 상태와 별도입니다.</p>
@@ -333,8 +339,8 @@ ${readExample}
           {activePublication && <>
             <p>재사용 API Key · 기본 3일 · 읽기, 검색, 내보내기 권한을 각각 선택할 수 있습니다.</p>
             <label className="share-field">키 이름<input className="tk-field" value={keyLabel} onChange={(e) => setKeyLabel(e.target.value)} placeholder="예: Claude Code" /></label>
-            <label className="share-field">만료 기간<select className="tk-field" value={keyTtl} onChange={(e) => setKeyTtl(Number(e.target.value) as CredentialTtlDays)}><option value={1}>1일</option><option value={3}>3일 · 기본</option><option value={7}>7일</option><option value={30}>30일</option></select></label>
-            <label className="share-field">snapshot 정책<select className="tk-field" value={keyPolicy} onChange={(e) => setKeyPolicy(e.target.value as SnapshotPolicy)}><option value="pinned">현재 snapshot 고정</option><option value="latest">이후 최신 게시물 따라가기</option></select></label>
+            <label className="share-field">만료 기간<NativeSelect value={keyTtl} onChange={(e) => setKeyTtl(Number(e.target.value) as CredentialTtlDays)}><option value={1}>1일</option><option value={3}>3일 · 기본</option><option value={7}>7일</option><option value={30}>30일</option></NativeSelect></label>
+            <label className="share-field">snapshot 정책<NativeSelect value={keyPolicy} onChange={(e) => setKeyPolicy(e.target.value as SnapshotPolicy)}><option value="pinned">현재 snapshot 고정</option><option value="latest">이후 최신 게시물 따라가기</option></NativeSelect></label>
             <fieldset className="share-scopes"><legend>허용 범위</legend>{(["read", "search", "export"] as KeyScope[]).map((s) => <label className="share-check" key={s}><input type="checkbox" checked={keyScopes.includes(s)} onChange={(e) => setKeyScopes((v) => e.target.checked ? [...v, s] : v.filter((x) => x !== s))} /><span>{s === "read" ? "읽기" : s === "search" ? "검색" : "내보내기"}</span></label>)}</fieldset>
             <button className="tk-button tk-button--primary" disabled={!keyScopes.length || keyPending} onClick={() => void issue()}>{keyPending ? "발급 중" : "재사용 API Key 발급"}</button>
             {issued && <section className="share-issued" aria-label="발급된 키"><strong>원문 키 · 지금 한 번만 보입니다</strong><code>{issued.key}</code><span>만료 {date(issued.expires_at)} · 마지막 사용 {issued.usage_status === "unavailable" ? "사용 기록 확인 불가" : date(issued.last_used_at)}</span><button className="tk-button" onClick={() => void copyKey()}>키 복사 후 원문 지우기</button><button className="tk-button tk-button--secondary" onClick={() => setIssued(null)}>닫기</button>
@@ -344,7 +350,7 @@ ${readExample}
             </section>}
             {keysQ.isLoading && <p role="status">API Key 목록을 불러오는 중</p>}
             {keysQ.isError && <p role="alert">{problem(keysQ.error).body}<button className="tk-button" onClick={() => void keysQ.refetch()}>다시 불러오기</button></p>}
-            {keysQ.data && <ul className="share-credential-list" aria-label="발급한 키">{(keysQ.data.keys ?? []).map((k) => <li key={k.id}><div className="share-key-primary"><strong>{k.label || "이름 없는 키"}</strong><span>{k.credential_type === "single_use_v1" || k.single_use ? "기존 1회용 키" : "재사용 API Key"} · {(k.scopes ?? []).join(" / ") || "권한 확인 불가"} · {k.snapshot_policy === "latest" ? "최신 게시물" : k.snapshot_policy === "pinned" ? `고정 ${k.pinned_snapshot_id ?? "snapshot"}` : "기존 정책"}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span><span>마지막 사용 {k.usage_status === "unavailable" ? "사용 기록 확인 불가" : date(k.last_used_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary share-revoke" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
+            {keysQ.data && <ul className="share-credential-list" aria-label="발급한 키">{(keysQ.data.keys ?? []).map((k) => <li key={k.id}><div className="share-key-primary"><strong title={k.label || undefined}>{k.label || "이름 없는 키"}</strong><span title={keyMeta(k)}>{keyMeta(k)}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span><span>마지막 사용 {k.usage_status === "unavailable" ? "사용 기록 확인 불가" : date(k.last_used_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary share-revoke" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
             {selected.slug && <button className="tk-button tk-button--danger" onClick={() => setConfirmAction({ kind: "project" })}>공유 철회</button>}
           </>}
         </ProjectApiKeyPanel>

@@ -58,6 +58,7 @@
 .nlm-nb__chev { flex: none; color: var(--tk-color-text-tertiary); }
 .nlm-nb__text { display: grid; flex: 1; gap: var(--tk-space-1); min-width: 0; }
 .nlm-nb__title { overflow-wrap: anywhere; }
+.nlm-nb__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .nlm-nb__text small { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
 .nlm-nb__tools { display: flex; flex: none; align-items: center; padding-right: var(--tk-space-2); }
 .nlm-nb-skeleton { min-height: 4rem; border-radius: var(--tk-radius-lg); }

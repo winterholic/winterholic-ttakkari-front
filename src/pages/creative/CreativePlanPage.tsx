@@ -34,6 +34,7 @@ import type {
   SceneEditBody,
 } from "../../api/creativeV2";
 import { errorText } from "../../features/viewer/api";
+import { HeaderLinks } from "../../shell/HeaderActions";
 import { PageHeader } from "../../shell/PageHeader";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
@@ -1076,12 +1077,7 @@ export function CreativePlanNewPage() {
     <div className="tk-screen">
       <PageHeader
         title="제작 워크스페이스"
-        actions={(
-          <nav className="cw-nav" aria-label="바로 가기">
-            <Link className="tk-button tk-button--ghost tk-button--sm" to="/creative/records">제작 기록</Link>
-            <Link className="tk-button tk-button--ghost tk-button--sm" to="/creative/legacy">기존 편집기</Link>
-          </nav>
-        )}
+        actions={<HeaderLinks label="바로 가기" items={[{ label: "제작 기록", to: "/creative/records" }, { label: "기존 편집기", to: "/creative/legacy" }]} />}
       />
       <div className="tk-screen__body"><div className="tk-container creative-plan">
         <IntentWorkspace />

@@ -230,13 +230,6 @@ export function WeatherPage() {
       {badDate && <p className="tk-status tk-status--warning" role="status">주소의 날짜({rawDate})를 읽을 수 없어 오늘 브리핑을 보여드려요.</p>}
 
       {history.isError && <div className="weather-state" role="alert"><strong>지난 브리핑 목록을 불러오지 못했어요.</strong><Button variant="ghost" onClick={() => void history.refetch()}>다시 시도</Button></div>}
-      {history.data && history.data.length > 0 && <nav className="weather-history" aria-label="지난 날씨 브리핑">
-        <span>브리핑 이력</span>{history.data.map(item => <button key={item.id} type="button" aria-current={item.day === activeDay ? "date" : undefined}
-          onClick={() => selectDay(item.day)}>
-          {dayLabel(item.day)} <small>{statusLabel(item.status)}</small>
-        </button>)}
-      </nav>}
-
       {detail.isPending && <p className="tk-status" role="status" aria-busy="true"><span className="tk-spinner tk-spinner--sm" aria-hidden="true" />브리핑을 불러오는 중</p>}
       {missing && <div className="weather-state weather-state--empty" role="status">
         <Icon name="sun" /><strong>{isToday ? "아직 오늘 날씨 브리핑이 없어요." : "이 날짜에는 만들어진 브리핑이 없어요."}</strong>
@@ -253,6 +246,13 @@ export function WeatherPage() {
         {isInProgress(active.status) && <p className="tk-status tk-status--agent" role="status" aria-busy="true"><span className="tk-spinner tk-spinner--sm" aria-hidden="true" />{active.status === "generating" ? "예보를 분석해 브리핑을 정리하고 있어요." : "두 지역의 예보를 모으고 있어요."}</p>}
         {active.forecast && <BriefingView item={active} isToday={isToday} />}
       </>}
+      {history.data && history.data.length > 0 && <nav className="weather-history" aria-label="지난 날씨 브리핑">
+        <span>브리핑 이력</span>{history.data.map(item => <button key={item.id} type="button" aria-current={item.day === activeDay ? "date" : undefined}
+          onClick={() => selectDay(item.day)}>
+          {dayLabel(item.day)} <small>{statusLabel(item.status)}</small>
+        </button>)}
+      </nav>}
+
     </div></div>
   </div>;
 }

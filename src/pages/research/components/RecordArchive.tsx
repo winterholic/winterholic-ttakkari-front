@@ -6,6 +6,7 @@ import { fmtTime, safeLink } from '../format';
 import { experimentName, rk } from '../hooks';
 import { EPISTEMIC, EVENT, KIND } from '../labels';
 import { Callout, FactList, Skeleton } from './parts';
+import { NativeSelect } from "../../../ui/NativeSelect";
 
 const COLLECTIONS = { nodes: '지식·가설', relations: '관계', experiments: '실험', timeline: '변경 이력' } as const;
 type Collection = keyof typeof COLLECTIONS;
@@ -29,9 +30,9 @@ export function RecordArchive({ studyId, onExperiment }: { studyId: string; onEx
     {open && <div className="rs-form">
       <p className="rs-muted">요약에 없는 기록도 종류별로 찾아볼 수 있습니다. 각 페이지는 작성 순서로 표시합니다.</p>
       <label htmlFor={`${fieldId}-kind`}>기록 종류</label>
-      <select id={`${fieldId}-kind`} className="tk-input" value={kind} onChange={event => { setKind(event.target.value as Collection); setOffset(0); }}>
+      <NativeSelect id={`${fieldId}-kind`} value={kind} onChange={event => { setKind(event.target.value as Collection); setOffset(0); }}>
         {Object.entries(COLLECTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
+      </NativeSelect>
       {q.isPending && <Skeleton rows={3} />}
       {q.error && <Callout kind="caution">{errorText(q.error)} <Button size="sm" onClick={() => void q.refetch()}>다시 불러오기</Button></Callout>}
       {data && !pagination && <Callout kind="caution">서버가 페이지 정보를 제공하지 않습니다. 페이지 탐색을 지원하는 버전이 반영된 뒤 다시 불러와 주세요. <Button size="sm" onClick={() => void q.refetch()}>다시 불러오기</Button></Callout>}

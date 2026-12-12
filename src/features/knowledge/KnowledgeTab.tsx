@@ -6,6 +6,7 @@ import { LibError, Section, Stat, when } from '../contextlib/shared';
 import { StatStrip } from '../../ui/StatStrip';
 import type { Assertion, SearchAssertion } from './types';
 import './knowledge.css';
+import { NativeSelect } from "../../ui/NativeSelect";
 
 const STATE:Record<string,string>={candidate:'검토 전',active:'사용 중',disputed:'판단 보류',superseded:'정정됨',retracted:'철회됨'};
 const MODALITY:Record<string,string>={fact:'사실',proposal:'제안',question:'질문',inference:'추론',decision:'결정',preference:'선호'};
@@ -76,7 +77,7 @@ export function KnowledgeTab({scope}:{scope:LibScope}){
    {query&&<div aria-live="polite">{search.isPending?<p role="status">근거 찾는 중…</p>:search.error?<LibError error={search.error} what="근거 검색" onRetry={()=>void search.refetch()}/>:search.data&&<><p className="cl-note">검토된 관계 {search.data.assertions.length}건 · 원문 {search.data.evidence.length}건</p>{search.data.assertions.map(a=><SearchClaim key={a.id} item={a} scope={scope} onSaved={refresh}/>)}{search.data.evidence.map(e=><details className="kn-source" key={e.id}><summary>{e.body.slice(0,100)}</summary><blockquote>{e.body}</blockquote><p className="cl-note kn-path">{SPEAKER[e.speaker]??e.speaker} · {e.locator}</p></details>)}{!search.data.assertions.length&&!search.data.evidence.length&&<p>이 범위에서 일치하는 근거를 찾지 못했습니다.</p>}</>}</div>}
   </Section>
   <Section id="kn-review" title="관계 검토" hint="에이전트의 원문 대조와 사용자의 확인을 구분합니다. 정정·철회 이력은 원문과 함께 남습니다.">
-   <label className="kn-filter">검토 상태<select className="tk-input" value={state} onChange={e=>{setState(e.target.value);setOffset(0);}}>{Object.entries(STATE).map(([v,label])=><option key={v} value={v}>{label}</option>)}<option value="">전체</option></select></label>
+   <label className="kn-filter">검토 상태<NativeSelect value={state} onChange={e=>{setState(e.target.value);setOffset(0);}}>{Object.entries(STATE).map(([v,label])=><option key={v} value={v}>{label}</option>)}<option value="">전체</option></NativeSelect></label>
    {list.isPending?<p role="status">주장 불러오는 중…</p>:list.error?<LibError error={list.error} what="관계 후보" onRetry={()=>void list.refetch()}/>:<>{!list.data?.items.length&&<p className="cl-note">이 상태의 관계가 없습니다. 가져온 원문의 추출·검토가 끝났다는 뜻은 아닙니다.</p>}{list.data?.items.map(a=><Claim key={`${a.id}:${a.version}`} item={a} onSaved={refresh}/>)}</>}
    <nav className="kn-actions" aria-label="관계 목록 페이지"><button className="tk-button" disabled={!offset||list.isFetching} onClick={()=>setOffset(Math.max(0,offset-30))}>이전</button><span className="cl-note">{Math.floor(offset/30)+1}페이지</span><button className="tk-button" disabled={list.isFetching||(list.data?.items.length??0)<30} onClick={()=>setOffset(offset+30)}>다음</button></nav>
   </Section>

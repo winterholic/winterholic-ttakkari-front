@@ -20,6 +20,7 @@ import type {
   CreativeScene,
 } from "../api/creative";
 import { errorText } from "../features/viewer/api";
+import { HeaderLinks } from "../shell/HeaderActions";
 import { PageHeader } from "../shell/PageHeader";
 import { Button } from "../ui/Button";
 import { DurationPicker } from "./creative/DurationPicker";
@@ -165,16 +166,7 @@ export function CreativePage() {
     <div className="tk-screen">
       <PageHeader
         title="콘텐츠 스튜디오"
-        actions={
-          <>
-            <Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/plan">
-              제작 계획
-            </Link>
-            <Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/records">
-              제작 기록
-            </Link>
-          </>
-        }
+        actions={<HeaderLinks label="바로 가기" items={[{ label: "제작 계획", to: "/creative/plan" }, { label: "제작 기록", to: "/creative/records" }]} />}
       />
       <div className="tk-screen__body">
         <div className="tk-container creative-home">

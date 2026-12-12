@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { failure } from "./Finder";
 import { LAYER_ENGINE_LABEL, ORIGIN_LABEL, PHASE_LABEL, SESSION_HINT, SESSION_LABEL } from "./labels";
+import { NativeSelect } from "../../ui/NativeSelect";
 
 const SESSIONS: HarnessSession[] = ["desk", "lead", "worker", "orchestrator"];
 const ENGINES: LayerEngine[] = ["claude", "codex", "antigravity", "muse", "qwen-local", "opencode", "copilot"];
@@ -50,9 +51,9 @@ export function Layers({ state, update, openItem }: { state: LayerState; update:
         <p className="hv-note">{SESSION_HINT[state.session]}</p>
       </div>
       <label className="hv-field"><span>엔진</span>
-        <select className="tk-select" aria-label="엔진 선택" value={engine} onChange={(e) => update({ le: e.target.value })}>
+        <NativeSelect aria-label="엔진 선택" value={engine} onChange={(e) => update({ le: e.target.value })}>
           {engines.map((e) => <option key={e} value={e}>{LAYER_ENGINE_LABEL[e]}{state.session === "desk" && e === "qwen-local" ? " (1순위 라우터)" : ""}</option>)}
-        </select></label>
+        </NativeSelect></label>
       <div className="hv-field"><span>범위</span>
         <div className="hv-segment" role="group" aria-label="개인·회사">
           {(["personal", "work"] as const).map((p) => <button key={p} type="button" aria-pressed={state.pool === p} onClick={() => update({ pool: p === "personal" ? null : p })}>{p === "personal" ? "개인" : "회사"}</button>)}
