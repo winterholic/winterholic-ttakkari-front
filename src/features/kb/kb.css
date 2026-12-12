@@ -25,7 +25,10 @@
 .kb-search { display: flex; align-items: center; gap: var(--tk-space-2); min-width: 0; padding-inline: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }
 .kb-search .tk-icon { flex: none; color: var(--tk-color-text-secondary); }
 .kb-search input { flex: 1; min-width: 0; min-height: var(--tk-size-touch-target-min); border: 0; background: transparent; font-size: var(--tk-font-size-md); }
-.kb-search .tk-button { flex: none; }
+/* 검색 버튼은 칸 안에 같은 여백으로 앉는다. 칸 높이(터치 44)를 채우면 위아래 1px, 오른쪽 12px 로 어긋나 보였다 */
+.kb-search { padding-block: var(--tk-space-1); padding-inline-end: var(--tk-space-1); }
+.kb-search input { min-height: var(--tk-size-control-md); }
+.kb-search .tk-button { flex: none; height: var(--tk-size-control-md); min-height: var(--tk-size-control-md); }
 
 /* 검색 결과 */
 .kb-results { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; }

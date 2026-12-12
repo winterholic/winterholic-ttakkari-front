@@ -3,6 +3,24 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import pwa from "./src/vendor/ttakkari/pwa.json" with { type: "json" };
 
+
+// 운영 빌드는 공유 묶음 CSS 를 링크 순서 앞쪽에 둔다. 디자인 시스템 묶음(ds)이 뒤에 오면 같은 우선순위의 화면 재정의가 개발 서버와 반대로 무시되므로 맨 앞으로 옮긴다.
+const designSystemCssFirst = {
+  name: "design-system-css-first",
+  enforce: "post" as const,
+  transformIndexHtml: {
+    order: "post" as const,
+    handler(html: string) {
+      const link = html.match(/\s*<link rel="stylesheet"[^>]*\/assets\/ds-[^"]+\.css"[^>]*>/);
+      const first = html.search(/<link rel="stylesheet"/);
+      if (!link || first < 0) return html;
+      const without = html.replace(link[0], "");
+      const at = without.search(/<link rel="stylesheet"/);
+      return without.slice(0, at) + link[0].trim() + "\n    " + without.slice(at);
+    },
+  },
+};
+
 export default defineConfig({
   // Local validation can explicitly avoid reading any .env files. Vercel uses its injected environment.
   envDir: process.env.TTAKKARI_NO_ENV_FILE ? false : undefined,
@@ -23,6 +41,8 @@ export default defineConfig({
         // 배포가 잦아 앱 코드 해시가 매번 바뀐다. 거의 안 바뀌는 라이브러리를 따로 빼 두면 배포 때마다 다시 받는 양이 준다(서비스워커 precache 도 파일 단위다).
         codeSplitting: {
           groups: [
+            // 디자인 시스템 CSS 를 따로 묶어 다른 CSS 보다 먼저 링크되게 한다(src/ds.ts 참고).
+            { name: "ds", test: /src[\\/](ds\.ts|vendor[\\/]ttakkari[\\/][^\\/]+\.css)$/, priority: 40 },
             { name: "vendor-react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
             { name: "vendor-router", test: /node_modules[\\/](react-router|@remix-run)[\\/]/, priority: 20 },
             { name: "vendor-query", test: /node_modules[\\/]@tanstack[\\/]/, priority: 20 },
@@ -33,6 +53,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    designSystemCssFirst,
     VitePWA({
       registerType: "autoUpdate",
       // 등록은 src/pwaUpdate.ts 가 한다. 기본 registerSW.js 는 load 때 한 번 등록만 해서, 홈 화면 앱이 백그라운드에서 돌아와도 새 버전을 안 찾는다.
