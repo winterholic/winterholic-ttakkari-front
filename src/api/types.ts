@@ -632,8 +632,25 @@ export interface PmsProjectContext {
   observed_at: string;
 }
 
+export interface PmsPlanSnapshot {
+  revision: string;
+  plan_revision: string;
+  health: "unreviewed" | "reviewed" | "changed";
+  task_total: number;
+  last_review: {
+    plan_revision: string;
+    reason: string;
+    evidence: string;
+    reviewed_at: string;
+    retired_ids: UUID[];
+    replacement_id: UUID | null;
+    note_ids: UUID[];
+  } | null;
+}
+
 export interface PmsDashboard {
   context?: PmsProjectContext;
+  plan?: PmsPlanSnapshot;
   project: Omit<PmsProject, "progress" | "counts" | "next_milestone" | "open_notes">;
   today: string;
   progress: number;
