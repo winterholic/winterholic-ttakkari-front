@@ -4,6 +4,9 @@
 .gh-tabs { display: flex; gap: var(--tk-space-1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
 .gh-tabs::-webkit-scrollbar { display: none; }
 .gh-tabs > a { position: relative; display: inline-flex; flex: none; align-items: center; gap: var(--tk-space-2); min-height: var(--tk-size-touch-target-min); padding-inline: var(--tk-space-3); color: var(--tk-color-text-secondary); text-decoration: none; font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / 1 var(--tk-font-family-sans); }
+/* 첫 탭 글자를 본문 왼쪽선에 맞춘다. 밑줄도 글자 폭만큼만 */
+.gh-tabs > a:first-child { padding-inline-start: 0; }
+.gh-tabs > a:first-child[aria-current="page"]::after { inset-inline-start: 0; }
 .gh-tabs > a > .tk-icon { --tk-_icon: var(--tk-size-icon-sm); }
 .gh-tabs > a[aria-current="page"] { color: var(--tk-color-text-primary); }
 .gh-tabs > a[aria-current="page"]::after { content: ""; position: absolute; inset: auto var(--tk-space-2) 0; height: var(--tk-border-width-accent); background: var(--tk-color-action-primary-bg); border-radius: var(--tk-radius-full); }

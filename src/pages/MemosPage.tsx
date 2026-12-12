@@ -183,7 +183,7 @@ export function MemosPage() {
                       <span className="memo-item__title">{m.title || m.excerpt || "제목 없음"}</span>
                     </span>
                     {m.title && m.excerpt && <span className="tk-list__snippet">{m.excerpt}</span>}
-                    <span className="tk-list__meta">
+                    <span className="tk-list__meta memo-meta">
                       <ScopeBadge scope={m.scope} />
                       {showCategoryOnItems && cat && (
                         <span className="memo-item__cat">

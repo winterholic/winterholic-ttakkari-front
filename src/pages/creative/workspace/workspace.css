@@ -26,7 +26,7 @@
 @container creative-content (min-width: 40rem) {
   .cw-dim { grid-template-columns: 14rem minmax(0, 1fr) auto; }
   .cw-dim__title { flex-direction: column; row-gap: 0; }
-  .cw-dim__head > .tk-button { grid-column: 3; grid-row: 1; }
+  .cw-dim__head > :is(.tk-button, .tk-icon-button) { grid-column: 3; grid-row: 1; }
   .cw-dim__selected { grid-column: 2; grid-row: 1; }
   .cw-dim__options { grid-column: 1 / -1; grid-row: 2; }
 }

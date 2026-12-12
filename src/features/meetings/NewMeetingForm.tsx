@@ -143,7 +143,7 @@ export function NewMeetingForm() {
         </div>
         <div className="tk-field">
           <label className="tk-label" htmlFor={`${id}-date`}>회의 날짜 <span className="mt-optional">선택</span></label>
-          <input id={`${id}-date`} className="tk-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input id={`${id}-date`} className="tk-input mt-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
       </div>
 

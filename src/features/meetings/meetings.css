@@ -17,6 +17,9 @@
 .mt-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-2) var(--tk-space-4); }
 .mt-toolbar__search { flex: 1 1 12rem; max-width: 22rem; }
 .mt-row { text-decoration: none; }
+/* 배지 앞뒤·줄 끝에 점이 남지 않도록 메타는 간격만으로 구분한다 */
+.mt-row .tk-list__meta { column-gap: var(--tk-space-3); }
+.mt-row .tk-list__meta > :not(:last-child)::after { content: none; }
 
 /* 진행 단계 */
 .mt-panel { display: flex; flex-direction: column; gap: var(--tk-space-3); padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); min-width: 0; }
@@ -191,3 +194,8 @@
 /* 라벨이 sr-only 라 .tk-field 의 라벨 gap 만 남아 두 select 의 세로 위치가 어긋났다 */
 .mt-meta > .tk-field { gap: 0; margin: 0; }
 .mt-page .mt-meta > .tk-field + .tk-field { margin: 0; } /* DS 의 .tk-field + .tk-field 위 여백(20px)이 가로 배치에서는 어긋남이 된다 */
+
+/* 기본 날짜 입력은 달력 아이콘이 글자 바로 옆에 붙는다. 아이콘을 입력 오른쪽 끝에 절대 배치해 다른 필드의 끝선과 맞춘다 */
+.mt-date { position: relative; inline-size: 100%; font-family: inherit; }
+.mt-date::-webkit-calendar-picker-indicator { position: absolute; inset-inline-end: var(--tk-space-3); margin: 0; padding: var(--tk-space-1); cursor: pointer; opacity: .6; }
+.mt-date::-webkit-calendar-picker-indicator:hover { opacity: 1; }

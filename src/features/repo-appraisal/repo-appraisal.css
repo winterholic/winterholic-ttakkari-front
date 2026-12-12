@@ -77,3 +77,10 @@
 
 .ra-spark { display: block; width: 100%; height: var(--tk-space-12); }
 .ra-spark polyline { stroke: var(--tk-color-text-brand); }
+
+/* 점수와 등급이 12px 회색 메타에 묻혀 평가의 핵심이 안 보였다. 행 오른쪽 열에 숫자를 크게 두고, 등급은 같은 열의 뒤에 둔다 */
+.ra-recent__score { display: inline-flex; align-items: center; gap: var(--tk-space-3); }
+.ra-recent__num { display: inline-flex; align-items: baseline; gap: var(--tk-space-0-5); font-variant-numeric: tabular-nums; }
+.ra-recent__num > strong { color: var(--tk-color-text-primary); font-size: var(--tk-font-size-xl); font-weight: var(--tk-font-weight-semibold); line-height: var(--tk-font-line-height-snug); }
+.ra-recent__num > small { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
+.ra-recent__grade { display: inline-grid; place-items: center; min-inline-size: var(--tk-space-8); block-size: var(--tk-space-8); padding-inline: var(--tk-space-2); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-brand); font-weight: var(--tk-font-weight-semibold); }

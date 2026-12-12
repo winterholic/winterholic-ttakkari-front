@@ -8,7 +8,8 @@ import type { Update } from "./nav";
 
 /** 그룹 한 줄. 설정이 있고 경고가 없는 보통 상태는 배지를 달지 않고, 설정 없음·경고처럼 예외만 배지로 낸다. */
 function Card({ card, open }: { card: HarnessGroupCard; open: () => void }) {
-  const lead = card.concerns.slice(0, 4);
+  // "외 1" 한 칸만 남기느니 그 하나를 그대로 보여 준다
+  const lead = card.concerns.slice(0, card.concerns.length === 5 ? 5 : 4);
   return <li>
     <button type="button" className="hv-card" data-empty={!card.exists || undefined} onClick={open} aria-label={`${card.label} 열기`}>
       <span className="hv-card__icon" aria-hidden="true"><Icon name={GROUP_ICON[card.id]} /></span>
@@ -39,7 +40,7 @@ export function Home({ summary, update }: { summary: HarnessSummary; update: Upd
   const rest = summary.groups.filter((g) => g.kind !== "main");
   const inactive = summary.categories.reduce((n, c) => n + c.inactive, 0);
   return <div className="hv-home">
-    <p className="hv-note">읽기 전용이에요. 묶음을 열면 위에서 아래로 얹히는 순서(레이어)와 지침·스킬·훅 같은 관심사별 목록이 나와요.</p>
+    <p className="hv-note">묶음을 열면 위에서 아래로 얹히는 순서(레이어)와 지침·스킬·훅 같은 관심사별 목록이 나와요.</p>
     <section aria-labelledby="hv-main-h" className="hv-block">
       <h2 id="hv-main-h" className="tk-heading-4">메인 하네스 · 엔진 CLI 전역 설정</h2>
       <ul className="hv-cards">{main.map((g) => <Card key={g.id} card={g} open={() => open(g.id)} />)}</ul>

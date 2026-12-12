@@ -222,3 +222,10 @@
 .game-source__commits code { flex: none; white-space: nowrap; }
 /* 캡처 전에는 9:16 빈 상자 대신 버튼만 둬서 목록까지 스크롤이 길어지지 않게 한다 */
 .game-compare__shot[data-empty] { aspect-ratio: auto; min-block-size: var(--tk-space-16); padding: var(--tk-space-2); }
+
+/* 목록 머리: 개수를 보여 위계를 잡고, 오른쪽 열에 버전을 정렬해 쉐브론이 제목급 무게를 갖지 않게 한다 */
+.games-list__head { display: flex; align-items: baseline; gap: var(--tk-space-2); margin: var(--tk-space-2) 0 calc(-1 * var(--tk-space-1)); color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); }
+.games-list__head > span { font-variant-numeric: tabular-nums; font-weight: var(--tk-font-weight-regular); color: var(--tk-color-text-tertiary); }
+.games-card__ver { flex: none; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); font-variant-numeric: tabular-nums; }
+.games-card > .tk-icon { flex: none; color: var(--tk-color-text-tertiary); --tk-_icon: var(--tk-size-icon-sm); }
+@media (hover: hover) { .games-card:hover { background: var(--tk-color-surface-subtle); } }

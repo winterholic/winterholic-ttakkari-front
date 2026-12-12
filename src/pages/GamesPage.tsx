@@ -49,6 +49,8 @@ export function GamesPage() {
             </div>
           )}
           {(q.data?.length ?? 0) > 0 && (
+            <>
+            <h2 className="games-list__head">내 게임 <span>{q.data?.length}</span></h2>
             <ul className="games-list__items" aria-label="게임 목록">
               {q.data?.map((g) => {
                 const st = buildState(g);
@@ -57,8 +59,9 @@ export function GamesPage() {
                     <Link className="games-card" to={`/games/${g.id}`}>
                       <span className="games-card__text">
                         <span className="games-card__name">{g.name}</span>
-                        <span className="games-card__meta">{engineLabel(g.engine_id)} · {st.version}</span>
+                        <span className="games-card__meta">{engineLabel(g.engine_id)}</span>
                       </span>
+                      <span className="games-card__ver">{st.version}</span>
                       {st.badge && <Badge tone={st.badge.tone}>{st.badge.text}</Badge>}
                       <Icon name="chevron-right" />
                     </Link>
@@ -66,6 +69,7 @@ export function GamesPage() {
                 );
               })}
             </ul>
+            </>
           )}
           <details className="games-list__add">
             <summary>이미 있는 저장소 연결하기</summary>

@@ -246,3 +246,9 @@
   .hv-browser[data-selected="true"] .hv-layers-view { grid-template-columns: minmax(0, 1fr); }
   .hv-browser[data-selected="true"] .hv-layer-controls { position: static; }
 }
+
+/* 2열에서 마지막 카드가 홀로 남으면 두 칸을 쓴다. 카드 오른쪽 수치 열은 폭을 맞춰 카드마다 어긋나지 않게 한다 */
+@media (min-width: 1024px) { .hv-home .hv-cards > li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.hv-card__count { min-inline-size: 5.5rem; }
+.hv-home .hv-card { align-items: flex-start; }
+.hv-home .hv-card__count { padding-top: var(--tk-space-0-5); }

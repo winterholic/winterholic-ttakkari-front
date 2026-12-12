@@ -35,7 +35,7 @@ export function MeetingSharing({ m }: { m: MeetingDetail }) {
   return <>
     <div className="mt-delivery" role="group" aria-label="회의록 전달">
       <Button size="sm" variant="ghost" onClick={() => setMode("download")}><Icon name="download" />다운로드</Button>
-      <Button size="sm" onClick={() => setMode("share")}><Icon name="share" />공유</Button>
+      <Button size="sm" variant="ghost" onClick={() => setMode("share")}><Icon name="share" />공유</Button>
     </div>
     {mode && <DeliveryDialog key={`${m.id}-${mode}`} m={m} mode={mode} onClose={() => setMode(null)} />}
   </>;

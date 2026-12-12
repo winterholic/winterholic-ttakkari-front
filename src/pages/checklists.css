@@ -19,7 +19,7 @@
 /* 기본 조회: 읽기 전용 행 목록. 관리 컨트롤은 편집·날짜별 조회 화면에만 둔다. 요약은 진행 바 한 줄이고 항목이 주인공이다. */
 .checklist-view { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; }
 .checklist-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-1) var(--tk-space-3); }
-.checklist-head__day { margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-lg) / var(--tk-font-line-height-heading) var(--tk-font-family-sans); }
+.checklist-head__day { margin: 0; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-medium) var(--tk-font-size-md) / var(--tk-font-line-height-heading) var(--tk-font-family-sans); }
 .checklist-progress--view { flex-wrap: nowrap; }
 .checklist-progress--view progress { height: var(--tk-space-1-5); }
 .checklist-progress__count { flex: none; color: var(--tk-color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -35,4 +35,4 @@
 .checklist-state p { margin: 0; overflow-wrap: anywhere; }
 .checklist-actions { display: flex; flex-wrap: wrap; gap: var(--tk-space-1); margin-right: calc(-1 * var(--tk-space-2)); }
 .checklist-mode { display: flex; align-items: center; gap: var(--tk-space-3); }
-.checklist-mode__title { margin: 0; font-size: var(--tk-font-size-lg); }
+.checklist-mode__title { margin: 0; font-size: var(--tk-font-size-md); }

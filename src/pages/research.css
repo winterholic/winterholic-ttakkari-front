@@ -5,15 +5,18 @@
 /* ---- 컨텍스트 바·탭 ----
    컨텍스트 바 → 탭 → 패널 첫 섹션 사이 간격은 .research 의 grid gap 하나가 가진다. 패널의 padding-top 과 첫 섹션의 padding-top 은 두지 않는다. */
 .rs-context { display: flex; align-items: center; gap: var(--tk-space-3); }
-.rs-context__study { flex: 1 1 auto; min-width: 0; }
+.rs-context__study { flex: 1 1 auto; min-width: 0; max-width: calc(var(--tk-space-24) * 6); }
 .rs-context > :is(.tk-segmented, .tk-button) { flex: none; }
 .rs-context .tk-segmented { box-sizing: border-box; height: var(--tk-size-control-md); align-items: stretch; align-self: center; }
 .rs-context .tk-segmented > label { height: auto; }
 @media (max-width: 47.99rem) {
-  .rs-context { flex-wrap: wrap; }
-  .rs-context__study { flex-basis: 100%; }
-  .rs-context .rs-context__scope { margin-inline-end: auto; height: var(--tk-size-touch-target-min); }
+  /* 연구 선택·범위·새 연구를 한 줄에 둔다. 새 연구는 아이콘만 남기고 이름은 접근성 이름(aria-label)이 가진다 */
+  .rs-context { gap: var(--tk-space-2); }
+  .rs-context__study { flex-basis: 0; }
+  .rs-context .rs-context__scope { height: var(--tk-size-touch-target-min); }
+  .rs-context__new { padding-inline: var(--tk-space-3); }
 }
+@media (min-width: 48rem) { .rs-context__new > .tk-icon { display: none; } }
 .rs-panel { display: grid; gap: var(--tk-space-5); min-width: 0; padding-top: 0; }
 .rs-panel > * { min-width: 0; }
 
@@ -62,12 +65,12 @@ progress { accent-color: var(--tk-color-text-brand); }
 /* 방법 목록: 한 줄이 한 방법이다. 좁은 폭에서는 이름·요약 / 상태 두 줄, 넓은 폭에서는 이름·요약 | 분류 | 상태 세 열로 정렬한다 */
 .rs-methods { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
 .rs-method + .rs-method { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
-.rs-method__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main state" "meta meta"; align-items: start; gap: var(--tk-space-1) var(--tk-space-3); box-sizing: border-box; width: 100%; padding: var(--tk-space-3) var(--tk-space-2); border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.rs-method__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main state" "meta meta"; align-items: start; gap: var(--tk-space-1) var(--tk-space-3); box-sizing: border-box; width: calc(100% + var(--tk-space-4)); margin-inline: calc(-1 * var(--tk-space-2)); padding: var(--tk-space-3) var(--tk-space-2); border: 0; border-radius: var(--tk-radius-md); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .rs-method__main { grid-area: main; display: grid; gap: var(--tk-space-0-5); min-width: 0; }
 .rs-method__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--tk-space-0-5) var(--tk-space-2); color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-semibold); line-height: var(--tk-font-line-height-normal); overflow-wrap: anywhere; }
 .rs-method__en { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); }
 .rs-method__sum { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-normal); }
-.rs-method__meta { grid-area: meta; min-width: 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); line-height: var(--tk-font-line-height-normal); overflow-wrap: anywhere; }
+.rs-method__meta { grid-area: meta; min-width: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-normal); overflow-wrap: anywhere; }
 .rs-method__meta:empty { display: none; }
 .rs-method__state { grid-area: state; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; }
 @media (hover: hover) { .rs-method__body:hover { background: var(--tk-color-surface-subtle); } }
@@ -332,3 +335,25 @@ th[data-changed="true"], td[data-changed="true"] { background: var(--tk-color-st
 /* 설정 식별자가 한 줄 말줄임으로 잘려 #3~#6 을 구분할 수 없었다. 쉼표 뒤 공백에서 두 줄로 접고, 첫 열은 읽을 만한 폭을 확보한다. */
 .rs-analysis .tk-datatable :is(th, td).tk-datatable__clip { white-space: normal; overflow: visible; text-overflow: clip; min-width: calc(var(--tk-space-24) * 2); overflow-wrap: break-word; }
 .rs-analysis .tk-datatable__scroll[data-fade~="end"] { -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - var(--tk-space-8)), transparent); mask-image: linear-gradient(to right, currentColor calc(100% - var(--tk-space-8)), transparent); }
+
+/* 라이브러리 행의 실행 불가 사유: 설명과 같은 크기로 섞이지 않게 한 단계 작게 떼어 놓는다 */
+.rs-method .rs-reason { padding-top: var(--tk-space-1); font-size: var(--tk-font-size-xs); }
+
+/* 대시보드 현황 띠(좁은 폭): 홀수 마지막 칸이 혼자 전폭이면 이름은 왼쪽, 값은 오른쪽 한 줄로 둔다 */
+@container ui-stats (max-width: 51.99rem) {
+  .rs-panel .ui-stats:not(.ui-stats--compact) .ui-stats__item:last-child:nth-child(odd) { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding-block: var(--tk-space-3); }
+}
+
+/* 결과 표: 핵심 지표 열이 온전히 보이도록 열 구성을 다시 잡는다.
+   지표 머리글은 두 줄(이름 / 단위·방향)로 접고, 칸에는 값과 변화만 둔다. 변동성(±)은 반복 실행이 있을 때만 붙는다.
+   첫 열은 sticky 라 폭을 좁게 잡고, 후속 조치 열은 이름을 줄여 한 줄로 둔다. */
+.rs-analysis .tk-datatable thead th.tk-datatable__num { white-space: normal; min-width: calc(var(--tk-space-24) * 1.1); vertical-align: bottom; }
+.rs-analysis .tk-datatable .rs-colunit { display: block; color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); font-size: var(--tk-font-size-xs); }
+.rs-analysis .tk-datatable :is(th, td).tk-datatable__clip { min-width: calc(var(--tk-space-24) * 1.75); max-width: calc(var(--tk-space-24) * 1.75); }
+.rs-analysis .tk-datatable .rs-act { width: 1%; min-width: max-content; }
+
+@media (max-width: 47.99rem) {
+  .rs-analysis__bar { gap: var(--tk-space-2); }
+  .rs-analysis .tk-datatable :is(th, td).tk-datatable__clip { min-width: calc(var(--tk-space-24) * 1.25); max-width: calc(var(--tk-space-24) * 1.25); }
+}
+@media (max-width: 47.99rem) { .rs-context__new-label { display: none; } }

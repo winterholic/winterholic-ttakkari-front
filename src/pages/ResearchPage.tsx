@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '../shell/PageHeader';
 import { Button } from '../ui/Button';
+import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import { TabList } from '../ui/Tabs';
 import { errorText, listStudies, setResearchScope, type ResearchScope } from './research/api';
@@ -66,7 +67,7 @@ export function ResearchPage() {
           <label><input type="radio" name="rs-scope" checked={scope === 'personal'} disabled={!!study} onChange={() => go({ scope: null })} />개인</label>
           <label><input type="radio" name="rs-scope" checked={scope === 'work'} disabled={!!study} onChange={() => go({ scope: 'work' })} />회사</label>
         </div>
-        <Button onClick={() => setCreating(true)}>새 연구</Button>
+        <Button className="rs-context__new" aria-label="새 연구" onClick={() => setCreating(true)}><Icon name="plus" /><span className="rs-context__new-label">새 연구</span></Button>
       </div>
       {studies.error && <Callout kind="caution">{errorText(studies.error)} <Button size="sm" onClick={() => void studies.refetch()}>다시 불러오기</Button></Callout>}
       <TabList label="연구소 화면" idPrefix="rs-tab" panelId="rs-panel" value={view} onChange={id => go({ view: id as ViewId })} items={VIEWS} />

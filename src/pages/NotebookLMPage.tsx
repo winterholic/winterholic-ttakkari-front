@@ -29,10 +29,9 @@ export function NotebookLMPage() {
 
   return (
     <div className="tk-screen nlm-page">
-      <PageHeader title="NotebookLM" meta={data ? stateLabel(data.state).label : undefined} />
+      <PageHeader title="NotebookLM" meta={data && !isConnected(data) ? stateLabel(data.state).label : undefined} />
       <div className="tk-screen__body"><div className="tk-container tk-container--md">
         <header className="nlm-heading">
-          <h1>노트북</h1>
           <p>자료(소스)를 모으고, 소스를 근거로 질문해 인용과 함께 답을 받아요. 내 Google 계정의 NotebookLM을 써서 유료 API 키는 필요 없어요.</p>
         </header>
 

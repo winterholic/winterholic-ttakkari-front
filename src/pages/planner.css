@@ -291,3 +291,7 @@
   /* 폰 월 칸은 55px 안팎이라 강조선을 가늘게 해 제목에 폭을 준다 */
   .planner-cal__body .fc-daygrid-event:not(.tk-cal-work):not(.tk-cal-holiday) { border-left-width: var(--tk-space-0-5); }
 }
+
+/* 메타를 점(·)으로 잇는 DS 규칙은 줄이 접히면 줄 끝에 점이 남는다. 메모 행은 간격만으로 구분한다 */
+.memo-meta { column-gap: var(--tk-space-3); }
+.memo-meta > :not(:last-child)::after { content: none; }

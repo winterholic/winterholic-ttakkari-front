@@ -62,10 +62,16 @@ function NotebookRow({ nb, onRename, onDelete }: { nb: NlmNotebook; onRename: ()
         {!nb.is_owner && <Badge>공유받음</Badge>}
         <Icon name="chevron-right" className="nlm-nb__chev" />
       </button>
-      {nb.is_owner && (
+      {nb.is_owner ? (
         <div className="nlm-nb__tools">
           <IconButton size="sm" aria-label={`${nb.title} 이름 변경`} onClick={onRename}><Icon name="memo" /></IconButton>
           <IconButton size="sm" aria-label={`${nb.title} 삭제`} onClick={onDelete}><Icon name="trash" /></IconButton>
+        </div>
+      ) : (
+        // 공유받은 행도 같은 자리를 비워 두어 쉐브론 열이 행마다 어긋나지 않게 한다
+        <div className="nlm-nb__tools nlm-nb__tools--spacer" aria-hidden="true">
+          <IconButton size="sm" aria-label="자리" tabIndex={-1}><Icon name="memo" /></IconButton>
+          <IconButton size="sm" aria-label="자리" tabIndex={-1}><Icon name="trash" /></IconButton>
         </div>
       )}
     </li>

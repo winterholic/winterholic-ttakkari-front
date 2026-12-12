@@ -204,7 +204,7 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
         <Section title="설정별 결과" hint="평균은 성공한 실행만 센 값입니다. ★ 는 그 지표 하나에서의 최고이며 전면 최적이 아닙니다.">
           <div className="tk-datatable tk-datatable--sticky-col">
             <FadeScroll label="설정별 결과 표 (가로로 스크롤)">
-              <table><thead><tr><th scope="col">설정</th><th scope="col">성공 n</th>{metrics.map(m => <th key={m.key} scope="col" className="tk-datatable__num" title={DIRECTION_TEXT[m.direction]}>{m.label}{m.unit ? ` (${m.unit})` : ''}{m.is_proxy ? ' · 간접' : ''} <span className="rs-dir" aria-hidden="true">{m.direction === 'higher_is_better' ? '↑' : '↓'}</span></th>)}<th scope="col">후속 조치</th></tr></thead>
+              <table><thead><tr><th scope="col">설정</th><th scope="col">성공 n</th>{metrics.map(m => <th key={m.key} scope="col" className="tk-datatable__num" title={DIRECTION_TEXT[m.direction]}>{m.label}<span className="rs-colunit">{m.unit ? `${m.unit} ` : ''}{m.is_proxy ? '간접 ' : ''}<span className="rs-dir" aria-hidden="true">{m.direction === 'higher_is_better' ? '↑' : '↓'}</span></span></th>)}<th scope="col" className="rs-act">후속 조치</th></tr></thead>
                 <tbody>{detail.configurations.map(c => {
                   const n = detail.runs.filter(r => r.configuration_id === c.id && r.status === 'succeeded').length;
                   const base = c.id === baselineId;
@@ -219,15 +219,16 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
                       const v = verdictOf(rel, m.direction);
                       return <td key={m.key} className="tk-datatable__num" data-best={bestOf(m.key) === c.id ? 'true' : undefined}>
                         {s.mean === null ? <span className="rs-muted">측정 없음</span> : <>{fmtValue(s.mean)}{bestOf(m.key) === c.id ? ' ★' : ''}
-                          {s.n >= 2 && s.std !== null ? <span className="rs-muted"> ±{fmtValue(s.std)}</span> : <span className="rs-muted"> · 변동성 미상</span>}
+                          {s.n >= 2 && s.std !== null ? <span className="rs-muted"> ±{fmtValue(s.std)}</span> : null}
                           {!base && rel !== null && <span className="rs-delta" data-verdict={v}> {VERDICT_TEXT[v].mark} {fmtPct(rel)} {VERDICT_TEXT[v].word}</span>}
                           {!base && rel === null && isServerSeries && <span className="rs-muted"> —</span>}</>}</td>;
                     })}
-                    <td>
-                      <Button size="xs" variant="ghost" onClick={() => openReuseModal(c)}>이 설정으로 후속 실험</Button>
+                    <td className="rs-act">
+                      <Button size="xs" variant="ghost" onClick={() => openReuseModal(c)} aria-label="이 설정으로 후속 실험">후속 실험</Button>
                     </td></tr>;
                 })}</tbody></table>
             </FadeScroll></div>
+          <p className="rs-muted">± 는 같은 설정을 2회 이상 실행한 칸에만 붙습니다. 없으면 변동성을 알 수 없습니다.</p>
         </Section>
         {notice}{summaryNode}
 

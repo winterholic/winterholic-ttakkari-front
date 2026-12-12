@@ -21,13 +21,16 @@ export function RecentSection({ account }: { account: string | null }) {
                 <span className="tk-list__body">
                   <span className="tk-list__title tk-list__title--wrap">{r.owner}/{r.repo}</span>
                   <span className="tk-list__meta">
-                    {r.weighted_score !== null ? <span>{fmtScore(r.weighted_score)}점</span> : <span>결과 미확인</span>}
-                    {r.grade && <span>{r.grade}</span>}
+                    {r.weighted_score === null && <span>결과 미확인</span>}
                     <span>{MODE_LABEL[r.mode as "quick" | "deep"] ?? r.mode} 모드</span>
                     <span>{shortDate(r.created_at)}</span>
                   </span>
                 </span>
-                <span className="tk-list__end"><Icon name="chevron-right" /></span>
+                <span className="tk-list__end ra-recent__score">
+                  {r.weighted_score !== null && <span className="ra-recent__num"><strong>{fmtScore(r.weighted_score)}</strong><small>/100</small></span>}
+                  {r.grade && <span className="ra-recent__grade" aria-label={`등급 ${r.grade}`}>{r.grade}</span>}
+                  <Icon name="chevron-right" />
+                </span>
               </Link>
             </li>
           ))}

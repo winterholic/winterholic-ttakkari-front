@@ -89,7 +89,7 @@ export function RepoLayout() {
               {TABS.map((t) => {
                 const spec: PathSpec = { owner, repo, section: t.id, ref: t.id === "code" ? params.get("ref") ?? undefined : undefined };
                 return (
-                  <Link key={t.id} to={ghPath(account, spec)} aria-current={current === t.id ? "page" : undefined}>
+                  <Link key={t.id} to={ghPath(account, spec)} aria-current={(current ?? "code") === t.id ? "page" : undefined}>
                     <Icon name={t.icon} /><span>{t.label}</span>
                   </Link>
                 );

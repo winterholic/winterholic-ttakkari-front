@@ -129,3 +129,11 @@
 .ds-tile__values { display: flex; flex-wrap: wrap; gap: 0 var(--tk-space-2); color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .ds-tile__values code { font-family: var(--tk-font-family-mono); }
 .ds-swatch--large { width: 100%; max-width: 8rem; height: 5rem; }
+
+/* 컨트롤 4단(프로젝트 / 종류 / 검색 / 테마) 중 윗 두 단은 넓은 화면에서 한 줄로 합친다. 검색·안내는 아래 줄에 전폭이다 */
+@media (min-width: 48rem) {
+  .ds-heading.ds-stack:not([data-selected="true"]) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: var(--tk-space-3) var(--tk-space-4); }
+  .ds-heading.ds-stack:not([data-selected="true"]) > .ds-select { flex: 0 1 18rem; }
+  .ds-heading.ds-stack:not([data-selected="true"]) > .ds-kinds { flex: 1 1 24rem; max-width: 36rem; }
+  .ds-heading.ds-stack:not([data-selected="true"]) > :is(.ds-note, .ds-search) { flex: 1 1 100%; }
+}

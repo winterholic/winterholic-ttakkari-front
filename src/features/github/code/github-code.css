@@ -28,11 +28,14 @@
 .gh-md { min-width: 0; }
 .gh-md__blocked { text-decoration: underline dotted; text-underline-offset: 0.2em; cursor: help; }
 .gh-md__image { display: inline-block; max-width: 100%; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
-.gh-md pre { overflow-x: auto; max-width: 100%;
-  /* 가로로 잘린 쪽에만 옅은 그림자가 보여 옆에 더 있다는 단서가 된다(local 배경이 끝에서 그림자를 덮는다) */
-  background:
-    linear-gradient(to right, var(--tk-component-code-block-bg) 30%, transparent) left center / var(--tk-space-8) 100% no-repeat local,
-    linear-gradient(to left, var(--tk-component-code-block-bg) 30%, transparent) right center / var(--tk-space-8) 100% no-repeat local,
-    linear-gradient(to right, color-mix(in srgb, var(--tk-color-ink-text) 28%, transparent), transparent) left center / var(--tk-space-4) 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in srgb, var(--tk-color-ink-text) 28%, transparent), transparent) right center / var(--tk-space-4) 100% no-repeat scroll,
-    var(--tk-component-code-block-bg); }
+/* 상자(.gh-md__code)는 README 폭 안에 머물고, 안쪽 pre 만 가로로 스크롤한다. 흐림은 넘친 쪽에만 켠다(data-start/data-end) */
+.gh-md__code { position: relative; max-width: 100%; min-width: 0; border-radius: var(--tk-component-code-block-radius); overflow: hidden; }
+.gh-md > .gh-md__code { margin-block: var(--tk-_figure); }
+.gh-md > .gh-md__code:first-child { margin-top: 0; }
+.gh-md > .gh-md__code:last-child { margin-bottom: 0; }
+.gh-md__code > pre { margin: 0; max-width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--tk-color-ink-comment) transparent; }
+.gh-md__code::before, .gh-md__code::after { content: ""; position: absolute; top: var(--tk-border-width-hairline); bottom: var(--tk-border-width-hairline); width: var(--tk-space-10); pointer-events: none; opacity: 0; }
+.gh-md__code::before { left: var(--tk-border-width-hairline); background: linear-gradient(to right, var(--tk-component-code-block-bg), transparent); }
+.gh-md__code::after { right: var(--tk-border-width-hairline); background: linear-gradient(to left, var(--tk-component-code-block-bg), transparent); }
+.gh-md__code[data-start]::before, .gh-md__code[data-end]::after { opacity: 1; }
+.gh-md__code > pre:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-border-focus); outline-offset: calc(-1 * var(--tk-focus-ring-width)); }

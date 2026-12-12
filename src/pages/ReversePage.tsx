@@ -51,7 +51,7 @@ function nextAction(j: ReverseSummary) {
   if (j.status === "failed" || j.status === "partial") return "실패 원인 확인 후 재시도 또는 수정";
   if (verification(j) === "mismatch") return "불일치 항목을 확인하고 수정 요청";
   if (verification(j) === "unverified") return "직접 비교 증거와 독립 검증 상태 확인";
-  return "산출물과 검증 근거 확인";
+  return null;
 }
 function groupFor(j: ReverseSummary) {
   if (["queued", "running", "waiting"].includes(j.status)) return "진행 중";
@@ -105,6 +105,12 @@ export function ReversePage() {
       (filterMode === "all" || (j.mode ?? "auto") === filterMode) &&
       (filterValidation === "all" || verification(j) === filterValidation);
   }), [items, search, filterType, filterMode, filterValidation]);
+  // 모든 작업에 같은 문장이 붙는 개요는 작업을 구분하지 못하는 잡음이라 두 건 이상 겹치면 숨긴다
+  const repeatedOverview = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const j of items) if (j.overview) seen.set(j.overview, (seen.get(j.overview) ?? 0) + 1);
+    return new Set([...seen].filter(([, n]) => n > 1).map(([text]) => text));
+  }, [items]);
   const grouped = ["진행 중", "수정 필요", "최근 완료"].map((name) => [name, filtered.filter((j) => groupFor(j) === name)] as const);
   const recommendationLabel = targetType === "auto" ? `추천 유형: ${TARGET_LABEL[suggestedType]}` : `선택한 유형: ${TARGET_LABEL[targetType]}`;
 
@@ -185,13 +191,13 @@ export function ReversePage() {
                     <time className="rv-time" dateTime={j.updated_at}>{shortDate(j.updated_at)}</time>
                   </div>
                   {j.title && <p className="rv-row-item__target" data-prose={hasHangul(j.target) || undefined}>{shortTarget(j.target)}</p>}
-                  {j.overview && <p className="rv-row-item__excerpt">{j.overview}</p>}
+                  {j.overview && !repeatedOverview.has(j.overview) && <p className="rv-row-item__excerpt">{j.overview}</p>}
                   <p className="rv-row-item__state">
                     <span className="rv-status" data-status={j.status}>{STATUS[j.status]}</span>
                     {finished || compare === "mismatch" ? <span className="rv-compare-chip" data-result={compare}>{compare === "match" ? "비교 일치" : compare === "mismatch" ? "비교 불일치" : "비교 미검증"}</span> : null}
                     {(j.target_type || j.mode) && <span className="rv-row-item__kind">{[j.target_type && TARGET_LABEL[j.target_type], j.mode && MODE_LABEL[j.mode]].filter(Boolean).join(" · ")}</span>}
                   </p>
-                  {j.status === "failed" && j.error ? <p className="tk-error" role="alert">{j.error}</p> : <p className="rv-row-item__next">{nextAction(j)}</p>}
+                  {j.status === "failed" && j.error ? <p className="tk-error" role="alert">{j.error}</p> : (nextAction(j) && <p className="rv-row-item__next">{nextAction(j)}</p>)}
                 </div>
                 {["done", "failed", "partial", "needs_input"].includes(j.status) && <Button variant="ghost" size="sm" busy={remove.isPending} aria-label={`${j.title || shortTarget(j.target)} 지우기`} onClick={() => remove.mutate(j.id)}>지우기</Button>}
               </li>;

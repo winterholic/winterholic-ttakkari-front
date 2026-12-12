@@ -49,3 +49,12 @@
 .stocks-scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--tk-space-4); margin-block-start: var(--tk-space-3); }
 .stocks-scope h3 { margin: 0 0 var(--tk-space-2); color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); }
 .stocks-scope ul { display: grid; gap: var(--tk-space-1); margin: 0; padding-left: 1.2rem; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+
+/* 증권사가 한두 곳뿐이라 행을 크게 잡아 데이터 양에 맞는 크기로 둔다. 오른쪽 안내는 다음에 할 일을 말한다 */
+.stocks-panel .stocks-card { min-block-size: var(--tk-space-16); padding-block: var(--tk-space-4); gap: var(--tk-space-4); }
+.stocks-panel .stocks-card__text strong { font-size: var(--tk-font-size-lg); }
+.stocks-panel .stocks-card__text small { font-size: var(--tk-font-size-md); font-weight: var(--tk-font-weight-semibold); }
+.stocks-card__go { display: inline-flex; flex: none; align-items: center; gap: var(--tk-space-1); color: var(--tk-color-text-brand); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); }
+.stocks-card__go .tk-icon { color: var(--tk-color-text-tertiary); }
+@media (hover: hover) { .stocks-panel .stocks-card:hover { background: var(--tk-color-surface-subtle); } }
+@media (max-width: 47.99rem) { .stocks-card__meta { display: none; } }

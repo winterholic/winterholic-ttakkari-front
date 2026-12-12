@@ -16,7 +16,7 @@ export function StocksPage() {
   return <div className="tk-screen stocks-page">
     <PageHeader title="주식 투자" />
     <div className="tk-screen__body"><div className="tk-container tk-container--md">
-      <p className="stocks-lead">읽기 전용이에요. 주문·이체 기능은 없고, 지금은 증권사 연결 상태만 확인해요.</p>
+      <p className="stocks-lead">증권사 연결 상태를 확인하는 읽기 전용 화면이에요. 주문과 이체는 하지 않아요.</p>
 
       {providers.isPending && <p className="tk-status" role="status" aria-busy="true"><span className="tk-spinner tk-spinner--sm" aria-hidden="true" />연결 목록을 불러오는 중</p>}
       {providers.isError && <p className="tk-status tk-status--warning" role="alert">연결 목록을 불러오지 못했어요.</p>}
@@ -33,24 +33,11 @@ export function StocksPage() {
               <small className="stocks-state-text" data-tone={providerTone(p.state)}>{providerHint(p.state)}</small>
             </span>
             <span className="stocks-card__meta">{p.checked_at ? `마지막 확인 ${checkedLabel(p.checked_at)}` : "확인 기록 없음"}</span>
-            <Icon name="chevron-right" />
+            <span className="stocks-card__go">{providerAction(p.state)}<Icon name="chevron-right" /></span>
           </Link>)}
         </nav>
       </section>}
 
-      <section className="stocks-panel" aria-labelledby="stocks-scope-title">
-        <h2 id="stocks-scope-title" className="stocks-panel__title">이 화면에서</h2>
-        <div className="stocks-scope">
-          <div>
-            <h3>할 수 있어요</h3>
-            <ul><li>증권사 연결 상태 확인</li><li>로그인이 필요한지 확인</li><li>최근 확인·동기화 기록 보기</li></ul>
-          </div>
-          <div>
-            <h3>아직 없어요</h3>
-            <ul className="stocks-next"><li>보유 종목·계좌 요약 읽기 (토스증권 연결이 준비되면)</li><li>관심 종목 정리</li><li>다른 증권사 연결</li></ul>
-          </div>
-        </div>
-      </section>
     </div></div>
   </div>;
 }
@@ -70,6 +57,12 @@ function providerHint(state: string): string {
     case "disabled": return "꺼짐";
     default: return "상태를 확인해 주세요";
   }
+}
+
+function providerAction(state: string): string {
+  if (state === "login_required") return "로그인하기";
+  if (state === "ready") return "열기";
+  return "상태 보기";
 }
 
 /** 정상은 조용히, 행동이 필요하거나 오류인 상태만 색을 준다. 글자는 항상 함께 둔다. */

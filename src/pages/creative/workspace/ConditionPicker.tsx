@@ -45,7 +45,8 @@ function DimensionRow({ dimension, label, hint, intent, labels, actions, openByD
     <div className="cw-dim" data-dimension={dimension}>
       <div className="cw-dim__head">
         <span className="cw-dim__title"><strong>{label}</strong><span className="cw-dim__hint">{hint}</span></span>
-        <Button size="xs" variant="ghost" aria-expanded={open} aria-label={`${label} ${open ? "목록 닫기" : "고르기"}`} onClick={() => setOpen((v) => !v)}>{open ? "닫기" : selected.length ? "더 고르기" : "고르기"}</Button>
+        {/* 행마다 같은 글자 버튼이 반복되던 자리를 펼침 화살표로 바꾼다. 이름은 접근성 이름이 가진다 */}
+        <IconButton size="sm" aria-expanded={open} aria-label={`${label} ${open ? "목록 닫기" : selected.length ? "더 고르기" : "고르기"}`} onClick={() => setOpen((v) => !v)}><Icon name={open ? "chevron-up" : "chevron-down"} /></IconButton>
       </div>
       {selected.length > 0
         ? <div className="cw-dim__selected">{selected.map((c) => <ConditionChip key={c.id} condition={c} labels={labels} actions={actions} />)}</div>

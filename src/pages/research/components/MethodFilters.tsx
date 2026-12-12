@@ -38,7 +38,7 @@ export function MethodFilters({ query, facets, taxonomy, labelOf, onToggle, onCl
       const opts = options(key, taxonomy, facets, labelOf);
       if (!opts.length) return null;
       const selected = (query[key] as string[] | undefined) ?? [];
-      return <details key={key} className="rs-filters__group" open={key !== 'lifecycle_status' || selected.length > 0}>
+      return <details key={key} className="rs-filters__group" open={key === 'target' || selected.length > 0}>
         <summary>{TITLE[key]}{selected.length > 0 && <span className="tk-badge tk-badge--count" aria-label={`${selected.length}개 선택`}>{selected.length}</span>}</summary>
         <div className="tk-choices">{opts.map(o => {
           const count = facets[key]?.[o.code];

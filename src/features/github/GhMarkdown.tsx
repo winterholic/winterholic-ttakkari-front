@@ -1,4 +1,4 @@
-import { useContext, useMemo } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import Markdown from "react-markdown";
 import type { Components } from "react-markdown";
@@ -13,6 +13,31 @@ export interface GhMarkdownBase {
   ref?: string;
   /** 이 문서의 저장소 안 경로. 상대 링크의 기준이다. */
   file: string;
+}
+
+/** 코드 블록은 자기 상자 안에서만 가로로 스크롤한다. 실제로 넘칠 때만, 넘어간 쪽 가장자리에 흐림을 둔다. */
+function ScrollablePre({ children }: ComponentProps<"pre">) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [edge, setEdge] = useState({ start: false, end: false });
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const next = { start: el.scrollLeft > 1, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 };
+    setEdge((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
+  }, []);
+  useEffect(() => {
+    measure();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+  return (
+    <div className="gh-md__code" data-start={edge.start || undefined} data-end={edge.end || undefined}>
+      <pre ref={ref} onScroll={measure} tabIndex={edge.start || edge.end ? 0 : undefined}>{children}</pre>
+    </div>
+  );
 }
 
 /**
@@ -43,6 +68,7 @@ export function GhMarkdown({ children, base }: { children: string; base?: GhMark
           ? <a className="gh-md__image" href={safe} target="_blank" rel="noopener noreferrer">{text}</a>
           : <span className="gh-md__image" title={typeof src === "string" ? src : undefined}>{text}</span>;
       },
+      pre: ScrollablePre,
       table({ children: rows }: ComponentProps<"table">) {
         return <div className="tk-table-wrap"><table>{rows}</table></div>;
       },

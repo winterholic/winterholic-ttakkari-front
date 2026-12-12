@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '../../../ui/Badge';
 import { Button } from '../../../ui/Button';
+import { Icon } from '../../../ui/Icon';
 import { errorText, listMethods } from '../api';
 import { ExecutionStatusBadge, OriginBadge, PhaseBadge, RunStateBadge } from '../components/ExecutionStatusBadge';
 import { Callout, Empty, ResearchRow, Section, Skeleton, StatItem, StatStrip } from '../components/parts';
@@ -47,7 +48,7 @@ export function DashboardView({ ctx }: { ctx: ResearchCtx }) {
 
   const quickSection = <Section title="빠른 시작" hint="대표 연구 흐름에서 바로 시작합니다.">
     <div className="rs-quick">{quick.map(q => <button key={q.id} type="button" className="rs-quick__card" onClick={() => startQuick(q)}>
-      <span className="rs-quick__id" aria-hidden="true">{q.id.length <= 2 ? q.id : '▶'}</span><span className="rs-quick__title">{q.title}</span>{q.description && <span className="rs-quick__desc">{q.description}</span>}</button>)}</div>
+      <span className="rs-quick__id" aria-hidden="true"><Icon name={q.method === 'new' ? 'plus' : 'play'} /></span><span className="rs-quick__title">{q.title}</span>{q.description && <span className="rs-quick__desc">{q.description}</span>}</button>)}</div>
   </Section>;
 
   const pct = executable !== undefined && methodTotal ? Math.round((executable / methodTotal) * 100) : undefined;

@@ -73,7 +73,6 @@
 .share-secondary > p { margin: 0; padding: 0 var(--tk-space-4) var(--tk-space-3); color: var(--tk-color-text-secondary); }
 .share-secondary > .share-section { margin: 0 var(--tk-space-3) var(--tk-space-3); }
 @media (max-width: 620px) {
-  .share-layout { padding-inline: var(--tk-space-3); }
   .share-section { padding: var(--tk-space-3); }
 
   .share-project-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -99,3 +98,14 @@
 .share-pmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--tk-space-0-5) var(--tk-space-4); }
 /* 되돌릴 수 없는 조작은 옆의 일반 버튼과 색으로 갈라 둔다. 확인 대화상자는 그대로다 */
 .share-revoke { border-color: var(--tk-color-status-danger-border); color: var(--tk-color-status-danger-text); }
+
+/* 카드 안에 카드가 다시 들어가던 3중 중첩을 푼다: 바깥 접이식 카드 하나, 그 안은 틀 없는 구역, 목록 항목은 구분선 행이다 */
+.share-secondary > .share-section { padding: var(--tk-space-3) 0 0; border: 0; border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: 0; background: none; }
+.share-section :is(.share-projects, .share-key-list, .share-credential-list) { gap: 0; }
+.share-section :is(.share-projects, .share-key-list, .share-credential-list) > li { padding: var(--tk-space-3) 0; border: 0; border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: 0; }
+.share-section :is(.share-projects, .share-key-list, .share-credential-list) > li:first-child { border-top: 0; }
+/* 구분자 없이 나열하면 한 문장처럼 읽힌다. 같은 폭의 칸에 정렬해 항목 경계를 칸이 만든다 */
+.share-pmeta { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--tk-space-1) var(--tk-space-3); color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.share-projects a > .share-pstate[data-state="none"] { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.share-pmeta > :last-child { grid-column: span 2; }
+.share-secondary:not([open]) { padding-bottom: 0; }

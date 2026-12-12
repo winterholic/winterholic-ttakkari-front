@@ -63,3 +63,8 @@
 .ops-hours > li { display: contents; }
 .ops-hours__bar { block-size: var(--tk-space-2); border-radius: var(--tk-radius-sm); background: var(--tk-color-action-primary-bg); inline-size: calc(var(--w) * 100%); }
 .ops-detail :is(h2, h3, p, dl) { margin: 0; }
+
+.ops-trend__axis { display: flex; justify-content: space-between; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-variant-numeric: tabular-nums; }
+.ops-trend-empty { margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+/* 상태 필터와 출처 필터가 같은 판으로 붙어 한 덩어리로 읽혔다. 사이에 구분 간격을 둔다 */
+.ops-filters { row-gap: var(--tk-space-2); column-gap: var(--tk-space-4); }
