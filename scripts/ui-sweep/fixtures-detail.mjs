@@ -29,6 +29,36 @@ const dashboard = {
   milestones: [{ id: 'ms1', project_id: 'p1', title: '베타 출시', due_date: '2026-11-15', done: false, days: 29, overdue: false }],
   notes: { open: 2, issues: 1, risks: 1, high: 1, top: [] },
 };
+// Populated Projects read model exercises the new panes rather than the legacy empty fallback.
+const projectRevision = 'a'.repeat(64);
+const projectContext = {
+  goal_total: 1, goals_truncated: false, observed_at: now,
+  goals: [{
+    session_id: 's1', session_title: '공통 SDK 통합 및 검증', archived: false, revision: 3, updated_at: now,
+    goal: '공통 직렬화 문제를 해결하고 모든 필수 요구를 검증합니다.',
+    strategy: '공통 원인 수정 후 독립 UI 및 통합 검증',
+    status: 'active', next_action: '통합 테스트 실행', blocker: '', replan_reason: '중복 작업을 하나로 통합',
+    requirements: [{ id: 'A', text: 'SDK 원인 수정', status: 'done', evidence: 'src/sdk/VeryLongUnbrokenIdentifier_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.ts' },
+      { id: 'B', text: '통합 검증', status: 'pending', evidence: '' }],
+    decisions: ['공통 원인 기준으로 작업을 통합'], validation: ['단위 검사 확인'],
+    original_request_run_id: 'r1', pms_completion_receipt: null, runs_truncated: false,
+    runs: [{ id: 'r3', session_id: 's1', title: '통합 검증 작업', role: 'lead', status: 'running', engine: 'claude',
+      created_at: now, started_at: now, finished_at: null, heartbeat_at: now }]
+  }]
+};
+Object.assign(dashboard, {
+  context: projectContext,
+  plan: { revision: projectRevision, plan_revision: projectRevision, health: 'reviewed', task_total: 14,
+    last_review: { plan_revision: projectRevision, reason: '공통 원인 확인', evidence: '원본 계획 대조', reviewed_at: now, retired_ids: ['old'], replacement_id: 't1', note_ids: ['n1'] } },
+  memory: { entries: [{ id: 'entry1', session_id: 's1', kind: 'finding', text: '공통 원인 발견', evidence: 'SDK 소스 대조',
+    source: null, commit: null, reviewed: false, recorded_at: now, plan_revision: projectRevision }], retained: 1, total: 1,
+    history_truncated: false, next_offset: null, source_total: 1,
+    sources: [{ source: 'owner/VeryLongRepositoryIdentifier_ABCDEFGHIJKLMNOPQRSTUVWXYZ@refs/heads/main', health: 'revision_changed',
+      commit: 'b'.repeat(40), reported_at: now, reviewed_commit: 'a'.repeat(40), reviewed_at: now }] },
+  plan_history: { entries: [{ id: '1', at: now, actor: 'agent', action: 'pms.plan.revise', reason: '중복 작업 통합', evidence: 'SDK 공통 원인',
+    revision: projectRevision, previous_revision: projectRevision, retired_ids: ['old'], replacement_id: 't1',
+    retired_titles: ['기존 중복 작업'], rewired_count: 1, note_ids: ['n1'] }], has_more: false }
+});
 const notes = [
   { id: 'n1', project_id: 'p1', task_id: null, kind: 'issue', title: '결제 연동 지연', body: '외부 API 승인이 늦어지고 있어요.', severity: 'high', status: 'open', owner: '민수', created_at: now, updated_at: now, resolved_at: null },
   { id: 'n2', project_id: 'p1', task_id: null, kind: 'risk', title: '일정 지연 위험 아주 긴 제목 VeryLongUnbrokenIdentifier_ABCDEFGHIJKLMNOPQRSTUVWXYZ', body: '', severity: 'medium', status: 'open', owner: null, created_at: now, updated_at: now, resolved_at: null },
