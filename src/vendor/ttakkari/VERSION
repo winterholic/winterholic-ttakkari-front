@@ -1,1 +1,1 @@
-a32c881 ttakkari 1.3.9: 터치 환경 탭·입력·접이식 44px, 표 래퍼 안의 prose 표 유지, 가로 배치 도움말 수식자(.tk-help--row)
+09ec60f ttakkari 1.3.10: 세그먼트 높이를 min-height 로(터치 44 자식이 컨테이너를 넘지 않게)

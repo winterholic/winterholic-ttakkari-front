@@ -137,9 +137,11 @@ function FailedRow({ run }: { run: FailedRunOut }) {
         {reason.raw && <p className="failed-run__raw" data-prose={hasHangul(reason.raw) || undefined}>{reason.raw}</p>}
       </div>
       <div className="failed-run__what">
-        <p className="failed-run__title">{run.prompt.split("\n", 1)[0] || "제목 없는 작업"}</p>
+        <p className="failed-run__title">
+          <Link to={runLink(run)}>{run.prompt.split("\n", 1)[0] || "제목 없는 작업"}</Link>
+        </p>
         <p className="tk-list__meta failed-run__meta failed-run__time">{failedTime(run.failed_at)}</p>
-        <p className="tk-list__meta failed-run__meta">{run.workspace_name} · {run.session_title} · {sessionKind(run)}</p>
+        <p className="tk-list__meta failed-run__meta" title={`${run.workspace_name} · ${run.session_title} · ${sessionKind(run)}`}>{run.workspace_name} · {run.session_title} · {sessionKind(run)}</p>
         <p className="tk-list__meta failed-run__meta">{engine} · {profile ?? "계정 미상"} · {actualModel(run) ?? "모델 미지정"}</p>
       </div>
       <div className="failed-run__actions">
@@ -147,9 +149,6 @@ function FailedRow({ run }: { run: FailedRunOut }) {
           <Icon name="retry" />
           {retry.isPending ? "보내는 중" : "다시 시도"}
         </Button>
-        <Link className="tk-button tk-button--sm tk-button--ghost" to={runLink(run)} aria-label="원래 대화 열기">
-          열기
-        </Link>
       </div>
     </li>
   );

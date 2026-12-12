@@ -8,7 +8,7 @@ export function MorePage() {
     <div className="tk-screen">
       <PageHeader title="더보기" />
       <div className="tk-screen__body">
-        <div className="tk-container tk-container--md">
+        <div className="tk-container tk-container--sm">
           <FeatureDirectory features={moreFeatures()} label="더보기 메뉴" />
         </div>
       </div>

@@ -1,5 +1,9 @@
 /* 세션 목록(/workspace): 폭이 넓어도 이름 옆에 메타를 모은 읽기 폭으로 둔다. 전체 폭이면 꺾쇠가 1100px 밖으로 떨어졌다. */
 .workspace-overview { padding-block: var(--tk-space-3) var(--tk-space-6); }
+.workspace-overview__latest { flex: 0 1 auto; min-width: 0; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 파일 이름이 길어도 메타는 한 줄이다. 이름만 줄어들고 개수·시각은 그대로여서 행 높이가 같다(전에는 폰에서 3줄로 꺾이고 점이 줄 끝에 남았다) */
+.workspace-overview .tk-list__meta { flex-wrap: nowrap; }
+.workspace-overview .tk-list__meta > :not(.workspace-overview__latest) { flex: none; }
 
 /* 세션 작업 공간 상단: 목록 위 한 줄 이동. 설명 문장은 헤더 메타(세션 제목)와 겹쳐 뺐다. */
 .workspace-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding: var(--tk-space-2) var(--tk-space-4); }

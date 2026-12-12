@@ -39,7 +39,7 @@ it("실패 원인과 실행 환경을 보여 주고 원래 세션으로 연결�
   expect(await screen.findByText("결제 흐름 정리")).toBeTruthy();
   expect(screen.getByText("시간 초과: 응답을 받지 못했습니다")).toBeTruthy();
   expect(screen.getByText("claude · 개인 Claude · opus")).toBeTruthy();
-  expect(screen.getByRole("link", { name: /원래 대화 열기/ }).getAttribute("href")).toBe("/chat/s1");
+  expect(screen.getByRole("link", { name: /결제 흐름 정리/ }).getAttribute("href")).toBe("/chat/s1");
   expect(screen.queryByRole("heading", { name: "백그라운드 작업" })).toBeNull();
   await waitFor(() => expect(h.listFailedRuns).toHaveBeenCalled());
 });

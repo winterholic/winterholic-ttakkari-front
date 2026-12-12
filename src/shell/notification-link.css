@@ -1,8 +1,8 @@
 .notification-link { position: relative; flex: none; min-width: var(--tk-size-touch-target-min); min-height: var(--tk-size-touch-target-min); }
-/* 개수 배지는 버튼 오른쪽 위에 둔다. 44px 버튼 안 아이콘(약 20px)은 y 12~32 이고 "99+" 는 약 28px 폭이라 크게 만들면 종 윗부분을 덮는다.
-   높이를 12px 로 줄이고 버튼 위에서 +2px 안쪽에 둔다. 모바일 헤더는 높이 48(버튼 y 2~46)이라 배지는 y 4~16 이다: 헤더 위 경계에서 4px 떨어지고(이전 -2px 는 y 0 으로 닿았다), 종과는 2px 만 겹친다.
-   가로는 헤더 좌우 여백(8) 안에서만 밖으로 나간다. */
+/* 개수 배지는 버튼 오른쪽 위에 둔다. "99+" 는 약 28px 폭이라 종 윗부분과 조금 겹치는 건 피할 수 없다.
+   헤더 위 경계에서 6px 이상 띄우되(버튼 위 4px 안쪽: 데스크톱 y 10, 모바일 y 6) 종 윗부분은 4px 만 가린다. 8px 로 내렸더니 배지가 종 절반을 덮었다.
+   가로는 버튼 오른쪽으로 2px 만 나가 헤더 오른쪽 여백(8) 안에 머문다. */
 .notification-link__count {
-  position: absolute; top: var(--tk-space-0-5); right: calc(-1 * var(--tk-space-1)); pointer-events: none;
+  position: absolute; top: var(--tk-space-1); right: calc(-1 * var(--tk-space-0-5)); pointer-events: none;
   min-width: var(--tk-space-3); height: var(--tk-space-3); padding-inline: var(--tk-space-1); font-size: var(--tk-font-size-xs); line-height: 1;
 }

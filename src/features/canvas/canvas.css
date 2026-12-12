@@ -127,6 +127,13 @@
 .home__composer { position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--tk-z-index-raised); pointer-events: none; }
 .home__composer .tk-composer-tray { position: static; background: none; pointer-events: none; }
 .home__composer .tk-composer { pointer-events: auto; box-shadow: var(--tk-shadow-md); }
+/* 빈 판: 화면의 중심은 입력창이다. 아래 칸이 비어 입력창이 바닥에 붙으면 위에 뜬 검색창이 먼저 읽힌다.
+   입력창과 안내를 판 가운데 조금 위로 올리고, 검색은 그 아래 보조 줄로 내린다(가운데 정렬, 입력창보다 좁고 옅게). */
+.home__composer[data-empty] { top: 42%; bottom: auto; transform: translateY(-50%); }
+.home__aux { display: flex; justify-content: center; padding: var(--tk-space-3) var(--tk-space-4) 0; pointer-events: auto; }
+.home__aux .home__search { flex: 1 1 auto; max-width: var(--tk-size-layout-detail); }
+.home__aux .home__search .tk-input { background: transparent; }
+.home__aux .home__results { top: calc(100% + var(--tk-space-1)); }
 
 
 /* 판 오류 경계: 판 자리를 그대로 채운다 */

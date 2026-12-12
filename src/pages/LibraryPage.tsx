@@ -145,7 +145,7 @@ export function LibraryPage() {
             {move.isError && <p className="tk-error" role="alert">상태를 변경하지 못했어요. {errorText(move.error).message}</p>}
           </div>
 
-          <div id={PANEL_ID} role="tabpanel" aria-labelledby={`library-tab-${area}`}>
+          <div id={PANEL_ID} className="tk-container tk-container--full library-page__panel" role="tabpanel" aria-labelledby={`library-tab-${area}`}>
           {list.isLoading && <ListSkeleton label="파일을 찾는 중" />}
           {list.isError && <div className="tk-container tk-container--md"><ErrorState error={list.error} what="파일 목록" art="md" onRetry={() => void list.refetch()} /></div>}
           {list.isSuccess && items.length === 0 && (

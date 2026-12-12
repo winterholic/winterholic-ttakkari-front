@@ -102,7 +102,6 @@ export function ArtifactRowContent({ a, source }: { a: ArtifactOut; source?: str
           {source && <span className="artifact-source" title={source}>{source}</span>}
           <span>{formatWhen(a.created_at)}</span>
           <span>{formatSize(a.size_bytes)}</span>
-          {convert && a.preview_status === "ready" && <span>변환 미리보기</span>}
           {convert && (a.preview_status === "pending" || a.preview_status === "processing") && (
             <span className="tk-artifact__status"><span className="tk-spinner tk-spinner--xs" aria-hidden />미리보기 만드는 중</span>
           )}

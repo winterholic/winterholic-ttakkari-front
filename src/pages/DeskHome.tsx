@@ -170,6 +170,13 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
     },
   });
 
+  const searchBox = (
+    <TaskSearch pool={pool} forestIds={new Set(forestIds(forest))} onPick={(id, root) => {
+      if (!isDesktop || forestIds(forest).includes(id)) return select(id);
+      setPanelOpen(true);
+      setNode(id, { pin: root });
+    }} />
+  );
   const showPanel = isDesktop && panelOpen;
   const deskSelected = showPanel && !selected;
   const meta = liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : undefined;
@@ -211,19 +218,17 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
                 label="맡긴 일의 계층"
                 overlay={
                   <>
-                    <div className="home__top" data-no-pan>
-                      <TaskSearch pool={pool} forestIds={new Set(forestIds(forest))} onPick={(id, root) => {
-                        if (!isDesktop || forestIds(forest).includes(id)) return select(id);
-                        setPanelOpen(true);
-                        setNode(id, { pin: root });
-                      }} />
-                      {pins.length > 0 && (
-                        <button className="tk-chip home__pins" type="button" onClick={clearPins}>
-                          지난 일 {pins.length}개 펼침
-                          <Icon name="x" />
-                        </button>
-                      )}
-                    </div>
+                    {(!boardEmpty || pins.length > 0) && (
+                      <div className="home__top" data-no-pan>
+                        {!boardEmpty && searchBox}
+                        {pins.length > 0 && (
+                          <button className="tk-chip home__pins" type="button" onClick={clearPins}>
+                            지난 일 {pins.length}개 펼침
+                            <Icon name="x" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {active.isError && (
                       <p className="tk-message tk-message--system home__notice" data-no-pan>
                         <span>맡긴 일을 불러오지 못했어요.</span>
@@ -238,7 +243,7 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
               </CanvasBoundary>
             )}
             {/* 입력창은 판 밖에 둔다. 판이 오류로 멈춰도 따까리에게 지시할 수 있어야 한다. */}
-            <div className="home__composer">
+            <div className="home__composer" data-empty={boardEmpty || undefined}>
               {boardEmpty && <p className="home__hint">무엇이든 맡겨 주세요. 맡긴 일은 여기에 가지처럼 펼쳐져요.</p>}
               <SessionComposer
                 sessionId={deskId}
@@ -248,6 +253,7 @@ function Home({ pool, deskId }: { pool: AccountPool; deskId: string }) {
                 onSubmit={(prompt, contextIds) => send.mutateAsync({ prompt, contextIds })}
                 fill={fill}
               />
+              {boardEmpty && <div className="home__aux" data-no-pan>{searchBox}</div>}
             </div>
           </div>
           {showPanel && (

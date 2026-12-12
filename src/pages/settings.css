@@ -36,6 +36,8 @@
 .override-accounts > .tk-chip > span { min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .override-accounts > .tk-chip > .tk-icon { flex: none; }
 .account-row .tk-list__meta > span { overflow-wrap: anywhere; }
+/* 끌기 손잡이의 아이콘이 섹션 제목·본문과 같은 왼쪽 선에 선다. 손잡이 상자(44)는 행 안쪽 여백과 아이콘 여백만큼 바깥으로 나간다 */
+.account-row .sortable-handle { margin-left: calc(-1 * (var(--tk-component-list-row-padding-x) + (var(--tk-size-touch-target-min) - var(--tk-size-icon-sm)) / 2)); }
 @media (min-width: 1024px) {
   .account-row .tk-list__title { white-space: normal; overflow-wrap: anywhere; }
   .account-row .tk-list__end { align-self: center; }
@@ -63,7 +65,7 @@
 .account-more > summary { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
 /* 위험 조작은 일반 조작과 간격으로 떼어 실수로 누르지 않게 */
 .account-actions__danger { margin-block-start: var(--tk-space-3); }
-.override-banner__order { display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-3); margin: 0; padding: 0; list-style: none; counter-reset: ov; }
+.override-banner__order { display: flex; flex-direction: column; gap: var(--tk-space-0-5); margin: 0; padding: 0; list-style: none; counter-reset: ov; }
 .override-banner__order > li { counter-increment: ov; }
 .override-banner__order > li::before { content: counter(ov) ". "; color: var(--tk-color-text-tertiary); }
 .override-banner__note { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }

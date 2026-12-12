@@ -1,11 +1,15 @@
 /* 보관함 상단은 두 줄이다: 구분 탭 한 줄, 검색 + 형식 한 줄. 이전에는 구분·검색·칩 세 층이 첫 화면의 3분의 1을 차지했다. */
 .library-page__filters { display: flex; flex-direction: column; gap: var(--tk-space-2); padding-block: var(--tk-space-3) var(--tk-space-2); min-width: 0; }
-.library-find { display: flex; align-items: center; gap: var(--tk-space-2); min-width: 0; }
+.library-find { display: flex; max-width: var(--tk-size-container-sm); align-items: center; gap: var(--tk-space-2); min-width: 0; }
 .library-find > .tk-input-wrap { flex: 1 1 auto; min-width: 0; }
 /* 형식 select 는 가장 긴 선택지("발표 자료")에 맞춘 내용 폭. 검색칸이 남는 폭을 쓴다 */
 .library-find__type { flex: 0 0 auto; width: auto; }
 .library-find__type > select { width: auto; min-width: 7rem; }
 
+/* 목록 행도 탭·검색과 같은 정렬선에서 시작한다. 행 안쪽 여백만큼 바깥으로 내어 글자·아이콘이 컨테이너 가장자리에 서고 hover 면만 거터로 번진다 */
+.library-page__panel > .tk-list { margin-inline: calc(-1 * var(--tk-component-list-row-padding-x)); }
 .library-page .tk-list__body { min-width: 0; }
-.library-page .tk-list__meta > span { overflow-wrap: anywhere; }
+.library-page .tk-list__meta > span { white-space: nowrap; /* lint-ok: 형식·날짜·크기 같은 짧은 토큰. 줄바꿈되면 행 높이가 갈린다(긴 세션 이름은 아래에서 말줄임) */ }
+/* 긴 세션 이름은 한 줄로 줄인다. 다른 칸(형식·날짜·크기)이 줄바꿈되어 행 높이가 들쭉날쭉하던 것 */
+.library-page .tk-list__meta > .artifact-source { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 480px) { .library-page .tk-button-group { padding-inline: var(--tk-space-4); } }

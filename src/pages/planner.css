@@ -187,6 +187,9 @@
 .planner-cal__body .fc-theme-standard .fc-popover { box-shadow: var(--tk-shadow-md); border-radius: var(--tk-radius-md); z-index: var(--tk-z-index-popover); }
 .planner-cal__body .fc-col-header-cell-cushion, .planner-cal__body .fc-daygrid-day-number { color: var(--tk-color-text-secondary); text-decoration: none; }
 .planner-cal__body .fc-daygrid-day-number { padding: var(--tk-space-1) var(--tk-space-1-5); }
+/* 월 보기는 날짜 숫자가 칸 오른쪽에 선다. 요일 머리글만 가운데면 "일" 과 "29" 의 세로선이 둘이 되므로 같은 오른쪽 선에 맞춘다 */
+.planner-cal__body .fc-dayGridMonth-view .fc-col-header-cell { text-align: right; }
+.planner-cal__body .fc-dayGridMonth-view .fc-col-header-cell-cushion { padding-inline: var(--tk-space-1-5); }
 .planner-cal__day-content { display: flex; flex-direction: column; align-items: flex-end; gap: var(--tk-space-0-5); line-height: var(--tk-font-line-height-snug); }
 .planner-cal__lunar { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-regular); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .planner-cal__body .fc-event { cursor: pointer; border-radius: var(--tk-radius-xs); font-size: var(--tk-font-size-xs); }
@@ -253,7 +256,7 @@
   .memo-editor__tag-add > .tk-input, .memo-cats-manage__add > .tk-input { flex: 1 1 10rem; }
 }
 @media (pointer: coarse) {
-  .planner-cal__nav > button, .planner-cal__controls .tk-segmented > label, .memo-editor__bar > .tk-icon-button { min-height: var(--tk-size-touch-target-min); }
+  .planner-cal__nav > button, .memo-editor__bar > .tk-icon-button { min-height: var(--tk-size-touch-target-min); }
   .memo-editor__tag-x { width: var(--tk-size-touch-target-min); height: var(--tk-size-touch-target-min); }
   .memo-editor__tag-x::after { content: none; }
   .memo-editor__tag { height: auto; min-height: var(--tk-size-touch-target-min); }

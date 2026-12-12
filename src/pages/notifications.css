@@ -8,9 +8,10 @@
 .notifications-list { list-style: none; padding: 0; margin: 0; border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); overflow: hidden; }
 .notification-row { display: flex; align-items: center; gap: var(--tk-space-2); padding-right: var(--tk-space-2); }
 .notification-row + .notification-row { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
-/* 안 읽음은 면 전체를 파랗게 칠하지 않고(전 행이 같은 파랑이 되어 강조가 무뎌졌다) 왼쪽 점과 굵은 제목으로 가볍게 알린다. "안 읽음" 글자도 남아 색에 기대지 않는다. */
-.notification-row { position: relative; }
-.notification-row[data-unread="true"]::before { content: ""; position: absolute; left: var(--tk-space-1); top: calc(var(--tk-space-4) + var(--tk-space-1)); width: var(--tk-space-2); height: var(--tk-space-2); border-radius: var(--tk-radius-full); background: var(--tk-color-surface-brand); pointer-events: none; }
+/* 안 읽음은 면 전체를 파랗게 칠하지 않고 굵은 제목과 "● 안 읽음" 표시로 가볍게 알린다.
+   점은 카드 모서리에 따로 띄우지 않고 이 글자 바로 앞에 붙인다. 따로 띄우면 카드 안쪽 여백 밖으로 나가 앞 글자("작업")에 간격 0 으로 닿았다. */
+.notification-row__unread { display: inline-flex; align-items: center; gap: var(--tk-space-1); }
+.notification-row__unread::before { content: ""; flex: none; width: var(--tk-space-1-5); height: var(--tk-space-1-5); border-radius: var(--tk-radius-full); background: var(--tk-color-text-link); }
 .notification-row__link { display: flex; align-items: flex-start; gap: var(--tk-space-3); flex: 1; min-width: 0; padding: var(--tk-space-4); color: var(--tk-color-text-primary); text-decoration: none; }
 .notification-row__link:hover { background: var(--tk-color-action-ghost-bg-hover); }
 .notification-row__link:focus-visible { outline-offset: calc(-1 * var(--tk-focus-ring-width)); }
@@ -22,15 +23,15 @@
 .notification-row__title { font-size: var(--tk-font-size-md); font-weight: var(--tk-font-weight-medium); overflow-wrap: anywhere; }
 .notification-row[data-unread="true"] .notification-row__title { font-weight: var(--tk-font-weight-semibold); }
 .notification-row__description { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
-.notification-row__chevron { display: none; align-self: center; color: var(--tk-color-text-tertiary); flex: none; }
 .notification-row__read { flex: none; min-height: var(--tk-size-touch-target-min); min-width: var(--tk-size-touch-target-min); }
 .notification-row__read span { display: none; }
+/* 읽은 행도 같은 폭의 자리를 비워 둔다. 자리가 없으면 읽은 행의 시간이 액션 폭만큼 오른쪽으로 가서 행마다 시간 열이 달랐다 */
+.notification-row__read:not(.tk-button) { display: block; }
 .notifications-empty { margin: 0; }
 .notifications-empty > .tk-icon { color: var(--tk-color-text-tertiary); }
 .notifications-more { display: flex; justify-content: center; }
 @media (min-width: 640px) {
   .notification-row__icon { display: flex; }
-  .notification-row__chevron { display: block; }
 }
 /* The panel owns the vertical spacing; individual children do not add it again. */
 .notifications-page > [role="tabpanel"] { display: grid; gap: var(--tk-space-4); min-width: 0; }
@@ -39,7 +40,6 @@
 .notification-row__meta time { overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   .notification-row__link { padding: var(--tk-space-3); gap: var(--tk-space-2); }
-  .notification-row[data-unread="true"]::before { top: calc(var(--tk-space-3) + var(--tk-space-1)); }
   .notification-row__meta time { margin-left: 0; }
   .notifications-more > .tk-button { width: 100%; min-height: var(--tk-size-touch-target-min); }
 }

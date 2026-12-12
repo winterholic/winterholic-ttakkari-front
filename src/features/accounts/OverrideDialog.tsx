@@ -60,8 +60,8 @@ export function OverrideBanner({ accounts, pool, onEdit }: { accounts: AccountOu
         {/* 목록을 끌어 바꾼 기본 순서는 저장되지만, 임시 순서가 끝나기 전에는 실제로 쓰이지 않는다. */}
         <p className="override-banner__note">아래 목록을 바꿔도 이 시각까지는 위 순서가 먼저 쓰여요.</p>
         <div className="tk-button-group">
-          <button className="tk-button tk-button--xs tk-button--ghost" type="button" onClick={onEdit}>고치기</button>
-          <button className="tk-button tk-button--xs tk-button--ghost" type="button" aria-busy={off.isPending || undefined} onClick={() => off.mutate()}>지금 끝내기</button>
+          <button className="tk-button tk-button--sm" type="button" onClick={onEdit}>고치기</button>
+          <button className="tk-button tk-button--sm" type="button" aria-busy={off.isPending || undefined} onClick={() => off.mutate()}>지금 끝내기</button>
         </div>
       </div>
     </aside>

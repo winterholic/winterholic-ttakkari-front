@@ -43,9 +43,8 @@ function NotificationRow({ item, busy, onRead }: { item: NotificationOut; busy: 
           <span className="notification-row__title">{item.title}</span>
           {item.body && <span className="notification-row__description">{item.body}</span>}
         </span>
-        <Icon name="chevron-right" className="notification-row__chevron" />
       </Link>
-      {!item.read_at && <Button variant="ghost" className="notification-row__read" disabled={busy} aria-label={`${item.title} 읽음 처리`} onClick={() => onRead(item.id)}>
+      {item.read_at ? <span className="notification-row__read" aria-hidden="true" /> : <Button variant="ghost" className="notification-row__read" disabled={busy} aria-label={`${item.title} 읽음 처리`} onClick={() => onRead(item.id)}>
         <Icon name="check" /><span>읽음</span>
       </Button>}
     </li>

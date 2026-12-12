@@ -6,7 +6,7 @@ import type { ArtifactOut } from "../api/types";
 import { ArtifactViewerHost } from "../features/viewer/ArtifactViewerHost";
 import { FollowupComposer } from "../features/viewer/FollowupComposer";
 import { useIsDesktop } from "../features/viewer/hooks";
-import { PREVIEW_POLL_MS, dayGroup, formatWhen } from "../features/viewer/kinds";
+import { PREVIEW_POLL_MS, dayGroup, formatWhen, glyphTypeForFilename } from "../features/viewer/kinds";
 import { ArtifactRowContent, EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenStates";
 import { useArtifactViewer } from "../features/viewer/useArtifactViewer";
 import { PageHeader } from "../shell/PageHeader";
@@ -29,6 +29,7 @@ interface SessionGroup {
   title: string;
   count: number;
   latest: string;
+  latestName: string;
   running: boolean;
 }
 
@@ -52,7 +53,7 @@ function WorkspaceOverview() {
       if (g) g.count += 1;
       else {
         const x = known.get(a.session_id);
-        byId.set(a.session_id, { id: a.session_id, title: x?.title || "제목 없는 세션", count: 1, latest: a.created_at, running: Boolean(x?.active_run_id) });
+        byId.set(a.session_id, { id: a.session_id, title: x?.title || "제목 없는 세션", count: 1, latest: a.created_at, latestName: a.filename, running: Boolean(x?.active_run_id) });
       }
     }
     return [...byId.values()];
@@ -74,11 +75,12 @@ function WorkspaceOverview() {
             <nav className="tk-list" aria-label="결과물이 있는 세션">
               {groups.map((g) => (
                 <Link key={g.id} className="tk-list__item" to={`/workspace/${g.id}`}>
-                  <span className="tk-glyph" data-type="doc"><Icon name="chat" /></span>
+                  <ArtifactTypeGlyph filename={g.latestName} />
                   <span className="tk-list__body">
                     <span className="tk-list__title">{g.title}</span>
                     <span className="tk-list__meta">
                       <span>결과물 {g.count}개</span>
+                      <span className="workspace-overview__latest" title={g.latestName}>{g.latestName}</span>
                       <span>{formatWhen(g.latest)}</span>
                       {g.running && <span className="tk-badge tk-badge--primary tk-badge--xs">작업 중</span>}
                     </span>
@@ -92,6 +94,12 @@ function WorkspaceOverview() {
       </div>
     </div>
   );
+}
+
+/** 세션은 모두 대화라 말풍선을 반복하면 행이 구별되지 않는다. 가장 최근 결과물의 파일 종류로 행마다 다른 아이콘을 둔다. */
+function ArtifactTypeGlyph({ filename }: { filename: string }) {
+  const g = glyphTypeForFilename(filename);
+  return <span className="tk-glyph" data-type={g.type}><Icon name={g.icon} /></span>;
 }
 
 function SessionWorkspace({ sessionId }: { sessionId: string }) {

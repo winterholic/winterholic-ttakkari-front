@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { buildForest, isActive } from "../features/tasks/buildTree";
@@ -14,6 +14,8 @@ const live = (t: TreeItem) => t.activeBelow > 0 || isActive(t.node.status);
  */
 export function ActiveTasks({ currentId }: { currentId?: string }) {
   const q = useActiveTasks();
+  // 작업 화면은 본문이 같은 트리를 이미 그린다. 사이드바까지 펼치면 같은 줄이 두 번 읽히므로 개수 한 줄로 접는다.
+  const onTasksPage = useLocation().pathname === "/tasks";
   // 지금 보는 세션의 경로를 펼친다. 서고에서 연 옛 일이라 진행 중 목록에 없으면 "지금 보는 일"로 따로 보여 준다.
   const tree = useTaskTree(currentId);
   const path = tree.data?.path.map((n) => n.id);
@@ -46,6 +48,17 @@ export function ActiveTasks({ currentId }: { currentId?: string }) {
   const forest = buildForest(q.data.roots, q.data.nodes);
   const running = forest.filter(live);
   const recent = forest.filter((t) => !live(t));
+  if (onTasksPage) {
+    return (
+      <div className="tk-sidebar__group active-tasks">
+        <p className="tk-sidebar__label">
+          진행 중
+          {running.length > 0 && <span className="tk-numeric">{running.length}</span>}
+        </p>
+        <p className="active-tasks__empty">{running.length > 0 ? "목록은 본문에서 볼 수 있어요" : "실행 중인 작업 없음"}</p>
+      </div>
+    );
+  }
   return (
     <>
       {viewing.length > 0 && (

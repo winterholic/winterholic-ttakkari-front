@@ -192,7 +192,8 @@ export function CalendarPage() {
             return (
               <span className="planner-cal__day-content">
                 <span className="planner-cal__day-num">{day}</span>
-                {compact && <span className="planner-cal__lunar" aria-label={compact}>{compact}</span>}
+                {compact ? <span className="planner-cal__lunar" aria-label={compact}>{compact}</span>
+                  : showLunar && a.view.type === "dayGridMonth" && <span className="planner-cal__lunar" aria-hidden="true">&nbsp;</span>}
               </span>
             );
           }}

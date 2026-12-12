@@ -2,3 +2,9 @@
 @media (min-width: 1024px) {
   .account-order-buttons { display: flex; flex: none; gap: var(--tk-space-0-5); }
 }
+/* 순서 바꾸기는 끌기 손잡이(키보드도 됨)와 번호가 이미 있다. 위·아래 화살표까지 늘 보이면 한 행에 순서 컨트롤이 셋이다.
+   마우스가 있는 기기는 행에 올리거나 키보드가 들어올 때만 보이고, 터치 기기는 끌기가 불편해 늘 보인다. */
+@media (hover: hover) {
+  .account-order-buttons { opacity: 0; }
+  .account-row:is(:hover, :focus-within) .account-order-buttons { opacity: 1; }
+}

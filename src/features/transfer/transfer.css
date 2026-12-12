@@ -63,9 +63,7 @@
    with its button so the iOS file chooser retains its positioning anchor. */
 .transfer__file { overflow: hidden; }
 
-/* 주 행동 하나만 강조한다. 폰은 사진 보관함에서, 마우스·트랙패드가 있는 컴퓨터는 파일 앱에서 고르는 일이 많아 입력 장치로 가른다. */
-@media (pointer: coarse) { .transfer__action[data-source="photos"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); } }
-@media (pointer: fine) { .transfer__action[data-source="files"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); } }
+/* 세 타일은 같은 무게의 행동이다. 입력 장치에 따라 한 칸만 파랗게 칠했더니 폭마다 다른 칸이 "선택됨"처럼 보여, 눌러야 하는 버튼인지 고른 상태인지 모호했다. 강조는 아이콘 색만 둔다. */
 
 /* 보내기 목록 행: 앞의 상태 아이콘 + 이름·진행 + 끝의 행동. 완료되면 저장 폴더를 경로 줄로 보인다. */
 .transfer-row__state { display: inline-grid; place-items: center; flex: none; align-self: flex-start; width: var(--tk-size-icon-md); height: var(--tk-size-icon-md); margin-top: var(--tk-space-0-5); color: var(--tk-color-text-tertiary); }

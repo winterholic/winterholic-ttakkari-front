@@ -15,8 +15,16 @@
 .feature-directory__text > span { font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
 .feature-directory__text > small { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
 .feature-directory__favorite { flex: none; min-width: var(--tk-size-touch-target-min); min-height: var(--tk-size-touch-target-min); }
-.feature-directory__favorite[aria-pressed="true"] { color: var(--tk-color-text-primary); background: var(--tk-color-interactive-selected-bg); }
+/* 별은 모든 행에 반복되므로 조용하게 둔다: 보조색 소형 윤곽선. 켠 것만 브랜드색으로 채워 "즐겨찾기한 행"이 눈에 들어온다.
+   마우스가 있는 기기는 행에 올리거나 키보드로 들어올 때만 보이고(켠 것은 늘 보임), 터치는 늘 보인다(올릴 수 없으므로). */
+.feature-directory__favorite { color: var(--tk-color-text-tertiary); }
+.feature-directory__favorite > .tk-icon { --tk-_icon: var(--tk-size-icon-sm); }
+.feature-directory__favorite[aria-pressed="true"] { color: var(--tk-color-text-brand); }
 .feature-directory__favorite[aria-pressed="true"] > .tk-icon { fill: currentColor; }
+@media (hover: hover) {
+  .feature-directory__favorite[aria-pressed="false"] { opacity: 0; }
+  .feature-directory__row:is(:hover, :focus-within) > .feature-directory__favorite { opacity: 1; }
+}
 .feature-directory__link[aria-current="page"] { background: var(--tk-color-interactive-selected-bg); color: var(--tk-color-interactive-selected-text); }
 @media (hover: hover) { .feature-directory__link:hover { background: var(--tk-color-interactive-hover-overlay); } }
 .feature-directory__link:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: calc(-1 * var(--tk-focus-ring-offset)); }

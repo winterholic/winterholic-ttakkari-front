@@ -90,8 +90,9 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 /* 필터: 데스크톱은 [검색(가변)] [범위] [보기] 한 줄, 폰은 검색 한 줄 + 두 segmented 한 줄(compact). */
 .tasks-page__filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); min-width: 0; }
 .tasks-page__search { flex: 1 1 100%; }
-.tasks-page__segs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-2); flex: 1 1 100%; min-width: 0; }
-.tasks-page__seg { --tk-_h: var(--tk-size-control-sm); flex: none; }
+.tasks-page__segs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); flex: 1 1 100%; min-width: 0; }
+/* 검색창(40)과 같은 높이. 32 로 두면 한 줄에서 세그먼트만 낮아 보였다. 폰에서도 두 세그먼트를 양끝으로 벌리지 않고 왼쪽부터 붙여 빈틈을 한 곳으로 모은다 */
+.tasks-page__seg { --tk-_h: var(--tk-size-control-md); flex: none; }
 @media (min-width: 768px) {
   .tasks-page__search { flex: 1 1 16rem; }
   .tasks-page__segs { flex: none; }
@@ -122,7 +123,12 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 }
 .failed-run__raw[data-prose] { font-family: var(--tk-font-family-sans); }
 .failed-run__title { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-regular) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
-.failed-run__meta { white-space: normal; overflow-wrap: anywhere; }
+/* 경로가 길어도 한 줄로 줄인다(전체는 title). 행마다 줄 수가 달라 행 높이가 106 과 177 로 갈리던 것 */
+.failed-run__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 제목이 곧 "원래 대화 열기"다. 행마다 [다시 시도][열기] 쌍이 반복되던 것을 행동 하나로 줄였다 */
+.failed-run__title > a { color: inherit; text-decoration: underline; text-decoration-color: var(--tk-color-border-strong); text-underline-offset: var(--tk-space-0-5); }
+@media (hover: hover) { .failed-run__title > a:hover { color: var(--tk-color-text-link); text-decoration: underline; } }
+.failed-run__title > a:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); border-radius: var(--tk-radius-xs); }
 .failed-run__time { font-variant-numeric: tabular-nums; }
 .failed-run__actions { display: flex; align-items: center; gap: var(--tk-space-2); }
 @media (min-width: 768px) {
@@ -135,6 +141,10 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 .tasks-row__link { display: flex; align-items: flex-start; gap: var(--tk-component-list-row-gap); flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
 .tasks-row__link:focus-visible, .tasks-hit:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); border-radius: var(--tk-radius-sm); }
 @media (hover: hover) { .tasks-row__link:hover .tk-list__title { color: var(--tk-color-text-link); } }
+.tasks-row__link > .tk-list__end, .tasks-hit > .tk-list__end {
+  align-self: flex-start; align-items: center; height: calc(var(--tk-font-size-md) * var(--tk-font-line-height-normal));
+  font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / 1 var(--tk-font-family-sans); font-variant-numeric: tabular-nums;
+}
 .tasks-row__top { display: flex; align-items: center; gap: var(--tk-space-2); min-width: 0; }
 .tasks-row__top > .tk-list__title { min-width: 0; }
 .tasks-row__tree, .tasks-row__note {

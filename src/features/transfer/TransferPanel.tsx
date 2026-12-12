@@ -127,7 +127,7 @@ export function TransferPanel() {
       <section className="transfer__dest" aria-label="받는 폴더">
         <div className="transfer__dest-head">
           <span className="transfer__dest-label"><Icon name="folder" />받는 폴더 · Mac Studio</span>
-          <Button variant="ghost" size="sm" onClick={() => setPicking(true)} disabled={!top.data}>바꾸기</Button>
+          <Button size="sm" onClick={() => setPicking(true)} disabled={!top.data}>바꾸기</Button>
         </div>
         {destPath ? <PathText path={shortPath(destPath)} className="transfer__dest-path" /> : <span className="transfer__dest-wait">불러오는 중</span>}
       </section>
