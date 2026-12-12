@@ -1,5 +1,5 @@
 // GitHub 탐색 레이아웃 회귀 검사. 디자인 시스템의 ttakkari-layout.check.mjs 는 넘침·잘림·터치 크기를 보지만 아래 네 가지는 보지 못해서 실제로 깨진 채 배포됐다.
-//   1. 저장소 홈 바로가기 타일이 서로 겹침(.gh-tile 이 height:100% 인데 box-sizing 이 content-box 라 padding 만큼 행을 넘었다)
+//   1. (과거) 저장소 홈 바로가기 타일 겹침. 타일을 없애 지금은 개요의 이동 수단이 탭 줄 하나뿐인지만 본다
 //   2. 본문 안 알림 띠(.tk-banner)의 아이콘이 글자 위 줄로 밀리고 <p> 기본 여백이 gap 에 더해져 이중 간격이 됨
 //   3. 코드·diff 칸의 오른쪽 안쪽 여백이 0(디자인 시스템 .tk-diff__table td { padding: 0 } 이 .tk-diff__code 를 덮어씀)
 //   4. 줄바꿈을 켜도 diff hunk 머리글이 white-space: pre 라 가로로 잘림
@@ -27,22 +27,13 @@ const PROFILES = {
 
 // 페이지 안에서 도는 검사들. 각각 문제 문장 배열을 돌려준다.
 const checks = {
-  tiles: () => {
-    const lis = [...document.querySelectorAll('.gh-grid > li')];
-    if (lis.length < 2) return ['바로가기 타일을 찾지 못했다'];
+  // 의도된 변경(U9): 바로가기 2x2 타일을 없앴다. 겹침 검사 대신 개요에 이동 수단이 탭 줄 하나뿐인지 본다.
+  nav: () => {
     const out = [];
-    const rects = lis.map((li) => li.querySelector('.gh-tile').getBoundingClientRect());
-    lis.forEach((li, i) => {
-      const lr = li.getBoundingClientRect();
-      if (rects[i].height > lr.height + 1) out.push(`타일 ${i} 높이 ${Math.round(rects[i].height)} 가 칸 높이 ${Math.round(lr.height)} 를 넘는다`);
-    });
-    for (let i = 0; i < rects.length; i += 1) {
-      for (let j = i + 1; j < rects.length; j += 1) {
-        const a = rects[i];
-        const b = rects[j];
-        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`타일 ${i} 와 ${j} 가 겹친다`);
-      }
-    }
+    if (document.querySelector('.gh-grid, .gh-tile')) out.push('탭 줄과 중복되는 바로가기 타일이 남아 있다');
+    const navs = document.querySelectorAll('nav[aria-label="저장소 메뉴"]');
+    if (navs.length !== 1) out.push(`저장소 메뉴 nav 가 ${navs.length}개다`);
+    else if (navs[0].querySelectorAll('a').length !== 4) out.push('저장소 메뉴 링크가 4개가 아니다');
     return out;
   },
   banners: () => {
@@ -101,7 +92,7 @@ const withNotes = (page) => page.route((u) => /\/api\/github\/repos\/alice\/demo
 const TOUCH_ONLY = new Set(['diff-header-hit', 'input-height']);
 
 const SCENES = [
-  ['tiles', '/github/alice/demo?as=alice', async () => {}, checks.tiles],
+  ['nav', '/github/alice/demo?as=alice', async () => {}, checks.nav],
   ['banners', '/github/alice/demo/pulls?as=alice', async () => {}, checks.banners, withNotes],
   ['code-padding', '/github/alice/demo/code?as=alice&path=src/index.ts', async () => {}, checks.codePadding],
   ['diff-header-hit', '/github/alice/demo/pulls/12?as=alice&tab=files', async () => {}, checks.diffHeaderHit],

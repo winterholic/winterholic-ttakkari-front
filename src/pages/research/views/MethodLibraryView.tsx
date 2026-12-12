@@ -5,7 +5,7 @@ import { Dialog } from '../../../ui/Dialog';
 import { Icon } from '../../../ui/Icon';
 import { useMediaQuery } from '../../../shell/useMediaQuery';
 import { errorText, listMethods } from '../api';
-import { MethodCard } from '../components/MethodCard';
+import { MethodRow } from '../components/MethodRow';
 import { CatalogReview } from '../components/CatalogReview';
 import { MethodDetailDialog } from '../components/MethodDetailDialog';
 import { activeCount, FILTER_KEYS, MethodFilters, readQuery, URL_KEY, type FilterKey } from '../components/MethodFilters';
@@ -75,14 +75,15 @@ export function MethodLibraryView({ ctx }: { ctx: ResearchCtx }) {
         <p className="tk-filterbar__count" role="status">{result.isPending ? '불러오는 중…' : `방법 ${total.toLocaleString('ko-KR')}개 중 ${items.length.toLocaleString('ko-KR')}개 표시`}{result.isFetching && !result.isPending ? ' · 갱신 중' : ''}</p>
       </div>
 
-      <CatalogReview studyId={ctx.studyId} query={query.q ?? ''} onMethod={s => ctx.go({ method: s })}
-        onFailure={(study, experiment, run) => ctx.go({ view: 'analysis', study, experiment, run, method: null })} />
+      <details className="rs-advanced rs-lib__review"><summary>연구 조건으로 방법 검토</summary>
+        <CatalogReview bare studyId={ctx.studyId} query={query.q ?? ''} onMethod={s => ctx.go({ method: s })}
+          onFailure={(study, experiment, run) => ctx.go({ view: 'analysis', study, experiment, run, method: null })} /></details>
       {result.error && <Callout kind="caution">{errorText(result.error)} <Button size="sm" onClick={() => void result.refetch()}>다시 불러오기</Button></Callout>}
-      {result.isPending && <div className="rs-cards" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="tk-skeleton tk-skeleton--block rs-skeleton rs-skeleton--card" />)}</div>}
+      {result.isPending && <div className="tk-stack tk-gap-2" aria-busy="true" aria-label="불러오는 중">{Array.from({ length: 8 }, (_, i) => <div key={i} className="tk-skeleton tk-skeleton--block rs-skeleton rs-skeleton--row" />)}</div>}
       {!result.isPending && !result.error && !items.length && <Empty title={n || query.q ? '조건에 맞는 방법이 없습니다' : '등록된 방법이 없습니다'}
         action={n || query.q ? <Button onClick={clear}>필터 모두 해제</Button> : <Button variant="primary" onClick={() => setCreating(true)}>첫 방법·가설 등록</Button>}>
         {n || query.q ? (multi ? '한 축에서 여러 값을 고른 결과가 비었습니다. 서버가 한 축의 여러 값 선택(OR)을 지원하지 않는 버전이면 이렇게 보일 수 있으니, 축마다 값을 하나만 골라 보세요. ' : '') + '필터를 줄이거나 검색어를 바꿔 보세요. 없는 아이디어는 새 가설로 등록할 수 있습니다.' : '카탈로그가 비어 있습니다. 서버의 카탈로그 동기화를 확인하거나 직접 등록하세요.'}</Empty>}
-      <div className="rs-cards">{items.map(m => <MethodCard key={m.id} method={m} labelOf={label} selected={slug === m.slug} onOpen={() => ctx.go({ method: m.slug })} />)}</div>
+      {items.length > 0 && <ul className="rs-methods" aria-label="방법 목록">{items.map(m => <MethodRow key={m.id} method={m} labelOf={label} selected={slug === m.slug} onOpen={() => ctx.go({ method: m.slug })} />)}</ul>}
       {result.hasNextPage && <div className="rs-more"><Button onClick={() => void result.fetchNextPage()} busy={result.isFetchingNextPage}>더 보기 ({(total - items.length).toLocaleString('ko-KR')}개 남음)</Button></div>}
     </div>
 

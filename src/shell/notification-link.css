@@ -1,6 +1,8 @@
 .notification-link { position: relative; flex: none; min-width: var(--tk-size-touch-target-min); min-height: var(--tk-size-touch-target-min); }
-/* 개수 배지는 버튼 오른쪽 위 모서리에 걸친다. 0 에 붙이면 "99+"(약 38px)가 44px 버튼의 아이콘을 거의 다 덮었다(실기기 채팅 헤더). 헤더 좌우 여백(8) 안에서만 밖으로 나간다. */
+/* 개수 배지는 버튼 오른쪽 위 바깥 모서리에 둔다. 44px 버튼 안 아이콘(약 20px)은 x 12~32, y 12~32 라서
+   "99+"(약 28px)를 0 에 붙이면 아이콘 윗부분을 덮었다. 높이를 줄이고(14px) 버튼 위쪽 -2px 에 두어 아이콘(버튼 안 y 12 부터) 위에 걸치게 하고,
+   가로는 헤더 좌우 여백(8) 안에서만 밖으로 나간다. */
 .notification-link__count {
-  position: absolute; top: 0; right: calc(-1 * var(--tk-space-1)); pointer-events: none;
-  min-width: var(--tk-space-4); height: var(--tk-space-4); padding-inline: var(--tk-space-1); font-size: var(--tk-font-size-xs); line-height: 1;
+  position: absolute; top: calc(-1 * var(--tk-space-0-5)); right: calc(-1 * var(--tk-space-1)); pointer-events: none;
+  min-width: calc(var(--tk-space-4) - var(--tk-space-0-5)); height: calc(var(--tk-space-4) - var(--tk-space-0-5)); padding-inline: var(--tk-space-1); font-size: var(--tk-font-size-xs); line-height: 1;
 }

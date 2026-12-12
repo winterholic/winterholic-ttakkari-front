@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { libOverview } from "../api/client";
 import type { LibScope } from "../api/client";
@@ -12,7 +11,7 @@ import { SCOPES, n } from "../features/contextlib/shared";
 import { KnowledgeTab } from "../features/knowledge/KnowledgeTab";
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
-import { useScrollFade } from "../ui/useScrollFade";
+import { TabList } from "../ui/Tabs";
 import "../features/contextlib/contextlib.css";
 
 type Tab = "evidence" | "overview" | "structure" | "ontology" | "search" | "quality";
@@ -42,16 +41,13 @@ export function ContextLibraryPage() {
     if ("scope" in patch) next.delete("page");
     setParams(next, { replace: true });
   };
-  const tabsRef = useRef<HTMLDivElement>(null);
-  // 탭 6개는 좁은 폰에서 상자보다 길다. 상자 안에서만 스크롤하고, 잘린 쪽은 흐리게 보인다.
-  useScrollFade(tabsRef, "label:has(input:checked)", tab);
   const overview = useQuery({ queryKey: ["ctxlib", "overview", scope], queryFn: () => libOverview(scope) });
   const t = overview.data?.totals;
   return (
     <div className="tk-screen">
       <PageHeader
         title="맥락 도서관"
-        meta={t ? `문서 ${n(t.documents)} · 조각 ${n(t.chunks)} · 기억 ${n(t.memories)} · 엔터티 ${n(t.entities)}` : undefined}
+        meta={t && tab !== "overview" ? `문서 ${n(t.documents)} · 조각 ${n(t.chunks)} · 기억 ${n(t.memories)} · 엔터티 ${n(t.entities)}` : undefined}
         actions={
           <>
             <Link className="tk-icon-button" to="/context-sharing" aria-label="프로젝트 맥락 공유 열기" title="프로젝트 맥락 공유 열기">
@@ -66,14 +62,7 @@ export function ContextLibraryPage() {
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg">
           <div className="cl-page">
-            <div className="tk-segmented tk-segmented--block tk-segmented--scroll" role="radiogroup" aria-label="맥락 도서관 화면" ref={tabsRef}>
-              {TABS.map((x) => (
-                <label key={x.id}>
-                  <input type="radio" name="cl-tab" checked={tab === x.id} onChange={() => set({ tab: x.id === "overview" ? null : x.id })} />
-                  {x.label}
-                </label>
-              ))}
-            </div>
+            <TabList label="맥락 도서관 화면" items={TABS} value={tab} idPrefix="cl-tab" panelId="cl-panel" onChange={(id) => set({ tab: id === "overview" ? null : id })} />
             <div className="cl-scope">
               <span className="cl-note" id="cl-scope-label">범위</span>
               <div className="tk-segmented" role="radiogroup" aria-labelledby="cl-scope-label">
@@ -84,14 +73,16 @@ export function ContextLibraryPage() {
                   </label>
                 ))}
               </div>
-              <span className="cl-note cl-scope__help">{scope === "work" ? "회사·공통 자료만" : scope === "personal" ? "개인·공통 자료만" : "모든 자료"}</span>
+              {scope !== "all" && <span className="cl-note cl-scope__help">{scope === "work" ? "회사·공통 자료만" : "개인·공통 자료만"}</span>}
             </div>
-            {tab === "overview" && <OverviewTab scope={scope} />}
-            {tab === "structure" && <StructureTab scope={scope} />}
-            {tab === "ontology" && <OntologyTab scope={scope} />}
-            {tab === "search" && <SearchLabTab scope={scope} />}
-            {tab === "quality" && <QualityTab scope={scope} />}
-            {tab === "evidence" && <KnowledgeTab key={scope} scope={scope} />}
+            <div role="tabpanel" id="cl-panel" aria-labelledby={`cl-tab-${tab}`} className="cl-panel">
+              {tab === "overview" && <OverviewTab scope={scope} />}
+              {tab === "structure" && <StructureTab scope={scope} />}
+              {tab === "ontology" && <OntologyTab scope={scope} />}
+              {tab === "search" && <SearchLabTab scope={scope} />}
+              {tab === "quality" && <QualityTab scope={scope} />}
+              {tab === "evidence" && <KnowledgeTab key={scope} scope={scope} />}
+            </div>
           </div>
         </div>
       </div>

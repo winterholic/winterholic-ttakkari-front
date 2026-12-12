@@ -440,3 +440,11 @@ it("완료 캐시의 개수가 적어도 전체 문자 예산을 넘기면 오�
   expect(localStorage.getItem("ttakkari:nlm:turns:large-3")).not.toBeNull();
   expect(localStorage.getItem("ttakkari:nlm:turns:large-0")).toBeNull();
 });
+
+it("알 수 없는 state 와 빠진 필드(capabilities·metrics·limits·session·login)에도 연결 상태 카드가 크래시 없이 그려진다", () => {
+  const partial = { ...authStatus(), state: "future_state", capabilities: undefined, metrics: undefined, limits: undefined, session: undefined, login: undefined } as unknown as ReturnType<typeof authStatus>;
+  wrap(<AuthStatusCard status={partial} />);
+  expect(screen.getByText("확인되지 않은 상태")).toBeTruthy();
+  expect(screen.getByText(/future_state/)).toBeTruthy();
+  expect(screen.queryByText("지원 기능")).not.toBeNull();
+});

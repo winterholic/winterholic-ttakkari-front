@@ -1,7 +1,7 @@
 // 비교 시리즈는 서버 compare-series 를 우선 쓴다(normalizeSeries). 응답이 없거나 예전 모양이면
 // 실험 상세(configurations·runs·measurements)에서 직접 계산한 deriveSeries 로 같은 모양을 만든다.
 import { fmtValue, type Direction } from './format';
-import { resolveMetricKey } from './labels';
+import { ORIGIN_LABEL, resolveMetricKey } from './labels';
 import type {
   AblationImpact, CompareSeries, ConfigDiff, Configuration, DeltaBarItem, ExperimentDetail, Measurement, MetricBarGroup, ParetoSeries, RepeatDistributionItem, RunSummary, SweepLineSeries,
 } from './types';
@@ -210,11 +210,11 @@ export function comparabilityCaveats(detail: ExperimentDetail, baselineId: strin
   const runs = detail.runs;
   const cfgs = detail.configurations;
   if (!cfgs.length) return out;
-  if (!baselineId) out.push({ tone: 'warning', text: 'Baseline 설정이 지정되지 않아 개선·퇴보를 계산하지 않았습니다. 기준 설정을 고르세요.' });
+  if (!baselineId) out.push({ tone: 'warning', text: '기준 설정이 지정되지 않아 개선·퇴보를 계산하지 않았습니다. 기준 설정을 고르세요.' });
   const okRuns = runs.filter(r => r.status === 'succeeded');
   if (!okRuns.length) out.push({ tone: 'warning', text: '성공한 실행이 없어 비교할 측정값이 없습니다.' });
   const origins = new Set(runs.map(r => r.execution_origin));
-  if (origins.size > 1) out.push({ tone: 'warning', text: `실행 출처가 섞여 있습니다 (${[...origins].join(', ')}). 따까리 실측과 외부 보고를 같은 조건의 비교로 보지 마세요.` });
+  if (origins.size > 1) out.push({ tone: 'warning', text: `실행 출처가 섞여 있습니다 (${[...origins].map(o => ORIGIN_LABEL[o] ?? o).join(', ')}). 따까리 실측과 외부 보고를 같은 조건의 비교로 보지 마세요.` });
   if (origins.has('migrated_v1')) out.push({ tone: 'info', text: '이전 버전에서 이관된 실행은 환경·반복 정보가 없어 조건 동일성을 확인할 수 없습니다.' });
   const counts = new Map<string, number>();
   cfgs.forEach(c => counts.set(c.id, okRuns.filter(r => r.configuration_id === c.id).length));

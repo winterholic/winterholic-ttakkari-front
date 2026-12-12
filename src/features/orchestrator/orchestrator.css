@@ -17,7 +17,8 @@
   display: flex; align-items: center; gap: var(--tk-space-2); cursor: pointer; list-style: none;
   font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans);
 }
-.report-message summary::-webkit-details-marker { display: none; }
+/* 아이콘·시간이 자리를 정한 한 줄이라 공통 chevron 을 끈다 */
+.report-message summary::-webkit-details-marker, .report-message summary::before { display: none; }
 .report-message summary > .tk-icon { flex: none; --tk-_icon: var(--tk-size-icon-sm); color: var(--tk-color-text-agent); }
 .report-message__titles { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tk-color-text-tertiary); font-weight: var(--tk-font-weight-regular); }
 .report-message summary > .tk-message__time { margin-left: auto; flex: none; }

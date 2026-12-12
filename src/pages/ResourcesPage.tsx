@@ -5,7 +5,7 @@ import { PageHeader } from "../shell/PageHeader";
 export function ResourcesPage() {
   return (
     <div className="tk-screen">
-      <PageHeader title="서버 리소스" meta="Mac Studio 자원 현황 · 4초마다 갱신" />
+      <PageHeader title="서버 리소스" meta="4초마다 갱신" />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg">
           <ResourcesPanel />

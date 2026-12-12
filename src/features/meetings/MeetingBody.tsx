@@ -9,6 +9,7 @@ import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { Select } from "../../ui/Select";
+import { TabList } from "../../ui/Tabs";
 import { errorText } from "../viewer/api";
 import { EmptyState } from "../viewer/screenStates";
 import { AnalysisView, Pending } from "./AnalysisView";
@@ -32,7 +33,7 @@ export function MeetingBody({ m }: { m: MeetingDetail }) {
   const [params, setParams] = useSearchParams();
   const [focus, setFocus] = useState<TranscriptFocus | null>(null);
   // 일곱 탭을 셋으로 줄였다. 예전 주소(?tab=decision 등 항목별 탭)는 요약·분석으로 열린다.
-  // 결정·액션·논의·미해결 수는 요약 화면 맨 위의 바로 가기 칩에서 보인다.
+  // 결정·액션·논의·미해결 수는 요약 아래 바로 가기 줄에서 보인다.
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "summary", label: "요약·분석" },
     { id: "transcript", label: "전사" },
@@ -46,21 +47,17 @@ export function MeetingBody({ m }: { m: MeetingDetail }) {
     <div className="mt-page">
       {!finished && <StatusPanel m={m} a={a} />}
       <ProjectField m={m} a={a}>
-        {finished && !!m.transcript && (
-          <Button size="sm" busy={a.analyze.isPending} onClick={() => a.analyze.mutate()}><Icon name="retry" />다시 분석</Button>
-        )}
+        <div className="mt-meta__actions">
+          {finished && !!m.transcript && (
+            <Button size="sm" variant="ghost" busy={a.analyze.isPending} onClick={() => a.analyze.mutate()}><Icon name="retry" />다시 분석</Button>
+          )}
+          <MeetingSharing key={`${m.id}:${m.scope}`} m={m} />
+        </div>
       </ProjectField>
       <RelatedMeetings m={m} />
-      <MeetingSharing key={`${m.id}:${m.scope}`} m={m} />
-      <div className="tk-segmented tk-segmented--block mt-tabs" role="radiogroup" aria-label="회의록 내용">
-        {tabs.map((t) => (
-          <label key={t.id}>
-            <input type="radio" name="mt-tab" checked={tab === t.id} onChange={() => select(t.id)} />
-            {t.label}
-            {!!t.count && <span className="mt-tabs__count" data-alert={t.id === "proposals" || undefined} aria-label={`${t.count}건`}>{t.count}</span>}
-          </label>
-        ))}
-      </div>
+      <TabList label="회의록 내용" idPrefix="mt-tab" panelId="mt-panel" value={tab} onChange={(id) => select(id as Tab)}
+        items={tabs.map((t) => ({ id: t.id, label: t.label, count: t.count, countLabel: t.count ? `${t.count}건` : undefined }))} />
+      <div id="mt-panel" role="tabpanel" aria-labelledby={`mt-tab-${tab}`} className="mt-panel-body">
       {tab === "summary" && (
         <AnalysisView
           m={m}
@@ -73,6 +70,7 @@ export function MeetingBody({ m }: { m: MeetingDetail }) {
       )}
       {tab === "proposals" && <ProposalsTab m={m} a={a} />}
       {tab === "transcript" && <TranscriptTab key={m.id} m={m} a={a} focus={focus} />}
+      </div>
       {finished && m.vector && <VectorLine v={m.vector} />}
     </div>
   );
@@ -142,13 +140,13 @@ function ProjectField({ m, a, children }: { m: MeetingDetail; a: Actions; childr
   return (
     <div className="mt-meta">
       <div className="tk-field mt-meta__scope">
-        <label className="tk-label" id={`${id}-scope-l`} htmlFor={`${id}-scope`}>범위</label>
+        <label className="tk-sr-only" id={`${id}-scope-l`} htmlFor={`${id}-scope`}>범위</label>
         <Select id={`${id}-scope`} labelledBy={`${id}-scope-l`} size="sm" value={m.scope} options={SCOPE_OPTIONS}
           disabled={isRunning(m.status) || busy}
           onChange={(v) => { if (v !== m.scope) { a.scope.reset(); setTarget(v as MeetingScope); } }} />
       </div>
       <div className="tk-field mt-meta__project">
-        <label className="tk-label" id={`${id}-l`} htmlFor={`${id}-p`}>프로젝트</label>
+        <label className="tk-sr-only" id={`${id}-l`} htmlFor={`${id}-p`}>프로젝트</label>
         <Select id={`${id}-p`} labelledBy={`${id}-l`} size="sm" value={m.project?.id ?? ""} options={projectOptions} disabled={busy}
           onChange={(v) => a.project.mutate(v)} />
       </div>

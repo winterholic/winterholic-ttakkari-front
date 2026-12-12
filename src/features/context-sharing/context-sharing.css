@@ -7,9 +7,9 @@
 .share-section-head > div { display: grid; gap: var(--tk-space-1); }
 .share-projects, .share-drafts, .share-key-list { display: grid; gap: var(--tk-space-2); margin: 0; padding: 0; list-style: none; }
 .share-projects li, .share-key-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-2); padding: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-md); }
-.share-projects a { display: grid; grid-template-columns: minmax(8rem, 1fr) auto auto; align-items: center; gap: var(--tk-space-3); width: 100%; color: inherit; text-decoration: none; }
+.share-projects a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--tk-space-1) var(--tk-space-3); width: 100%; color: inherit; text-decoration: none; }
 .share-projects a:focus-visible { outline: var(--tk-border-width-accent) solid var(--tk-color-action-primary-bg); outline-offset: var(--tk-space-1); border-radius: var(--tk-radius-sm); }
-.share-projects a > strong { font-size: var(--tk-font-size-lg); }
+.share-projects a > strong { font-size: var(--tk-font-size-md); overflow-wrap: anywhere; }
 .share-projects a > span { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
 .share-project-detail { display: grid; gap: var(--tk-space-3); min-width: 0; }
 .share-project-summary { border-color: var(--tk-color-border-default); }
@@ -73,7 +73,7 @@
 @media (max-width: 620px) {
   .share-layout { padding-inline: var(--tk-space-3); }
   .share-section { padding: var(--tk-space-3); }
-  .share-projects a { grid-template-columns: 1fr; gap: var(--tk-space-1); }
+
   .share-project-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .share-key-list li, .share-credential-list li { align-items: flex-start; flex-direction: column; }
   .share-actions > .tk-button { flex: 1 1 8rem; }
@@ -88,3 +88,12 @@
   .share-credential-form > button { width: 100%; }
   .share-publication-content { padding-inline: var(--tk-space-2); }
 }
+
+/* 상태가 첫 줄에서 먼저 읽히고, 나머지 수치는 한 줄 메타로 모은다 */
+.share-pstate { font-weight: var(--tk-font-weight-semibold); }
+.share-projects a > .share-pstate { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.share-projects a > .share-pstate[data-state="active"] { color: var(--tk-color-status-success-text); }
+.share-projects a > .share-pstate[data-state="revoked"] { color: var(--tk-color-status-danger-text); }
+.share-pmeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--tk-space-0-5) var(--tk-space-4); }
+/* 되돌릴 수 없는 조작은 옆의 일반 버튼과 색으로 갈라 둔다. 확인 대화상자는 그대로다 */
+.share-revoke { border-color: var(--tk-color-status-danger-border); color: var(--tk-color-status-danger-text); }

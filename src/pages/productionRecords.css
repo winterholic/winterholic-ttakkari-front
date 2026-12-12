@@ -111,6 +111,17 @@
   }
 }
 
+/* 상세: 결과물이 첫 화면의 주인공이고 요약·과정은 그 아래 보조다 */
+.records-hero { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; }
+.records-hero .records-media video,
+.records-hero .records-media img { max-height: 70dvh; object-fit: contain; background: var(--tk-color-ink-bg); }
+.records-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--tk-space-2); overflow-x: auto; scrollbar-width: none; }
+.records-strip > li { flex: none; }
+.records-strip__item { display: flex; flex-direction: column; gap: var(--tk-space-1); inline-size: 7.5rem; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.records-strip__item img { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--tk-radius-md); background: var(--tk-color-surface-sunken); }
+.records-strip__label { font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.records-strip__time { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
+
 /* 상세 */
 .records-summary,
 .records-panel {

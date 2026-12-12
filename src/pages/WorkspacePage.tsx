@@ -6,7 +6,7 @@ import type { ArtifactOut } from "../api/types";
 import { ArtifactViewerHost } from "../features/viewer/ArtifactViewerHost";
 import { FollowupComposer } from "../features/viewer/FollowupComposer";
 import { useIsDesktop } from "../features/viewer/hooks";
-import { PREVIEW_POLL_MS, formatWhen } from "../features/viewer/kinds";
+import { PREVIEW_POLL_MS, dayGroup, formatWhen } from "../features/viewer/kinds";
 import { ArtifactRowContent, EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenStates";
 import { useArtifactViewer } from "../features/viewer/useArtifactViewer";
 import { PageHeader } from "../shell/PageHeader";
@@ -29,6 +29,7 @@ interface SessionGroup {
   title: string;
   count: number;
   latest: string;
+  running: boolean;
 }
 
 /**
@@ -42,47 +43,52 @@ function WorkspaceOverview() {
     queryFn: () => listSessions({ limit: OVERVIEW_LIMIT, include_archived: true }),
   });
   const groups = useMemo(() => {
-    const titles = new Map((sessions.data ?? []).map((x) => [x.id, x.title]));
+    const known = new Map((sessions.data ?? []).map((x) => [x.id, x]));
     const byId = new Map<string, SessionGroup>();
     // 목록은 최신순이라 처음 만난 결과물의 시각이 그 세션의 마지막 결과물 시각이다.
     for (const a of arts.data ?? []) {
       if (!a.session_id) continue;
       const g = byId.get(a.session_id);
       if (g) g.count += 1;
-      else byId.set(a.session_id, { id: a.session_id, title: titles.get(a.session_id) || "제목 없는 세션", count: 1, latest: a.created_at });
+      else {
+        const x = known.get(a.session_id);
+        byId.set(a.session_id, { id: a.session_id, title: x?.title || "제목 없는 세션", count: 1, latest: a.created_at, running: Boolean(x?.active_run_id) });
+      }
     }
     return [...byId.values()];
   }, [arts.data, sessions.data]);
 
   return (
-    <div className="tk-screen">
-      <PageHeader title="작업 공간" meta={groups.length > 0 ? `결과물이 있는 세션 ${groups.length}` : undefined} />
+    <div className="tk-screen workspace-page">
+      <PageHeader title="작업 공간" meta="세션별 결과물을 열어 보고 이어서 지시해요" />
       <div className="tk-screen__body">
-        <p className="workspace-intro">에이전트가 만든 파일을 세션별로 모아 봐요. 세션을 열면 결과물을 보면서 이어서 지시할 수 있어요.</p>
-        {arts.isLoading && <ListSkeleton rows={3} label="결과물이 있는 세션을 찾는 중" />}
-        {arts.isError && <ErrorState error={arts.error} what="결과물" art="md" onRetry={() => void arts.refetch()} />}
-        {arts.isSuccess && groups.length === 0 && (
-          <EmptyState icon="workspace" art="state-empty" title="아직 결과물이 없어요" actions={<Link className="tk-button tk-button--primary" to="/chat">채팅 시작하기</Link>}>
-            채팅에서 문서·표·이미지 같은 파일을 만들어 달라고 하면 그 세션의 결과물이 여기에 모여요.
-          </EmptyState>
-        )}
-        {arts.isSuccess && groups.length > 0 && (
-          <nav className="tk-list" aria-label="결과물이 있는 세션">
-            {groups.map((g) => (
-              <Link key={g.id} className="tk-list__item" to={`/workspace/${g.id}`}>
-                <span className="tk-glyph" data-type="doc"><Icon name="chat" /></span>
-                <span className="tk-list__body">
-                  <span className="tk-list__title">{g.title}</span>
-                  <span className="tk-list__meta">
-                    <span>결과물 {g.count}</span>
-                    <span>{formatWhen(g.latest)}</span>
+        <div className="tk-container tk-container--sm workspace-overview">
+          {arts.isLoading && <ListSkeleton rows={3} label="결과물이 있는 세션을 찾는 중" />}
+          {arts.isError && <ErrorState error={arts.error} what="결과물" art="md" onRetry={() => void arts.refetch()} />}
+          {arts.isSuccess && groups.length === 0 && (
+            <EmptyState icon="workspace" art="state-empty" title="아직 결과물이 없어요" actions={<Link className="tk-button tk-button--primary" to="/chat">채팅 시작하기</Link>}>
+              채팅에서 문서·표·이미지 같은 파일을 만들어 달라고 하면 그 세션의 결과물이 여기에 모여요.
+            </EmptyState>
+          )}
+          {arts.isSuccess && groups.length > 0 && (
+            <nav className="tk-list" aria-label="결과물이 있는 세션">
+              {groups.map((g) => (
+                <Link key={g.id} className="tk-list__item" to={`/workspace/${g.id}`}>
+                  <span className="tk-glyph" data-type="doc"><Icon name="chat" /></span>
+                  <span className="tk-list__body">
+                    <span className="tk-list__title">{g.title}</span>
+                    <span className="tk-list__meta">
+                      <span>결과물 {g.count}개</span>
+                      <span>{formatWhen(g.latest)}</span>
+                      {g.running && <span className="tk-badge tk-badge--primary tk-badge--xs">작업 중</span>}
+                    </span>
                   </span>
-                </span>
-                <span className="tk-list__end"><Icon name="chevron-right" /></span>
-              </Link>
-            ))}
-          </nav>
-        )}
+                  <span className="tk-list__end"><Icon name="chevron-right" /></span>
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -113,17 +119,28 @@ function SessionWorkspace({ sessionId }: { sessionId: string }) {
     }
   }, [desktop, current, items, setParams]);
 
-  const [ready, noPreview] = useMemo(() => {
-    const r: ArtifactOut[] = [];
-    const n: ArtifactOut[] = [];
-    for (const a of items) (a.preview_status === "failed" || a.preview_status === "unavailable" || a.kind === "other" || a.export_policy !== "allow" ? n : r).push(a);
-    return [r, n];
+  // 날짜 묶음 + 미리보기를 못 여는 것. 목록은 이 세션 것뿐이라 "이 세션" 같은 말은 붙이지 않는다.
+  const groups = useMemo(() => {
+    const out: { label: string; items: ArtifactOut[] }[] = [];
+    const none: ArtifactOut[] = [];
+    for (const a of items) {
+      if (a.preview_status === "failed" || a.preview_status === "unavailable" || a.kind === "other" || a.export_policy !== "allow") {
+        none.push(a);
+        continue;
+      }
+      const label = dayGroup(a.created_at);
+      const last = out[out.length - 1];
+      if (last?.label === label) last.items.push(a);
+      else out.push({ label, items: [a] });
+    }
+    if (none.length > 0) out.push({ label: "미리보기 없음", items: none });
+    return out;
   }, [items]);
 
   const title = session.data?.title;
   return (
-    <div className="tk-screen">
-      <PageHeader title="작업 공간" meta={title ? `${title}${arts.isSuccess ? ` · 결과물 ${items.length}` : ""}` : undefined} />
+    <div className="tk-screen workspace-page">
+      <PageHeader title="작업 공간" meta={title} />
       <ArtifactViewerHost
         alwaysOpen
         panel={current ? { id: PANEL_ID, labelledBy: `tab-${current}` } : undefined}
@@ -132,12 +149,9 @@ function SessionWorkspace({ sessionId }: { sessionId: string }) {
         placeholder={items.length === 0 ? <p>결과물이 생기면 여기에서 바로 열려요.</p> : undefined}
       >
         <div className="tk-screen__body">
-          <div className="workspace-intro workspace-intro--session">
-            <span>이 세션에서 만든 결과물이에요. 눌러서 보고 이어서 지시할 수 있어요.</span>
-            <span className="workspace-intro__links">
-              <Link to="/workspace">다른 세션</Link>
-              <Link to={`/chat/${sessionId}`}>대화 보기</Link>
-            </span>
+          <div className="workspace-nav">
+            <Link to="/workspace"><Icon name="chevron-left" />세션 목록</Link>
+            <Link to={`/chat/${sessionId}`}>대화 보기</Link>
           </div>
           {arts.isLoading && <ListSkeleton label="결과물을 불러오는 중" />}
           {arts.isError && <ErrorState error={arts.error} what="결과물" art="md" onRetry={() => void arts.refetch()} />}
@@ -157,7 +171,7 @@ function SessionWorkspace({ sessionId }: { sessionId: string }) {
             </EmptyState>
           )}
           {arts.isSuccess && items.length > 0 && (
-            <ArtifactTabs groups={[{ label: "방금 · 이 세션", items: ready }, { label: "미리보기 없음", items: noPreview }]} />
+            <ArtifactTabs groups={groups} />
           )}
         </div>
       </ArtifactViewerHost>

@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '../shell/PageHeader';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
+import { TabList } from '../ui/Tabs';
 import { errorText, listStudies, setResearchScope, type ResearchScope } from './research/api';
 import { StudyFormModal } from './research/components/RecordForms';
 import { Callout } from './research/components/parts';
@@ -55,21 +56,11 @@ export function ResearchPage() {
     studies: studies.data ?? [], study, go, openStudyForm: () => setCreating(true),
   }), [view, scope, studyId, params, studies.data, study, go]);
 
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = VIEWS.findIndex(v => v.id === view);
-    const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? VIEWS.length - 1 : -1;
-    if (n < 0) return;
-    e.preventDefault();
-    const target = VIEWS[(n + VIEWS.length) % VIEWS.length].id;
-    go({ view: target });
-    requestAnimationFrame(() => document.getElementById(`rs-tab-${target}`)?.focus());
-  };
-
   return <div className="tk-screen">
     <PageHeader title="AI Research Lab" meta={study ? study.title : '방법을 고르고, 실험하고, 결과를 비교하는 연구 공간'} />
     <div className="tk-screen__body"><div className="tk-container tk-container--lg research">
       <div className="rs-context">
-        <div className="tk-field rs-context__study"><label className="tk-label" id="rs-study-l" htmlFor="rs-study">연구</label>
+        <div className="tk-field rs-context__study"><label className="tk-label tk-sr-only" id="rs-study-l" htmlFor="rs-study">연구</label>
           <Select id="rs-study" labelledBy="rs-study-l" value={studyId ?? ''} options={[{ value: '', label: studies.isPending ? '불러오는 중…' : '연구를 고르지 않음' }, ...(studies.data ?? []).map(s => ({ value: s.id, label: s.title }))]} onChange={v => go({ study: v || null })} /></div>
         <div className="tk-segmented rs-context__scope" role="radiogroup" aria-label="범위">
           <label><input type="radio" name="rs-scope" checked={scope === 'personal'} disabled={!!study} onChange={() => go({ scope: null })} />개인</label>
@@ -78,9 +69,7 @@ export function ResearchPage() {
         <Button onClick={() => setCreating(true)}>새 연구</Button>
       </div>
       {studies.error && <Callout kind="caution">{errorText(studies.error)} <Button size="sm" onClick={() => void studies.refetch()}>다시 불러오기</Button></Callout>}
-      <div className="tk-tablist rs-tabs" role="tablist" aria-label="연구소 화면">
-        {VIEWS.map(v => <button key={v.id} id={`rs-tab-${v.id}`} className="tk-tab" role="tab" aria-selected={view === v.id} aria-controls="rs-panel" tabIndex={view === v.id ? 0 : -1} onClick={() => go({ view: v.id })} onKeyDown={onKey}>{v.label}</button>)}
-      </div>
+      <TabList label="연구소 화면" idPrefix="rs-tab" panelId="rs-panel" value={view} onChange={id => go({ view: id as ViewId })} items={VIEWS} />
       <div className="tk-tabpanel rs-panel" role="tabpanel" id="rs-panel" aria-labelledby={`rs-tab-${view}`}>
         {view === 'dashboard' && <DashboardView ctx={ctx} />}
         {view === 'library' && <MethodLibraryView ctx={ctx} />}

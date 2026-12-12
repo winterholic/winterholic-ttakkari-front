@@ -9,7 +9,8 @@ import { KEY } from '../hooks';
 import { ORIGIN_LABEL } from '../labels';
 import type { MetricMeta } from '../series';
 import type { BestResult, ExperimentDetail } from '../types';
-import { Callout } from './parts';
+import { Badge } from '../../../ui/Badge';
+import { Callout, ResearchRow } from './parts';
 
 interface Props { studyId: string; detail: ExperimentDetail; metrics: MetricMeta[]; primaryMetric: string; studyGoal?: string; adopted: BestResult[]; valueOf: (configId: string, metricKey: string) => number | null }
 
@@ -52,7 +53,9 @@ export function BestResultPanel({ studyId, detail, metrics, primaryMetric, study
   });
   if (!cfgs.length) return <Callout kind="note">성공한 실행이 없어 채택할 설정이 없습니다. 실패·취소한 실행은 위 목록에 그대로 남아 있습니다.</Callout>;
   return <div className="rs-form">
-    {adopted.length > 0 && <div><h4>이미 기록된 결정</h4><ul className="rs-rellist">{adopted.map(b => <li key={b.id}><strong>{b.status === 'adopted' ? '채택' : b.status === 'rejected' ? '기각' : '대체됨'}</strong> · {bestLabel(b)}{adoptionBasis(b).map(t => <span key={t} className="rs-muted"> · {t}</span>)}<p className="rs-prose rs-prewrap">{b.rationale}</p></li>)}</ul></div>}
+    {adopted.length > 0 && <div><h4>이미 기록된 결정</h4><ul className="rs-rows">{adopted.map(b => <ResearchRow key={b.id} full title={bestLabel(b)}
+      badges={<Badge tone={b.status === 'adopted' ? 'success' : b.status === 'rejected' ? 'danger' : undefined}>{b.status === 'adopted' ? '채택' : b.status === 'rejected' ? '기각' : '대체됨'}</Badge>}
+      sub={<><span className="rs-muted">{adoptionBasis(b).join(' · ')}</span><span className="rs-prewrap">{b.rationale}</span></>} />)}</ul></div>}
     <div className="rs-form__grid">
       <div className="tk-field"><label className="tk-label" id="br-c">대상 설정</label><Select id="br-cs" labelledBy="br-c" value={cfg} options={cfgs.map(c => ({ value: c.id, label: c.label }))} onChange={v => { setCfg(v); setRunId(''); }} /></div>
       <div className="tk-field"><label className="tk-label" id="br-r">대표 실행</label><Select id="br-rs" labelledBy="br-r" value={run?.id ?? ''} options={runsOf.map(r => ({ value: r.id, label: `반복 ${r.repeat_index} · ${ORIGIN_LABEL[r.execution_origin] ?? r.execution_origin}` }))} onChange={setRunId} /></div>

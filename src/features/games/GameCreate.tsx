@@ -56,7 +56,7 @@ export function GameCreate({ onCreated }: { onCreated: (out: GameCreateOut) => v
       <textarea
         id="game-idea"
         className="tk-textarea"
-        rows={3}
+        rows={2}
         maxLength={MAX_IDEA_CHARS}
         value={idea}
         onChange={(e) => setIdea(e.target.value)}
@@ -102,11 +102,14 @@ export function GameCreate({ onCreated }: { onCreated: (out: GameCreateOut) => v
         </div>
       </details>
       {create.isError && <p className="tk-error" role="alert">{errorText(create.error).message}</p>}
-      <Button type="submit" variant="primary" block busy={create.isPending} disabled={!ready}>
-        <Icon name="sparkles" />
-        <span>{create.isPending ? "게임을 만드는 중" : "게임 만들기"}</span>
-      </Button>
-      <p className="tk-help">저장소를 만들고 AI가 처음부터 개발해요. 끝나면 자동으로 빌드되어 바로 플레이할 수 있어요.</p>
+      <div className="game-create__submit">
+        <Button type="submit" variant="primary" busy={create.isPending} disabled={!ready}>
+          <Icon name="sparkles" />
+          <span>{create.isPending ? "게임을 만드는 중" : "게임 만들기"}</span>
+        </Button>
+        {/* 비활성의 이유를 버튼 옆에서 알린다. 입력하면 켜진다. */}
+        <p className="tk-help" role="status">{ready ? "저장소를 만들고 AI가 처음부터 개발해요. 끝나면 자동으로 빌드돼요." : "아이디어를 적으면 만들기가 켜져요."}</p>
+      </div>
     </form>
   );
 }

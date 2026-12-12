@@ -137,7 +137,7 @@ it("부가 기능에서 발견되고 첫 화면에 7개 그룹 카드를 보여 
     "Claude 하네스 열기", "Codex 하네스 열기", "Muse 하네스 열기", "Qwen Code 하네스 열기", "Antigravity 하네스 열기", "따까리 하네스 열기", "프로젝트별 하네스 열기",
   ]);
   const claude = cards[0].textContent ?? "";
-  expect(claude).toContain("설정 있음");
+  expect(claude).not.toContain("설정 있음");
   expect(claude).toContain("항목 330");
   expect(claude).toContain("경고 2");
   expect(cards[6].textContent).toContain("프로젝트 16개");

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { systemResourceHistory, systemResources } from "../../api/client";
 import type { ResourceHistory, ResourceHistoryPoint, ResourceHistoryRange, ResourceProcess } from "../../api/client";
+import { StatItem, StatStrip } from "../../ui/StatStrip";
 import { errorText } from "../viewer/api";
 import "./resources.css";
 
@@ -65,6 +66,13 @@ function Bar({ percent, label, size = "lg" }: { percent: number; label: string; 
       style={{ "--tk-progress": Math.min(1, Math.max(0, percent / 100)) } as React.CSSProperties}
     />
   );
+}
+
+/** 정상은 색 없이, 임계 초과만 의미색. 값이 없으면 "—" 로 두고 0% 와 섞지 않는다. */
+function pctItem(label: string, percent: number | null | undefined, sub?: React.ReactNode) {
+  const lv = percent == null ? "ok" : level(percent);
+  return <StatItem label={label} value={percent == null ? "—" : `${percent.toFixed(percent < 10 ? 1 : 0)}%`} sub={sub}
+    tone={lv === "danger" ? "negative" : lv === "warn" ? "warning" : undefined} />;
 }
 
 function Gauge({ title, percent, children }: { title: string; percent: number | null; children: React.ReactNode }) {
@@ -305,6 +313,15 @@ export function ResourcesPanel() {
       </p>
       {q.isError && !d && <p className="tk-error" role="alert">{errorText(q.error).message}</p>}
 
+      {d && (
+        <StatStrip label="자원 사용 현황" columns={4}>
+          {pctItem("CPU", d.cpu.percent, `부하 ${d.cpu.load_avg[0]?.toFixed(2) ?? "—"}`)}
+          {pctItem("메모리", d.memory.percent, `가용 ${bytes(d.memory.available)}`)}
+          {pctItem("GPU", d.gpu?.status === "available" ? d.gpu.percent : null, d.gpu?.status === "available" ? undefined : "측정 안 됨")}
+          {pctItem("디스크", d.disks.length ? Math.max(...d.disks.map((k) => k.percent)) : null, d.disks.length ? `남음 ${bytes(Math.min(...d.disks.map((k) => k.free)))}` : undefined)}
+        </StatStrip>
+      )}
+
       <div className="res__tabs-wrap">
         <div className="tk-tablist res__tabs" role="tablist" aria-label="서버 리소스 부문">
           {RESOURCE_TABS.map((t, idx) => (
@@ -324,7 +341,7 @@ export function ResourcesPanel() {
             </button>
           ))}
         </div>
-        <div className="res-history__ranges" role="group" aria-label="자원 기록 기간">
+        <div className="res-history__ranges" role="group" aria-label="자원 기록 기간" hidden={tab === "system"}>
           {HISTORY_RANGES.map((item) => (
             <button
               key={item.value}
@@ -372,13 +389,13 @@ export function ResourcesPanel() {
             </>}
             side={<>
             <section className="res-cores" aria-label="CPU 코어별 사용률">
-              <h3 className="res-section-title">CPU 코어별</h3>
+              <h3 className="res-section-title">CPU 코어별 사용률</h3>
               <ol className="res-cores__grid">
                 {d.cpu.per_core.map((p, i) => (
                   <li key={i} className="res-core" data-level={level(p)}>
                     <span className="res-core__label">{i + 1}</span>
                     <Bar percent={p} label={`코어 ${i + 1}`} size="sm" />
-                    <span className="res-core__pct">{Math.round(p)}</span>
+                    <span className="res-core__pct">{Math.round(p)}%</span>
                   </li>
                 ))}
               </ol>
@@ -408,7 +425,7 @@ export function ResourcesPanel() {
               <Gauge title="메모리" percent={d.memory.percent}>
                 <span>{bytes(d.memory.used)} / {bytes(d.memory.total)} · 가용 {bytes(d.memory.available)}</span>
                 <span className="res-inline">
-                  {pressure && <span className={`tk-badge tk-badge--${pressure.tone}`}>{pressure.text}</span>}
+                  {pressure && (pressure.tone === "success" ? <span>{pressure.text}</span> : <span className={`tk-badge tk-badge--${pressure.tone}`}>{pressure.text}</span>)}
                   <span>스왑 {d.memory.swap.total > 0 ? `${bytes(d.memory.swap.used)} / ${bytes(d.memory.swap.total)}` : "사용 안 함"}</span>
                 </span>
               </Gauge>

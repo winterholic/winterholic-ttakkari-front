@@ -114,7 +114,7 @@ export function ReverseDetailPage() {
   });
   return (
     <div className="tk-screen">
-      <PageHeader title={data?.kind === "reconstruction" ? "리버스 작업" : "이전 분석 기록"} meta={data ? data.target : "리버스 엔지니어링"}
+      <PageHeader title={data?.kind === "reconstruction" ? "리버스 작업" : "이전 분석 기록"} meta={data?.target}
         actions={<IconButton aria-label="목록으로" onClick={() => void navigate("/reverse")}><Icon name="back" /></IconButton>} />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg">

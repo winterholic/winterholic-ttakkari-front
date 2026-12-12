@@ -2,13 +2,24 @@ import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { libOverview } from "../../api/client";
 import type { EntityType, LibScope } from "../../api/client";
+import { StatStrip } from "../../ui/StatStrip";
 import { ListSkeleton } from "../viewer/screenStates";
 import {
-  BarList, CATEGORY_COLOR, CATEGORY_ORDER, KIND_LABEL, LibError, MEMORY_SOURCE_LABEL, ScopeBadge, Section, Stat, TYPE_COLOR, TYPE_LABEL,
+  BarList, CATEGORY_COLOR, CATEGORY_ORDER, KIND_LABEL, LibError, MEMORY_SOURCE_LABEL, Section, Stat, TYPE_COLOR, TYPE_LABEL,
   ago, categoryLabel, n, scopeLabel, shortPath, when,
 } from "./shared";
 
 const NEUTRAL = "var(--tk-color-chart-categorical-1)";
+
+/** 상태 점은 예외(주의)일 때만 색을 입힌다. 정상은 옅은 점이라 목록이 신호등처럼 보이지 않는다. */
+function StatusRow({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "ok" | "warn" }) {
+  return (
+    <div className="cl-status__row" data-tone={tone}>
+      <dt><span className="cl-status__dot" aria-hidden />{label}</dt>
+      <dd>{value}{hint && <span className="cl-status__hint"> {hint}</span>}</dd>
+    </div>
+  );
+}
 
 export function OverviewTab({ scope }: { scope: LibScope }) {
   const q = useQuery({ queryKey: ["ctxlib", "overview", scope], queryFn: () => libOverview(scope) });
@@ -30,15 +41,15 @@ export function OverviewTab({ scope }: { scope: LibScope }) {
   const maxChunks = Math.max(1, ...rows.map((r) => r.chunks));
   return (
     <div className="cl-stack">
-      <Section id="cl-ov-totals" title="한눈에" hint="아래 숫자는 위에서 고른 범위 기준이에요. 회사 범위는 회사·공통 자료만 세요.">
-        <div className="cl-stats">
+      <Section id="cl-ov-totals" title="한눈에" hint="위에서 고른 범위 기준이에요. 회사 범위는 회사·공통 자료만 세요.">
+        <StatStrip label="색인 규모" columns={6}>
           <Stat label="출처" value={n(t.sources)} hint={t.enabled_sources !== t.sources ? `사용 중 ${t.enabled_sources}` : "폴더·파일"} />
           <Stat label="문서" value={n(t.documents)} />
           <Stat label="조각" value={n(t.chunks)} hint="검색 단위" />
           <Stat label="기억" value={n(t.memories)} hint="보관 안 한 것" />
           <Stat label="엔터티" value={n(t.entities)} />
           <Stat label="관계" value={n(t.relations)} hint={t.entities ? `엔터티당 ${(t.relations / t.entities).toFixed(1)}` : undefined} tone={t.entities > 5 && t.relations < t.entities / 2 ? "warn" : undefined} />
-        </div>
+        </StatStrip>
       </Section>
 
       <Section id="cl-ov-cat" title="종류별 분량" hint="막대 길이는 조각 수예요. 범위별 수는 오른쪽에 적었어요.">
@@ -60,7 +71,7 @@ export function OverviewTab({ scope }: { scope: LibScope }) {
               {r.scopes.length > 0 && (
                 <span className="cl-cats__scopes">
                   {r.scopes.map((s) => (
-                    <span key={s.scope}><ScopeBadge scope={s.scope} /> 조각 {n(s.chunks)}</span>
+                    <span key={s.scope}>{scopeLabel(s.scope)} {n(s.chunks)}</span>
                   ))}
                 </span>
               )}
@@ -75,12 +86,12 @@ export function OverviewTab({ scope }: { scope: LibScope }) {
       </Section>
 
       <Section id="cl-ov-index" title="색인 상태">
-        <div className="cl-stats cl-stats--sm">
-          <Stat label="마지막 색인" value={ago(o.last_indexed_at)} hint={when(o.last_indexed_at)} />
-          <Stat label="아직 색인 안 된 출처" value={n(o.never_indexed)} tone={o.never_indexed ? "warn" : undefined} />
-          <Stat label="오류 있는 출처" value={n(o.error_sources.length)} tone={o.error_sources.length ? "warn" : undefined} />
-          <Stat label="검색 방식" value="키워드" hint="임베딩 없음, 부분 일치" />
-        </div>
+        <dl className="cl-status" aria-label="색인 상태">
+          <StatusRow label="마지막 색인" value={ago(o.last_indexed_at)} hint={when(o.last_indexed_at)} />
+          <StatusRow label="아직 색인 안 된 출처" value={n(o.never_indexed)} tone={o.never_indexed ? "warn" : "ok"} />
+          <StatusRow label="오류 있는 출처" value={n(o.error_sources.length)} tone={o.error_sources.length ? "warn" : "ok"} />
+          <StatusRow label="검색 방식" value="키워드" hint="임베딩 없음, 부분 일치" />
+        </dl>
         {o.error_sources.length > 0 && (
           <ul className="tk-list" aria-label="색인 오류가 있는 출처">
             {o.error_sources.map((s) => (
@@ -89,8 +100,7 @@ export function OverviewTab({ scope }: { scope: LibScope }) {
                   <span className="tk-list__body">
                     <span className="tk-list__title tk-mono">{shortPath(s.path)}</span>
                     <span className="tk-list__meta">
-                      <ScopeBadge scope={s.scope} />
-                      <span>{categoryLabel(s.category)}</span>
+                      <span>{scopeLabel(s.scope)} · {categoryLabel(s.category)}</span>
                       <span>마지막 시도 {when(s.last_indexed_at)}</span>
                     </span>
                     <span className="tk-error">{s.last_error}</span>

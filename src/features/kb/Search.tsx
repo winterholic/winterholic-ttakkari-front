@@ -29,7 +29,7 @@ export function SearchBox({ value, onSubmit, mode, onMode }: { value: string; on
   return <div className="kb3-searchrow">
     <form className="kb-search" role="search" onSubmit={(e) => { e.preventDefault(); onSubmit(text.trim()); }}>
       <Icon name="search" />
-      <input className="tk-input" type="search" aria-label="지식 도서관 검색" placeholder="질문이나 키워드 (예: 디플로이먼트가 관리하는 레플리카셋의 역할)" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
+      <input className="tk-input" type="search" aria-label="지식 도서관 검색" placeholder="질문이나 키워드로 문서 찾기" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
       <Button variant="primary" type="submit">검색</Button>
     </form>
     <div className="kb3-mode"><span id="kb3-mode-l" className="kb-note">검색 방식</span>

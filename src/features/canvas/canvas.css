@@ -97,7 +97,13 @@
   display: flex; align-items: center; gap: var(--tk-space-2); width: min(calc(100% - 2 * var(--tk-space-4)), var(--tk-size-container-sm)); cursor: default;
 }
 .home__search { position: relative; flex: 1 1 auto; min-width: 0; }
-.home__search .tk-input { box-shadow: var(--tk-shadow-sm); background: var(--tk-color-surface-raised); }
+/* 검색은 보조 기능이다. 입력창(지시)보다 시선이 덜 가도록 한 단계 낮은 높이·옅은 테두리·그림자 없음. */
+.home__search .tk-input { --tk-_h: var(--tk-size-control-sm); background: var(--tk-color-surface-raised); border-color: var(--tk-color-border-subtle); }
+.home__search .tk-input-wrap > .tk-icon { color: var(--tk-color-text-tertiary); }
+.home__hint {
+  margin: 0 0 var(--tk-space-2); padding-inline: var(--tk-space-4); text-align: center; pointer-events: none;
+  color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans);
+}
 .home__pins { flex: none; }
 .home__pins > .tk-icon { --tk-_icon: var(--tk-size-icon-sm); }
 .home__results {

@@ -13,7 +13,7 @@ it("납품된 컷은 alt 가 빈 장식 이미지로 크기 속성과 2x 를 갖
   expect(img.getAttribute("alt")).toBe("");
   expect(img.getAttribute("width")).toBe("480");
   expect(img.getAttribute("srcset")).toBe("/art/state-empty-480.webp 480w, /art/state-empty-960.webp 960w");
-  expect(img.getAttribute("sizes")).toBe("96px");
+  expect(img.getAttribute("sizes")).toBe("72px");
 });
 
 it("목록에 없는 키는 이미지를 요청하지 않고 같은 크기의 자리만 남긴다", () => {

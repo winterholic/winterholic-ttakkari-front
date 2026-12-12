@@ -26,6 +26,21 @@
 /* 줄바꿈을 켜도 hunk 머리글(@@ … 함수명)은 white-space: pre 라 가로로 잘린다. 같이 줄바꿈한다 */
 .gh-diff[data-wrap] .tk-diff__hunk > td { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* PR 머리글: 카드 없이 한 덩어리로 읽는다. 통계는 값 앞에 라벨을 붙인 한 줄이다 */
+.gh-pull { gap: var(--tk-space-4); }
+.gh-pull__head { display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; padding-bottom: var(--tk-space-4); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+.gh-pull__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-1) var(--tk-space-2); margin: 0; }
+.gh-pull__stats { gap: var(--tk-space-1) var(--tk-space-4); }
+.gh-pull__stats > div { flex-direction: row; align-items: baseline; gap: var(--tk-space-1-5); }
+.gh-pull__stats dd { font-family: var(--tk-font-family-mono); }
+.gh-pull__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tk-space-1) var(--tk-space-3); }
+.gh-pull__desc { min-width: 0; }
+.gh-pull__desc > summary { cursor: pointer; padding-block: var(--tk-space-1); color: var(--tk-color-text-secondary); font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
+.gh-pull__desc[open] > summary { margin-bottom: var(--tk-space-2); }
+/* 경로 옆에 붙던 +/- 요약을 오른쪽 끝으로 밀어 줄 맞춘다 */
+.gh-diff .tk-diff__path { flex: 1 1 auto; }
+.gh-wrap-toggle[aria-pressed="true"] { background: var(--tk-color-surface-subtle); color: var(--tk-color-text-primary); }
+
 /* 이슈 댓글 */
 .gh-comments { display: flex; flex-direction: column; gap: var(--tk-space-3); margin: 0; padding: 0; list-style: none; }
 .gh-comment { display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; padding: var(--tk-space-3) var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }

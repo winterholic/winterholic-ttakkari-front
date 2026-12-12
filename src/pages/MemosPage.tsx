@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { listMemos, listMemoTags } from "../api/client";
-import type { MemoCategory } from "../api/client";
 import { CategoryDot, CategoryManager, useMemoCategories } from "../features/planner/MemoCategories";
 import { MemoEditor } from "../features/planner/MemoEditor";
 import { ScopeBadge } from "../features/planner/scope";
@@ -12,6 +11,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { useMediaQuery } from "../shell/useMediaQuery";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import "./planner.css";
 
 /** 검색어가 멈춘 뒤에만 서버에 묻는다. */
@@ -25,10 +25,11 @@ function useDebounced<T>(value: T, ms = 300): T {
 }
 
 /**
- * 메모 상세·편집은 모바일에서 페이지, 데스크톱에서 가운데 모달로 연다.
+ * 메모 상세·편집은 모바일에서 페이지, 넓은 화면(1024 이상)에서 목록 옆 편집 칸, 그 사이 폭에서 가운데 모달로 연다.
  * `/memos/new` 는 아직 저장 전인 새 메모다. 편집기를 떠나면 남은 변경을 바로 저장한다.
  *
- * 거르기는 세 겹이다: 카테고리(하나 고르기, 맨 위 칩 줄) → 태그(여러 개, 모두 가진 메모만) → 검색어.
+ * 거르기: 검색 한 줄, 카테고리 탭 한 줄(하나 고르기), 태그는 접히는 보조 거르기(여러 개, 모두 가진 메모만).
+ * 접어 둬도 고른 태그는 칩으로 남아 바로 풀 수 있다.
  * 카테고리·태그는 주소(`?c=`, `?t=`)에 두어 메모를 열고 닫거나 새로 고쳐도 보던 자리가 그대로다.
  * 새 메모는 지금 고른 카테고리로 시작한다.
  */
@@ -42,6 +43,9 @@ export function MemosPage() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
   const [manage, setManage] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
+  // 편집 칸을 목록 옆에 둘 만큼 넓은지. 사이드바(17.5rem)를 빼고도 목록 22rem + 편집 칸이 읽기 폭을 갖는 경계다.
+  const wide = useMediaQuery("(min-width: 1024px)");
   const search = useDebounced(q.trim());
   const category = params.get("c") ?? undefined; // 카테고리 id 또는 "none"(미분류)
   const tags = params.getAll("t");
@@ -85,6 +89,12 @@ export function MemosPage() {
   const tagNames = [...tags, ...(tagCounts.data?.tags ?? []).map((t) => t.name).filter((n) => !tags.includes(n))];
   const current = category && category !== "none" ? catById.get(category) : undefined;
   const showCategoryOnItems = !category && catList.length > 0;
+  const catTabs = [
+    { id: "all", label: "전체", count: cats.data?.total },
+    ...catList.map((c) => ({ id: c.id, label: <><CategoryDot color={c.color} />{c.name}</>, count: c.count })),
+    ...(catList.length > 0 && (cats.data?.uncategorized ?? 0) > 0 ? [{ id: "none", label: "미분류", count: cats.data?.uncategorized }] : []),
+  ];
+  const catValue = category && (category === "none" || catById.has(category)) ? category : "all";
 
   if (editorLayout.mobile && memoId) {
     return (
@@ -104,7 +114,7 @@ export function MemosPage() {
   }
 
   return (
-    <div className="tk-screen planner-memos">
+    <div className="tk-screen planner-memos" data-split={wide || undefined}>
       <PageHeader
         title={current ? current.name : category === "none" ? "미분류" : "메모"}
         meta={list.data ? `${memos.length}개` : undefined}
@@ -114,46 +124,43 @@ export function MemosPage() {
           </Link>
         }
       />
+      <div className="planner-memos__layout">
       <section className="planner-memos__list tk-screen__body" aria-label="메모 목록">
-        <div className="tk-filterbar planner-memos__filters" role="search">
-          <div className="tk-chips memo-cats" role="group" aria-label="카테고리">
-            <button className="tk-chip" type="button" aria-pressed={!category} onClick={() => pickCategory(null)}>
-              전체<span className="memo-chip-count">{cats.data?.total ?? ""}</span>
-            </button>
-            {catList.map((c) => (
-              <CategoryChip key={c.id} cat={c} pressed={category === c.id} onClick={() => pickCategory(category === c.id ? null : c.id)} />
-            ))}
-            {catList.length > 0 && (cats.data?.uncategorized ?? 0) > 0 && (
-              <button className="tk-chip" type="button" aria-pressed={category === "none"} onClick={() => pickCategory(category === "none" ? null : "none")}>
-                미분류<span className="memo-chip-count">{cats.data?.uncategorized}</span>
+        <div className="planner-memos__filters" role="search">
+          <div className="planner-memos__searchrow">
+            <span className="tk-input-wrap">
+              <Icon name="search" />
+              <input className="tk-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={current ? `${current.name}에서 검색` : "메모 검색"} aria-label="메모 검색" />
+            </span>
+            {tagNames.length > 0 && (
+              <button className="tk-button tk-button--ghost planner-memos__tagtoggle" type="button" aria-expanded={tagsOpen} aria-controls="memo-tag-filter" onClick={() => setTagsOpen((v) => !v)}>
+                <Icon name="tag" />태그{tags.length > 0 && <span className="memo-chip-count">{tags.length}</span>}
               </button>
             )}
-            <button className="tk-chip memo-cats__manage" type="button" onClick={() => setManage(true)} aria-label={catList.length ? "카테고리 편집" : "카테고리 만들기"}>
+          </div>
+          <div className="memo-cats">
+            <TabList label="카테고리" idPrefix="memo-cat" panelId="memo-panel" value={catValue} items={catTabs}
+              onChange={(id) => pickCategory(id === "all" ? null : id)} />
+            <button className="tk-icon-button memo-cats__manage" type="button" onClick={() => setManage(true)} aria-label={catList.length ? "카테고리 편집" : "카테고리 만들기"} title={catList.length ? "카테고리 편집" : "카테고리 만들기"}>
               <Icon name={catList.length ? "settings" : "plus"} />
-              {catList.length ? "편집" : "카테고리"}
             </button>
           </div>
-          <span className="tk-input-wrap">
-            <Icon name="search" />
-            <input className="tk-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={current ? `${current.name}에서 검색` : "메모 검색"} aria-label="메모 검색" />
-          </span>
-          {tagNames.length > 0 && (
-            <div className="tk-chips memo-tags" role="group" aria-label="태그로 좁히기">
-              <Icon name="tag" />
-              {tagNames.map((t) => (
+          {(tagsOpen || tags.length > 0) && tagNames.length > 0 && (
+            <div className="tk-chips memo-tags" id="memo-tag-filter" role="group" aria-label="태그로 좁히기">
+              {(tagsOpen ? tagNames : tags).map((t) => (
                 <button key={t} className="tk-chip" type="button" aria-pressed={tags.includes(t)} onClick={() => toggleTag(t)}>
-                  #{t}
+                  #{t}{!tagsOpen && <Icon name="x" />}
                 </button>
               ))}
-              {tags.length > 0 && (
+              {tags.length > 1 && (
                 <button className="tk-chip memo-tags__clear" type="button" onClick={() => update((p) => p.delete("t"))}>
-                  <Icon name="x" />
-                  태그 해제
+                  모두 해제
                 </button>
               )}
             </div>
           )}
         </div>
+        <div id="memo-panel" role="tabpanel" aria-labelledby={`memo-cat-${catValue}`}>
         {list.isPending && <ListSkeleton rows={4} label="메모를 불러오는 중" />}
         {list.isError && <ErrorState error={list.error} what="메모" art="md" onRetry={() => void list.refetch()} />}
         {list.isSuccess && memos.length === 0 && (
@@ -203,28 +210,29 @@ export function MemosPage() {
             );
           })}
         </ul>
+        </div>
       </section>
-      <Dialog
-        open={Boolean(memoId)}
-        onClose={() => navigate(`/memos${qs}`, { replace: true })}
-        size="lg"
-        title={memoId === "new" ? "새 메모" : "메모"}
-        modal
-        id="memo-dialog"
-      >
-        {memoId && <MemoEditor key={memoId} memoId={memoId} defaultCategory={current?.id ?? null} />}
-      </Dialog>
+      {wide && (
+        <section className="planner-memos__pane" aria-label="메모 편집">
+          {memoId
+            ? <MemoEditor key={memoId} memoId={memoId} defaultCategory={current?.id ?? null} />
+            : <p className="planner-memos__placeholder">왼쪽에서 메모를 고르거나 새 메모를 써 보세요.</p>}
+        </section>
+      )}
+      </div>
+      {!wide && (
+        <Dialog
+          open={Boolean(memoId)}
+          onClose={() => navigate(`/memos${qs}`, { replace: true })}
+          size="lg"
+          title={memoId === "new" ? "새 메모" : "메모"}
+          modal
+          id="memo-dialog"
+        >
+          {memoId && <MemoEditor key={memoId} memoId={memoId} defaultCategory={current?.id ?? null} />}
+        </Dialog>
+      )}
       <CategoryManager open={manage} onClose={() => setManage(false)} onDeleted={(id) => category === id && pickCategory(null)} />
     </div>
-  );
-}
-
-function CategoryChip({ cat, pressed, onClick }: { cat: MemoCategory; pressed: boolean; onClick: () => void }) {
-  return (
-    <button className="tk-chip memo-cat-chip" type="button" aria-pressed={pressed} onClick={onClick}>
-      <CategoryDot color={cat.color} />
-      <span>{cat.name}</span>
-      <span className="memo-chip-count">{cat.count}</span>
-    </button>
   );
 }

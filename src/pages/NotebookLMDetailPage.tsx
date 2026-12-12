@@ -5,10 +5,11 @@ import { useForegroundResync } from "../hooks/useForegroundResync";
 import { ErrorNotice } from "../features/notebooklm/ErrorNotice";
 import { QueryPanel } from "../features/notebooklm/QueryPanel";
 import { SourcePanel } from "../features/notebooklm/SourcePanel";
-import { STATE_LABEL, STATE_SENTENCE, describeError } from "../features/notebooklm/labels";
+import { describeError, stateLabel, stateSentence } from "../features/notebooklm/labels";
 import { isConnected, nlmKeys, useNotebookDetail, useNotebookJobs, useNotebookLMStatus } from "../features/notebooklm/queries";
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import "./notebooklm.css";
 
 type Tab = "sources" | "query";
@@ -48,8 +49,8 @@ export function NotebookLMDetailPage() {
           <aside className="tk-callout tk-callout--warning nlm-notice" role="status" data-testid="not-connected">
             <Icon name="lock" className="tk-callout__icon" />
             <div className="tk-callout__body">
-              <strong className="tk-callout__title">지금은 연결되어 있지 않아요 · {STATE_LABEL[status.data.state].label}</strong>
-              <p>{STATE_SENTENCE[status.data.state]}</p>
+              <strong className="tk-callout__title">지금은 연결되어 있지 않아요 · {stateLabel(status.data.state).label}</strong>
+              <p>{stateSentence(status.data.state)}</p>
               <Link className="tk-link" to="/notebooklm">연결 상태 화면으로</Link>
             </div>
           </aside>
@@ -65,17 +66,9 @@ export function NotebookLMDetailPage() {
 
         {nb && (
           <>
-            <div className="tk-segmented tk-segmented--block nlm-tabs" role="radiogroup" aria-label="보기">
-              <label>
-                <input type="radio" name={`${tabId}-tab`} checked={tab === "sources"} onChange={() => setTab("sources")} />
-                소스 {nb.sources.length}
-              </label>
-              <label>
-                <input type="radio" name={`${tabId}-tab`} checked={tab === "query"} onChange={() => setTab("query")} />
-                질의
-              </label>
-            </div>
-            <div className="nlm-split">
+            <TabList className="nlm-tabs" label="보기" idPrefix={`${tabId}-tab`} panelId={`${tabId}-panel`} value={tab} onChange={(id) => setTab(id as Tab)}
+              items={[{ id: "sources", label: `소스 ${nb.sources.length}` }, { id: "query", label: "질문·인용" }]} />
+            <div className="nlm-split" role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-tab-${tab}`}>
               <SourcePanel notebook={nb} jobs={jobs.data ?? []} active={tab === "sources"} />
               <QueryPanel key={nb.id} notebook={nb} jobs={jobs.data} active={tab === "query"} />
             </div>

@@ -12,10 +12,8 @@ const rule = (src: string, selector: string) => {
 };
 
 describe("GitHub 화면 CSS 회귀 규칙", () => {
-  it("바로가기 타일은 border-box 라 height:100% 가 칸을 넘지 않는다", () => {
-    const r = rule(css("./repo/github-repo.css"), ".gh-tile");
-    expect(r).toContain("height: 100%");
-    expect(r).toContain("box-sizing: border-box");
+  it("저장소 개요에는 탭 줄과 겹치는 바로가기 타일 CSS 가 없다", () => {
+    expect(css("./repo/github-repo.css")).not.toMatch(/\.gh-tile|\.gh-grid/);
   });
 
   it("본문 안 알림 띠는 <p> 여백을 없애고 아이콘을 글자와 같은 줄에 둔 카드 모양이다", () => {

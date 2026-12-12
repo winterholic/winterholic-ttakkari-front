@@ -44,13 +44,12 @@ function DimensionRow({ dimension, label, hint, intent, labels, actions, openByD
   return (
     <div className="cw-dim" data-dimension={dimension}>
       <div className="cw-dim__head">
-        <strong>{label}</strong>
-        <span className="cw-dim__hint">{hint}</span>
-        <Button size="xs" aria-expanded={open} aria-label={`${label} ${open ? "목록 닫기" : "고르기"}`} onClick={() => setOpen((v) => !v)}>{open ? "닫기" : selected.length ? "더 고르기" : "고르기"}</Button>
+        <span className="cw-dim__title"><strong>{label}</strong><span className="cw-dim__hint">{hint}</span></span>
+        <Button size="xs" variant="ghost" aria-expanded={open} aria-label={`${label} ${open ? "목록 닫기" : "고르기"}`} onClick={() => setOpen((v) => !v)}>{open ? "닫기" : selected.length ? "더 고르기" : "고르기"}</Button>
       </div>
       {selected.length > 0
         ? <div className="cw-dim__selected">{selected.map((c) => <ConditionChip key={c.id} condition={c} labels={labels} actions={actions} />)}</div>
-        : <p className="cw-dim__empty">고르지 않으면 AI가 내용에 맞게 제안해요.</p>}
+        : null}
       {open && (
         <div className="tk-chips tk-chips--wrap cw-dim__options" role="group" aria-label={`${label} 선택지`}>
           {entries.map((e) => {

@@ -128,16 +128,12 @@ export function TossInvestPage() {
     <div className="tk-screen__body"><div className="tk-container tk-container--md">
       <nav className="stocks-crumb" aria-label="상위 메뉴"><Link to="/stocks">주식 투자</Link><span aria-hidden="true"> / </span><span aria-current="page">토스증권 연결</span></nav>
       <header className="stocks-heading">
-        <div>
-          <p className="stocks-eyebrow">읽기 전용 모니터링 · 사람 수준 저빈도</p>
-          <h1>토스증권 연결</h1>
-          <p>저장된 로그인으로 토스증권을 읽기만 한다. 주문·매수·매도·이체 기능은 없다.</p>
-        </div>
+        <p className="stocks-lead">저장된 로그인으로 읽기만 해요. 주문·매수·매도·이체 기능은 없고, 확인은 사람 수준의 저빈도로만 해요.</p>
         <div className="stocks-actions">
           <Button variant="primary" busy={check.isPending} disabled={busy} onClick={() => check.mutate()}>
             <Icon name="retry" />{check.isPending ? "확인 중" : "연결 확인"}
           </Button>
-          <Button busy={sync.isPending} disabled={busy} onClick={() => sync.mutate()}>
+          <Button variant="ghost" busy={sync.isPending} disabled={busy} onClick={() => sync.mutate()}>
             <Icon name="download" />{sync.isPending ? "동기화 중" : "동기화"}
           </Button>
         </div>
@@ -167,7 +163,7 @@ export function TossInvestPage() {
         {helpQuery.isError && <p className="stocks-note" role="alert">단계 안내를 불러오지 못했어요. 위 버튼으로 창을 먼저 열어 로그인해 주세요.</p>}
         {helpQuery.data && <>
           <ol className="stocks-steps">
-            {helpQuery.data.steps.map((step, i) => <li key={i}>{step}</li>)}
+            {(helpQuery.data.steps ?? []).map((step, i) => <li key={i}>{step}</li>)}
           </ol>
           <p className="stocks-command-label">터미널에 그대로 붙여 넣으세요</p>
           <pre className="stocks-command"><code>{helpQuery.data.open_command.join(" ")}</code></pre>

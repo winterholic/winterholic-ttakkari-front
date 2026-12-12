@@ -1,8 +1,15 @@
 /* 음성 생성 화면 보조 규칙. 디자인 시스템 토큰만 쓴다. */
 .tts-text { min-height: calc(var(--tk-size-control-md) * 3); resize: vertical; }
-.tts-count { align-self: flex-end; margin: 0; font-variant-numeric: tabular-nums; }
+.tts-count { margin: 0; font-variant-numeric: tabular-nums; }
 .tts-progress { display: flex; flex-direction: column; gap: var(--tk-space-2); }
 .tts-player { display: flex; flex-direction: column; gap: var(--tk-space-3); padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }
 .tts-player[data-phase="blocked"] { border-color: var(--tk-color-status-warning-icon); }
 .tts-player__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); }
 .tts-player__progress { display: flex; flex-direction: column; gap: var(--tk-space-1); }
+/* 조작 행: 음성 선택 + 속도(내용 폭) + 만들기. 좁으면 줄바꿈하고 만들기는 아래 줄 끝에 둔다 */
+.tts-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--tk-space-3) var(--tk-space-4); }
+.tts-controls > .tk-field { flex: 0 1 auto; min-width: 0; }
+.tts-controls > .tk-field:first-child { flex: 1 1 14rem; }
+.tts-controls__go { margin-inline-start: auto; }
+.tts-count { display: flex; justify-content: space-between; gap: var(--tk-space-3); align-self: stretch; }
+.tts-count__need { color: var(--tk-color-text-tertiary); }

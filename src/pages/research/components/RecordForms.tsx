@@ -8,7 +8,7 @@ import { safeLink } from '../format';
 import { KEY } from '../hooks';
 import { KIND, PHASE } from '../labels';
 import type { KnowledgeNode, Study } from '../types';
-import { Callout } from './parts';
+import { Callout, ResearchRow } from './parts';
 
 /** "gpu = M2 Ultra" 형태의 줄들을 객체로. JSON 을 직접 쓰지 않게 하는 입력 방식이다. */
 export function parsePairs(text: string): Record<string, string> {
@@ -53,7 +53,7 @@ export function PlanEditModal({ study, onClose }: { study: Study; onClose: () =>
   const s = useSave((b: Record<string, unknown>) => updateStudy(study.id, b), onClose);
   return <Shell title="연구 단계와 다음 작업" onClose={onClose} formId="plan-form" pending={s.pending} valid error={s.error}>
     <form id="plan-form" className="rs-form" onSubmit={(e: FormEvent) => { e.preventDefault(); s.run({ expected_version: study.version, phase, next_actions: next.split('\n').map(x => x.trim()).filter(Boolean) }); }}>
-      <div className="tk-field"><label className="tk-label" id="pl-ph-l" htmlFor="pl-ph">연구 단계</label><Select id="pl-ph" labelledBy="pl-ph-l" value={phase} options={Object.entries(PHASE).map(([value, label]) => ({ value, label }))} onChange={setPhase} /></div>
+      <div className="tk-field"><label className="tk-label" id="pl-ph-l" htmlFor="pl-ph">연구 단계</label><Select id="pl-ph" labelledBy="pl-ph-l" value={phase} options={Object.entries(PHASE).map(([value, p]) => ({ value, label: p.label }))} onChange={setPhase} /></div>
       <div className="tk-field"><label className="tk-label" htmlFor="pl-next">다음 작업 <span className="tk-label__optional">한 줄에 하나</span></label><textarea id="pl-next" className="tk-textarea" rows={5} value={next} onChange={e => setNext(e.target.value)} /></div>
     </form>
   </Shell>;
@@ -121,7 +121,8 @@ export function DiscoverModal({ studyId, onClose, onSaved }: { studyId: string; 
       <form className="rs-inline" onSubmit={search}><div className="tk-field rs-grow"><label className="tk-label" htmlFor="ds-q">검색어</label><input id="ds-q" className="tk-input" value={q} onChange={e => setQ(e.target.value)} maxLength={240} placeholder="예: kv cache quantization" required /></div><Button type="submit" busy={busy}>검색</Button></form>
       <p className="rs-muted">초록을 찾아 가져옵니다. 논문 전체의 조건이나 결과를 확인한 상태는 아닙니다.</p>
       {msg && <p role="status">{msg}</p>}
-      <ul className="rs-rellist">{items.map(d => <li key={d.source_key}>{safeLink(d.locator) ? <a href={safeLink(d.locator)} target="_blank" rel="noreferrer">{d.title}</a> : <strong>{d.title}</strong>}<p className="rs-prose">{d.body.slice(0, 280)}{d.body.length > 280 ? '…' : ''}</p><Button size="sm" onClick={() => void keep(d)}>초록 보관</Button></li>)}</ul>
+      <ul className="rs-rows">{items.map(d => <ResearchRow key={d.source_key} title={safeLink(d.locator) ? <a href={safeLink(d.locator)} target="_blank" rel="noreferrer">{d.title}</a> : d.title}
+        sub={d.body.slice(0, 280) + (d.body.length > 280 ? '…' : '')} action={<Button size="sm" onClick={() => void keep(d)}>초록 보관</Button>} />)}</ul>
     </div>
   </Dialog>;
 }

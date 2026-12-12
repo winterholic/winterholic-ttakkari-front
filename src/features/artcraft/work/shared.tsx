@@ -16,7 +16,7 @@ export function useCatalog() {
 }
 
 export function findCategory(catalog: ArtcraftCatalog | undefined, id: string | undefined): ArtcraftCategory | undefined {
-  return catalog?.categories.find((c) => c.id === id);
+  return catalog?.categories?.find((c) => c.id === id);
 }
 
 export const STATE_LABEL: Record<ArtcraftTaskState, string> = {
@@ -43,6 +43,8 @@ export function StateBadge({ state }: { state: ArtcraftTaskState }) {
 
 const LEVEL_TONE: Record<ArtcraftMaturityLevel, "success" | "warning" | "danger"> = { ready: "success", limited: "warning", experimental: "danger" };
 export function MaturityBadge({ category }: { category: Pick<ArtcraftCategory, "maturity"> }) {
+  // 부분 응답에서 maturity 가 빠져도 화면 전체가 죽지 않게 배지만 생략한다
+  if (!category.maturity) return null;
   return <Badge tone={LEVEL_TONE[category.maturity.level]}>{category.maturity.label}</Badge>;
 }
 
@@ -83,15 +85,16 @@ function useThumb(a: ArtifactOut): string | null {
 export function OutputTile({ artifact, caption, onOpen }: { artifact: ArtifactOut; caption?: string; onOpen: (id: string) => void }) {
   const thumb = useThumb(artifact);
   const g = KIND_GLYPH[artifact.kind] ?? KIND_GLYPH.other;
+  const name = artifact.filename ?? "이름 없는 파일";
   return (
     <li className="acw-tile">
-      <button type="button" className="acw-tile__btn" aria-label={`${artifact.filename} 열기`} onClick={() => onOpen(artifact.id)}>
+      <button type="button" className="acw-tile__btn" aria-label={`${name} 열기`} onClick={() => onOpen(artifact.id)}>
         <span className="acw-tile__thumb" data-kind={artifact.kind}>
           {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy" /> : <span className="tk-glyph" data-type={g.type}><Icon name={g.icon} /></span>}
         </span>
-        <span className="acw-tile__name">{artifact.filename}</span>
+        <span className="acw-tile__name">{name}</span>
         <span className="acw-tile__meta">
-          <span className="tk-ext">{extOf(artifact.filename).toUpperCase() || artifact.kind.toUpperCase()}</span>
+          <span className="tk-ext">{extOf(name).toUpperCase() || (artifact.kind ?? "").toUpperCase()}</span>
           <span>{formatSize(artifact.size_bytes)}</span>
           <span>{formatWhen(artifact.created_at)}</span>
         </span>
@@ -101,10 +104,10 @@ export function OutputTile({ artifact, caption, onOpen }: { artifact: ArtifactOu
   );
 }
 
-export function OutputGrid({ items, onOpen, showTask }: { items: ArtcraftOutputItem[]; onOpen: (id: string) => void; showTask?: boolean }) {
+export function OutputGrid({ items, onOpen, showTask, strip }: { items: ArtcraftOutputItem[]; onOpen: (id: string) => void; showTask?: boolean; strip?: boolean }) {
   return (
-    <ul className="acw-grid" aria-label="작업물">
-      {items.map((it) => (
+    <ul className={strip ? "acw-grid acw-grid--strip" : "acw-grid"} aria-label="작업물">
+      {items.filter((it) => it?.artifact).map((it) => (
         <OutputTile key={it.artifact.id} artifact={it.artifact} caption={showTask ? it.task_title : undefined} onOpen={onOpen} />
       ))}
     </ul>

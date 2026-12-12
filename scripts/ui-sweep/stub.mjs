@@ -9,6 +9,7 @@ import { collect } from './fixtures-collect.mjs';
 import { github } from './fixtures-github.mjs';
 import { research } from './fixtures-research.mjs';
 import { reverseCreative } from './fixtures-reverse-creative.mjs';
+import { pages, repoAppraisalRecent } from './fixtures-pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const lib = JSON.parse(readFileSync(join(here, 'fixtures-library.json'), 'utf8'));
@@ -65,8 +66,10 @@ const meeting = (i) => ({
   counts: { discussion: 1, decision: 2, action: 3, open_issue: 1, pending_proposals: 1 },
 });
 
-export function body(path, method, search) {
+export function body(path, method, search, ref) {
   const q = new URLSearchParams(search ?? '');
+  const pg = pages(path, method, search, ref, reverseCreative('reverse'));
+  if (pg !== undefined) return pg;
   const rs = research(path, method, search);
   if (rs !== undefined) return rs;
   const d = detail(path, method);
@@ -200,6 +203,8 @@ export default async function stub(ctx) {
   await ctx.addInitScript('delete Navigator.prototype.serviceWorker');
   // 첫 실행 소개(Onboarding)는 평소 본 것으로 두어 다른 화면을 가리지 않게 하고, SWEEP_ONBOARDING=1 일 때만 연다.
   if (!process.env.SWEEP_ONBOARDING) await ctx.addInitScript("try { localStorage.setItem('tk-onboarded', '1') } catch {}");
+  // 저장소 평가 시작 화면의 '최근 평가' 는 이 기기 localStorage 에만 남는다. 비어 있으면 결과 없음 화면만 보이므로 합성 기록을 미리 넣는다.
+  if (!process.env.SWEEP_NO_SEED) await ctx.addInitScript(`try { if (!localStorage.getItem('ttakkari.repo-appraisal.recent')) localStorage.setItem('ttakkari.repo-appraisal.recent', ${JSON.stringify(JSON.stringify(repoAppraisalRecent))}) } catch {}`);
   await ctx.route((u) => u.pathname.startsWith('/api/'), (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -209,6 +214,9 @@ export default async function stub(ctx) {
     };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const path = url.pathname.replace(/^\/api\//, '');
-    return route.fulfill({ json: body(path, req.method(), url.search), headers });
+    // 요청을 낸 화면의 경로는 사이드바처럼 여러 화면이 공유하는 경로(tasks/active)를 화면별로 다르게 채우는 데만 쓴다. 앱이 referer 를 보내지 않아 프레임 주소를 쓴다.
+    let ref = '';
+    try { ref = new URL(req.frame().url()).pathname; } catch { /* 프레임 없음 */ }
+    return route.fulfill({ json: body(path, req.method(), url.search, ref), headers });
   });
 }

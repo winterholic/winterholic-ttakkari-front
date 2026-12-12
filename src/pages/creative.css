@@ -133,6 +133,9 @@
   font-size: var(--tk-font-size-sm);
   color: var(--tk-color-text-secondary);
 }
+.creative-projects--rows { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
+.creative-projects--rows > .creative-project { border: 0; border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: 0; background: transparent; }
+.creative-projects--rows > .creative-project > div { padding: var(--tk-space-3) var(--tk-space-1); gap: var(--tk-space-1); }
 .creative-production {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);

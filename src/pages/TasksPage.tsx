@@ -83,38 +83,51 @@ export function TasksPage() {
 
   return (
     <div className="tk-screen">
-      <PageHeader title="작업" meta="따까리에게 맡긴 일의 가지와 지난 기록"
-        actions={<Link className="tk-button tk-button--sm" to="/tasks/failed">실패한 작업</Link>} />
+      <PageHeader title="작업"
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/tasks/failed">실패한 작업</Link>} />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--thread tasks-page">
           <div className="tk-filterbar tasks-page__filters" role="search">
-            <div className="tk-filterbar__row">
-              <span className="tk-input-wrap">
-                <Icon name="search" />
-                <input
-                  className="tk-input"
-                  type="search"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="제목·지시·결과에서 찾기"
-                  aria-label="지난 작업 검색"
-                  enterKeyHint="search"
-                />
-              </span>
-            </div>
-            <div className="tk-segmented" role="radiogroup" aria-label="모드">
-              {SCOPES.map((s) => (
-                <label key={s.label}>
-                  <input type="radio" name="tasks-pool" checked={pool === s.value} onChange={() => setPool(s.value)} />
-                  {s.label}
-                </label>
-              ))}
+            <span className="tk-input-wrap tasks-page__search">
+              <Icon name="search" />
+              <input
+                className="tk-input"
+                type="search"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="제목·지시·결과에서 찾기"
+                aria-label="지난 작업 검색"
+                enterKeyHint="search"
+              />
+            </span>
+            <div className="tasks-page__segs">
+              <div className="tk-segmented tasks-page__seg" role="radiogroup" aria-label="모드">
+                {SCOPES.map((s) => (
+                  <label key={s.label}>
+                    <input type="radio" name="tasks-pool" checked={pool === s.value} onChange={() => setPool(s.value)} />
+                    {s.label}
+                  </label>
+                ))}
+              </div>
+              {/* 보기(메인/전체)는 지난 작업 서고에만 걸린다. 검색 중에는 먹는 곳이 없어 숨긴다. */}
+              {!q && (
+                <div className="tk-segmented tasks-page__seg" role="radiogroup" aria-label="보기">
+                  <label>
+                    <input type="radio" name="tasks-view" checked={!all} onChange={() => setAll(false)} />
+                    메인 작업
+                  </label>
+                  <label>
+                    <input type="radio" name="tasks-view" checked={all} onChange={() => setAll(true)} />
+                    전체 세션
+                  </label>
+                </div>
+              )}
             </div>
           </div>
           {q ? <SearchResults q={q} pool={pool} /> : (
             <>
               <ActiveSection pool={pool} />
-              <LibrarySection pool={pool} all={all} setAll={setAll} />
+              <LibrarySection pool={pool} all={all} />
             </>
           )}
         </div>
@@ -123,24 +136,40 @@ export function TasksPage() {
   );
 }
 
+/** 섹션 머리 한 줄 요약. 0 인 항목은 뺀다. 상태 카드를 따로 두지 않고 글자 한 줄로 둔다. */
+function statusSummary(forest: ReturnType<typeof buildForest>): string {
+  let running = 0, queued = 0, failed = 0;
+  const walk = (t: (typeof forest)[number]) => {
+    if (t.node.status === "running") running += 1;
+    else if (t.node.status === "queued") queued += 1;
+    else if (t.node.status === "failed") failed += 1;
+    t.children.forEach(walk);
+  };
+  forest.forEach(walk);
+  return [running && `실행 중 ${running}`, queued && `대기 ${queued}`, failed && `실패 ${failed}`].filter(Boolean).join(" · ");
+}
+
 function ActiveSection({ pool }: { pool: AccountPool | null }) {
   const q = useActiveTasks();
   if (!q.isSuccess) return null;
   const roots = q.data.roots.filter((id) => !pool || q.data.nodes.find((n) => n.id === id)?.pool === pool);
   if (roots.length === 0) return null;
+  const forest = buildForest(roots, q.data.nodes);
+  const summary = statusSummary(forest);
   return (
     <section className="tk-section tasks-page__active" aria-labelledby="tasks-active-title">
       <div className="tk-section__head">
         <h2 className="tk-section__title" id="tasks-active-title">진행 중·최근</h2>
+        {summary && <p className="tasks-page__summary">{summary}</p>}
       </div>
       <div className="tasks-page__tree">
-        <TaskTree items={buildForest(roots, q.data.nodes)} label="진행 중·최근 일" />
+        <TaskTree items={forest} label="진행 중·최근 일" />
       </div>
     </section>
   );
 }
 
-function LibrarySection({ pool, all, setAll }: { pool: AccountPool | null; all: boolean; setAll: (v: boolean) => void }) {
+function LibrarySection({ pool, all }: { pool: AccountPool | null; all: boolean }) {
   const list = useInfiniteQuery({
     queryKey: ["tasks", "library", pool],
     queryFn: ({ pageParam }) => taskLibrary({ pool: pool ?? undefined, before: pageParam ?? undefined }),
@@ -158,16 +187,6 @@ function LibrarySection({ pool, all, setAll }: { pool: AccountPool | null; all: 
     <section className="tk-section" aria-labelledby="tasks-library-title">
       <div className="tk-section__head">
         <h2 className="tk-section__title" id="tasks-library-title">지난 작업</h2>
-        <div className="tk-segmented" role="radiogroup" aria-label="보기">
-          <label>
-            <input type="radio" name="tasks-view" checked={!all} onChange={() => setAll(false)} />
-            메인 작업
-          </label>
-          <label>
-            <input type="radio" name="tasks-view" checked={all} onChange={() => setAll(true)} />
-            전체 세션
-          </label>
-        </div>
       </div>
       {list.isPending && (
         <div className="tasks-page__skeletons" aria-busy="true" aria-label="지난 작업을 불러오는 중">
@@ -177,7 +196,7 @@ function LibrarySection({ pool, all, setAll }: { pool: AccountPool | null; all: 
         </div>
       )}
       {list.isError && (
-        <div className="tk-empty tk-empty--boxed">
+        <div className="tk-empty tk-empty--page">
           <Art name="state-error" />
           <p className="tk-empty__title">지난 작업을 못 불러왔어요</p>
           <Button size="sm" onClick={() => void list.refetch()}>
@@ -187,7 +206,7 @@ function LibrarySection({ pool, all, setAll }: { pool: AccountPool | null; all: 
         </div>
       )}
       {list.isSuccess && roots.length === 0 && !hasNextPage && (
-        <div className="tk-empty tk-empty--boxed">
+        <div className="tk-empty tk-empty--page">
           <Art name="state-empty" />
           <p className="tk-empty__title">아직 쌓인 일이 없어요</p>
           <p className="tk-body-sm tk-text-tertiary">따까리에게 일을 맡기면 끝난 일이 여기에 날짜별로 모여요.</p>
@@ -305,7 +324,6 @@ function SearchResults({ q, pool }: { q: string; pool: AccountPool | null }) {
   if (r.isError)
     return (
       <div className="tk-empty tk-empty--boxed">
-        <Art name="state-error" size="sm" />
         <p className="tk-empty__title">찾지 못했어요</p>
         <Button size="sm" onClick={() => void r.refetch()}>
           <Icon name="retry" />
@@ -316,7 +334,6 @@ function SearchResults({ q, pool }: { q: string; pool: AccountPool | null }) {
   if (r.data.length === 0)
     return (
       <div className="tk-empty tk-empty--boxed">
-        <Art name="state-no-results" size="sm" />
         <p className="tk-empty__title">'{q}'가 든 일이 없어요</p>
         <p className="tk-body-sm tk-text-tertiary">더 짧은 낱말로 찾거나 모드를 '전체'로 바꿔 보세요.</p>
       </div>

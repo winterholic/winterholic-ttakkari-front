@@ -3,6 +3,7 @@ import type React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { makeTransferFolder, transferFolders } from "../../api/client";
+import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { toast } from "../../ui/toastStore";
@@ -45,6 +46,18 @@ function loadDest(): string | null {
 export function shortPath(p: string, home?: string): string {
   const h = home ?? /^\/Users\/[^/]+/.exec(p)?.[0];
   return h && p.startsWith(h) ? `~${p.slice(h.length)}` : p;
+}
+
+/** 경로를 '/' 단위로만 줄바꿈하게 한다. 긴 폴더 이름 한가운데에서 끊기면 어디까지가 한 폴더인지 읽을 수 없다. */
+export function PathText({ path, className }: { path: string; className?: string }) {
+  const parts = path.split("/");
+  return (
+    <span className={className ? `tk-mono transfer-path ${className}` : "tk-mono transfer-path"}>
+      {parts.map((part, i) => (
+        <span key={i}>{i > 0 && <><wbr />/</>}{part}</span>
+      ))}
+    </span>
+  );
 }
 
 const isIOS = typeof navigator !== "undefined" && /iP(hone|ad|od)/.test(navigator.userAgent);
@@ -112,14 +125,11 @@ export function TransferPanel() {
       }}
     >
       <section className="transfer__dest" aria-label="받는 폴더">
-        <span className="tk-glyph" data-type="other"><Icon name="folder" /></span>
-        <span className="transfer__dest-body">
-          <span className="transfer__dest-label">받는 폴더 · Mac Studio</span>
-          <span className="transfer__dest-path tk-mono">{destPath ? shortPath(destPath) : "불러오는 중"}</span>
-        </span>
-        <button className="tk-button tk-button--sm" type="button" onClick={() => setPicking(true)} disabled={!top.data}>
-          바꾸기
-        </button>
+        <div className="transfer__dest-head">
+          <span className="transfer__dest-label"><Icon name="folder" />받는 폴더 · Mac Studio</span>
+          <Button variant="ghost" size="sm" onClick={() => setPicking(true)} disabled={!top.data}>바꾸기</Button>
+        </div>
+        {destPath ? <PathText path={shortPath(destPath)} className="transfer__dest-path" /> : <span className="transfer__dest-wait">불러오는 중</span>}
       </section>
       {top.isError && <p className="tk-error" role="alert">{errorText(top.error).message}</p>}
 
@@ -128,21 +138,21 @@ export function TransferPanel() {
             input 에 hidden(display:none)을 주면 iOS 가 선택 메뉴를 붙일 기준 상자를 못 찾아 엉뚱한 곳에 띄운다.
             그래서 input 을 투명하게 버튼 위에 겹쳐 둔다. */}
         <div className="transfer__slot">
-          <button className="transfer__action" type="button" onClick={() => photos.current?.click()} disabled={!destPath}>
+          <button className="transfer__action" data-source="photos" type="button" onClick={() => photos.current?.click()} disabled={!destPath}>
             <Icon name="image" />
             <span>사진·동영상</span>
           </button>
           <input className="transfer__file" ref={photos} type="file" accept="image/*,video/*" multiple tabIndex={-1} aria-hidden="true" onChange={(e) => { send(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
         <div className="transfer__slot">
-          <button className="transfer__action" type="button" onClick={() => camera.current?.click()} disabled={!destPath}>
+          <button className="transfer__action" data-source="camera" type="button" onClick={() => camera.current?.click()} disabled={!destPath}>
             <Icon name="camera" />
             <span>카메라로 찍기</span>
           </button>
           <input className="transfer__file" ref={camera} type="file" accept="image/*,video/*" capture="environment" tabIndex={-1} aria-hidden="true" onChange={(e) => { send(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
         <div className="transfer__slot">
-          <button className="transfer__action" type="button" onClick={() => anyFile.current?.click()} disabled={!destPath}>
+          <button className="transfer__action" data-source="files" type="button" onClick={() => anyFile.current?.click()} disabled={!destPath}>
             <Icon name="file-text" />
             <span>파일</span>
           </button>
@@ -176,7 +186,8 @@ export function TransferPanel() {
       )}
 
       {/* legend 에 tk-sr-only 를 주면 .tk-fieldset > legend 의 width:100% 와 겹쳐 페이지가 옆으로 밀린다. */}
-      <fieldset className="tk-fieldset transfer__opts" aria-label="사진 옵션">
+      <fieldset className="tk-fieldset transfer__opts" aria-labelledby={`${id}-opts`}>
+        <legend className="transfer__opts-title" id={`${id}-opts`}>사진 옵션</legend>
         <label className="tk-switch tk-switch--row">
           <input type="checkbox" role="switch" checked={opts.convertHeic} onChange={() => setOpt("convertHeic")} />
           <span>HEIC 사진을 JPG로 바꾸기<span className="tk-choice__desc">아이폰 사진이 어디서든 열려요. 방향도 바로잡아요.</span></span>
@@ -224,13 +235,16 @@ function TransferRow({ it }: { it: TransferItem }) {
   const delivered = it.files ?? [];
   return (
     <div className="tk-list__item transfer-row" data-state={it.state}>
+      <span className="transfer-row__state" aria-hidden>
+        {it.state === "processing" ? <span className="tk-spinner tk-spinner--xs" /> : <Icon name={it.state === "done" ? "circle-check" : it.state === "failed" ? "circle-x" : it.state === "queued" ? "clock" : it.state === "uploading" ? "share" : "x"} />}
+      </span>
       <span className="tk-list__body">
         <span className="tk-list__title">{delivered[0]?.name ?? it.name}</span>
         <span className="tk-list__meta">
           <span>{STATE_TEXT[it.state]}</span>
-          <span>{it.state === "uploading" ? `${formatSize(it.sent)} / ${formatSize(it.size)}` : formatSize(it.size)}</span>
-          {it.state === "done" && delivered[0] && <span className="tk-mono">{shortPath(delivered[0].path.replace(/\/[^/]+$/, ""))}</span>}
+          <span>{it.state === "uploading" ? `${Math.round(pct * 100)}% · ${formatSize(it.sent)} / ${formatSize(it.size)}` : formatSize(it.size)}</span>
         </span>
+        {it.state === "done" && delivered[0] && <PathText path={shortPath(delivered[0].path.replace(/\/[^/]+$/, ""))} className="transfer-row__where" />}
         {(it.state === "uploading" || it.state === "processing") && (
           <span
             className="tk-progress"

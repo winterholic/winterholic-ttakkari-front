@@ -7,6 +7,7 @@ import type { CredentialTtlDays, DraftDocument, DraftPatchIn, KeyIssued, KeyScop
 import { describeShareError } from "../features/context-sharing/errors";
 import { PageHeader } from "../shell/PageHeader";
 import { Dialog } from "../ui/Dialog";
+import { StatItem, StatStrip } from "../ui/StatStrip";
 import "../features/context-sharing/context-sharing.css";
 import { ProjectListView } from "../features/context-sharing/ProjectListView";
 import { ProjectDetailView } from "../features/context-sharing/ProjectDetailView";
@@ -268,11 +269,17 @@ ${readExample}
 }`;
   }
 
-  const header = <PageHeader title={projectId ? selected?.name ?? "공유 프로젝트 상세" : "공유 프로젝트"} meta={projectId ? "현재 공개 맥락과 게시 이력을 확인합니다." : "프로젝트의 현재 게시 맥락과 공유 상태를 관리합니다."} actions={<Link className="tk-button tk-button--secondary" to="/context-library">맥락 도서관</Link>} />;
+  const header = <PageHeader title={projectId ? selected?.name ?? "공유 프로젝트 상세" : "공유 프로젝트"} actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/context-library">맥락 도서관</Link>} />;
 
   return <div className="tk-screen share-page">
     {header}
     <main className="tk-screen__body"><div className="tk-container tk-container--lg share-layout">
+      {!projectId && !projectsQ.isError && (projectsQ.data || siteQ.data) && <StatStrip label="공유 상태" compact>
+        <StatItem label="게이트웨이" value={projectsQ.data ? (projectsQ.data.gateway?.configured ? "연결 설정됨" : "연결 안 됨") : "확인 중"} tone={projectsQ.data && !projectsQ.data.gateway?.configured ? "warning" : undefined} />
+        <StatItem label="외부 사이트" value={siteQ.data ? (siteQ.data.enabled ? "열림" : "일시 중단") : "확인 중"} tone={siteQ.data && !siteQ.data.enabled ? "warning" : undefined} />
+        <StatItem label="게시 중" value={projects.filter((p) => p.publication?.status === "active").length} />
+        <StatItem label="활성 키" value={projects.reduce((a, p) => a + (p.active_key_count ?? 0), 0)} />
+      </StatStrip>}
       {!projectId && <ProjectListView projects={projects} loading={projectsQ.isLoading} error={projectsQ.isError} errorMessage={problem(projectsQ.error).body || problem(projectsQ.error).title} onRetry={refreshProjects} />}
       <details className="share-secondary share-operations">
         <summary>전체 사이트·기존 키 운영</summary>
@@ -309,14 +316,14 @@ ${readExample}
           </div>
           {issued && <section className="share-issued" aria-label="발급된 키"><strong>원문 키 · 지금 한 번만 보입니다</strong><code>{issued.key}</code><button className="tk-button" onClick={() => void copyKey()}>키 복사</button><button className="tk-button tk-button--secondary" onClick={() => setIssued(null)}>닫기</button></section>}
           {error && <p role="alert" className="share-alert">{error}</p>}
-          {consoleKeysQ.isLoading ? <p role="status">키 목록을 불러오는 중</p> : consoleKeysQ.isError ? <div role="alert"><p>{problem(consoleKeysQ.error).body || problem(consoleKeysQ.error).title}</p><button className="tk-button tk-button--secondary" onClick={() => void consoleKeysQ.refetch()}>키 목록 다시 불러오기</button></div> : consoleKeysQ.data && <ul className="share-key-list" aria-label="접근 키 목록">{consoleKeysQ.data.keys.map((k) => <li key={k.id}><div className="share-key-primary"><strong>{k.label || "이름 없는 키"}</strong><span>{projects.find((p) => p.slug === k.project_slug)?.name ?? k.project_slug}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
+          {consoleKeysQ.isLoading ? <p role="status">키 목록을 불러오는 중</p> : consoleKeysQ.isError ? <div role="alert"><p>{problem(consoleKeysQ.error).body || problem(consoleKeysQ.error).title}</p><button className="tk-button tk-button--secondary" onClick={() => void consoleKeysQ.refetch()}>키 목록 다시 불러오기</button></div> : consoleKeysQ.data && <ul className="share-key-list" aria-label="접근 키 목록">{(consoleKeysQ.data.keys ?? []).map((k) => <li key={k.id}><div className="share-key-primary"><strong>{k.label || "이름 없는 키"}</strong><span>{projects.find((p) => p.slug === k.project_slug)?.name ?? k.project_slug}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary share-revoke" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
         </section>
         <p className="share-agent-hint">“이 프로젝트 맥락 공유해 줘”, “키 발급해 줘”라고 대화에서 맡기면 따까리가 처리합니다.</p>
-        <p className="share-site-settings">연결 설정: {projectsQ.isLoading ? "확인 중" : projectsQ.isError ? "확인 실패" : projectsQ.data?.gateway.configured ? "설정됨" : "미설정"} · 연결 설정 진단은 기존 <code>/status</code>이며, 위 사이트 운영 상태와 별도입니다.</p>
+        <p className="share-site-settings">연결 설정: {projectsQ.isLoading ? "확인 중" : projectsQ.isError ? "확인 실패" : projectsQ.data?.gateway?.configured ? "설정됨" : "미설정"} · 연결 설정 진단은 기존 <code>/status</code>이며, 위 사이트 운영 상태와 별도입니다.</p>
       </>}
       </details>
       {projectId && error && <p className="share-alert" role="alert">{error.split("\n").map((line, i) => <span key={`${line}-${i}`}>{line}</span>)}</p>}{notice && <p className="share-notice" role="status">{notice}</p>}
-      {projectsQ.data && !projectsQ.data.gateway.configured && <aside className="share-callout"><strong>Context Gateway 연결이 설정되지 않았습니다</strong><p>서버 설정(control 주소·토큰)이 끝나야 게시와 키 발급을 할 수 있습니다. 초안과 검토는 계속할 수 있습니다.</p><p>비어 있는 설정: {projectsQ.data.gateway.missing.join(", ")}</p></aside>}
+      {projectsQ.data && !projectsQ.data.gateway?.configured && <aside className="share-callout"><strong>Context Gateway 연결이 설정되지 않았습니다</strong><p>서버 설정(control 주소·토큰)이 끝나야 게시와 키 발급을 할 수 있습니다. 초안과 검토는 계속할 수 있습니다.</p><p>비어 있는 설정: {(projectsQ.data.gateway?.missing ?? []).join(", ") || "확인되지 않음"}</p></aside>}
       {selected && <>
         <ProjectDetailView project={selected} onBack={() => setIssued(null)}>
         {selected.publication?.status === "revoked" && <p className="share-callout">이 프로젝트는 철회됨 상태입니다. 새로 게시하기 전까지 키를 발급할 수 없습니다.</p>}
@@ -337,7 +344,7 @@ ${readExample}
             </section>}
             {keysQ.isLoading && <p role="status">API Key 목록을 불러오는 중</p>}
             {keysQ.isError && <p role="alert">{problem(keysQ.error).body}<button className="tk-button" onClick={() => void keysQ.refetch()}>다시 불러오기</button></p>}
-            {keysQ.data && <ul className="share-credential-list" aria-label="발급한 키">{keysQ.data.keys.map((k) => <li key={k.id}><div className="share-key-primary"><strong>{k.label || "이름 없는 키"}</strong><span>{k.credential_type === "single_use_v1" || k.single_use ? "기존 1회용 키" : "재사용 API Key"} · {(k.scopes ?? []).join(" / ") || "권한 확인 불가"} · {k.snapshot_policy === "latest" ? "최신 게시물" : k.snapshot_policy === "pinned" ? `고정 ${k.pinned_snapshot_id ?? "snapshot"}` : "기존 정책"}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span><span>마지막 사용 {k.usage_status === "unavailable" ? "사용 기록 확인 불가" : date(k.last_used_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
+            {keysQ.data && <ul className="share-credential-list" aria-label="발급한 키">{(keysQ.data.keys ?? []).map((k) => <li key={k.id}><div className="share-key-primary"><strong>{k.label || "이름 없는 키"}</strong><span>{k.credential_type === "single_use_v1" || k.single_use ? "기존 1회용 키" : "재사용 API Key"} · {(k.scopes ?? []).join(" / ") || "권한 확인 불가"} · {k.snapshot_policy === "latest" ? "최신 게시물" : k.snapshot_policy === "pinned" ? `고정 ${k.pinned_snapshot_id ?? "snapshot"}` : "기존 정책"}</span></div><span className={`share-key-state share-key-state--${k.status}`}>{k.status === "active" ? "활성" : k.status === "expired" ? "만료" : k.status === "revoking" ? "폐기 처리 중" : "폐기됨"}</span><span>만료 {date(k.expires_at)}</span><span>마지막 사용 {k.usage_status === "unavailable" ? "사용 기록 확인 불가" : date(k.last_used_at)}</span>{k.status === "active" && <button className="tk-button tk-button--secondary share-revoke" onClick={() => setConfirmAction({ kind: "key", key: k })}>키 폐기: {k.label}</button>}</li>)}</ul>}
             {selected.slug && <button className="tk-button tk-button--danger" onClick={() => setConfirmAction({ kind: "project" })}>공유 철회</button>}
           </>}
         </ProjectApiKeyPanel>
@@ -345,8 +352,8 @@ ${readExample}
         {!draftId && <>
           <section className="share-section"><div className="share-section-head"><div><h2>문서 선택</h2><p>게시할 프로젝트와 문서만 고릅니다. 색인된 조각을 바탕으로 초안이 만들어집니다.</p></div><Link to="/context-library">도서관에서 출처 확인</Link></div>
             {sourcesQ.isLoading ? <p role="status">문서 목록을 불러오는 중</p> : sourcesQ.isError ? <div role="alert"><p>{problem(sourcesQ.error).body || problem(sourcesQ.error).title}</p><button className="tk-button" onClick={() => void sourcesQ.refetch()}>다시 불러오기</button></div> : <>
-              {!sourcesQ.data?.sources.some((s) => s.enabled && s.documents.length) && <p>고를 수 있는 문서가 없습니다</p>}
-              {sourcesQ.data?.sources.map((s) => <fieldset className="share-source" key={s.source_id}><legend>{s.label} · {scopeLabel(s.scope)}</legend>{!s.enabled && <p>꺼진 출처라 고를 수 없습니다</p>}{s.truncated && <p>출처 결과가 잘렸습니다. 앞 500개만 보입니다.</p>}{s.enabled && s.documents.map((d: SourceDocument) => <label className="share-check" key={d.document_id}><input type="checkbox" checked={selection.includes(d.document_id)} disabled={!selection.includes(d.document_id) && selection.length >= 50} onChange={(e) => setSelection((v) => e.target.checked ? [...v, d.document_id] : v.filter((id) => id !== d.document_id))} /><span><strong>{d.title}</strong><small>{d.logical_path} · {d.chars.toLocaleString()}자 · 색인 {date(d.indexed_at)}</small></span></label>)}</fieldset>)}
+              {!sourcesQ.data?.sources?.some((s) => s.enabled && s.documents.length) && <p>고를 수 있는 문서가 없습니다</p>}
+              {sourcesQ.data?.sources?.map((s) => <fieldset className="share-source" key={s.source_id}><legend>{s.label} · {scopeLabel(s.scope)}</legend>{!s.enabled && <p>꺼진 출처라 고를 수 없습니다</p>}{s.truncated && <p>출처 결과가 잘렸습니다. 앞 500개만 보입니다.</p>}{s.enabled && s.documents.map((d: SourceDocument) => <label className="share-check" key={d.document_id}><input type="checkbox" checked={selection.includes(d.document_id)} disabled={!selection.includes(d.document_id) && selection.length >= 50} onChange={(e) => setSelection((v) => e.target.checked ? [...v, d.document_id] : v.filter((id) => id !== d.document_id))} /><span><strong>{d.title}</strong><small>{d.logical_path} · {d.chars.toLocaleString()}자 · 색인 {date(d.indexed_at)}</small></span></label>)}</fieldset>)}
               <p className="share-muted">선택 {selection.length}/50</p>
               <label className="share-field">초안 제목<input className="tk-field" value={createTitle} onChange={(e) => setCreateTitle(e.target.value)} /></label>
               <label className="share-field">요약<textarea className="tk-field" value={createSummary} onChange={(e) => setCreateSummary(e.target.value)} /></label>
@@ -354,7 +361,7 @@ ${readExample}
               <button className="tk-button tk-button--primary" disabled={!selection.length || (workProject && !confirmWork)} onClick={() => void create()}>초안 만들기</button>
             </>}
           </section>
-          <section className="share-section"><h2>이 프로젝트의 초안</h2>{draftsQ.isLoading ? <p role="status">초안을 불러오는 중</p> : draftsQ.isError ? <p role="alert">{problem(draftsQ.error).body}</p> : draftsQ.data?.drafts.length ? <ul className="share-drafts">{draftsQ.data.drafts.map((d) => <li key={d.id}><Link to={draftLink(d.id)}>{d.title} · {d.status === "published" ? "게시됨" : "초안"} · 문서 {d.document_count}개</Link></li>)}</ul> : <p>아직 만든 초안이 없습니다.</p>}</section>
+          <section className="share-section"><h2>이 프로젝트의 초안</h2>{draftsQ.isLoading ? <p role="status">초안을 불러오는 중</p> : draftsQ.isError ? <p role="alert">{problem(draftsQ.error).body}</p> : draftsQ.data?.drafts?.length ? <ul className="share-drafts">{(draftsQ.data.drafts ?? []).map((d) => <li key={d.id}><Link to={draftLink(d.id)}>{d.title} · {d.status === "published" ? "게시됨" : "초안"} · 문서 {d.document_count}개</Link></li>)}</ul> : <p>아직 만든 초안이 없습니다.</p>}</section>
         </>}
         {draftId && draftQ.isLoading && <p role="status">초안을 불러오는 중</p>}
         {draftId && draftQ.isError && <section><p>{problem(draftQ.error).title === "초안을 찾을 수 없습니다" ? "초안을 찾을 수 없습니다" : problem(draftQ.error).body}</p><Link to={`/context-sharing?project=${encodeURIComponent(projectId ?? "")}`}>프로젝트로 돌아가기</Link></section>}

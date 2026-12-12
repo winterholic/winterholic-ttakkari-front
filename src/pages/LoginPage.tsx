@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { useConnection } from "../shell/useConnection";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import "./login.css";
 
 /** 남은 시간을 "2분 30초" 꼴로. Retry-After 는 초 단위다. */
 export function formatWait(seconds: number): string {
@@ -53,6 +54,9 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
+  // 키보드만으로 바로 입력하도록 첫 칸에 포커스를 둔다(autofocus 속성 대신)
+  useEffect(() => { input.current?.focus(); }, []);
+
   if (state === "in") return <Navigate to={destination} replace />;
 
   const submit = async (e: FormEvent) => {
@@ -83,7 +87,7 @@ export function LoginPage() {
       <a className="tk-skip-link" href="#main">
         본문으로 건너뛰기
       </a>
-      <main className="tk-auth tk-dotgrid" id="main" tabIndex={-1}>
+      <main className="tk-auth" id="main" tabIndex={-1}>
         <div className="tk-auth__panel">
           <div className="tk-auth__brand">
             <img src="/brand/logo-mark.svg" alt="" />
@@ -131,14 +135,7 @@ export function LoginPage() {
               {text}
             </p>
           </form>
-          <aside className="tk-callout tk-callout--note" role="note">
-            <Icon name="shield" className="tk-callout__icon" />
-            <div className="tk-callout__body">
-              <strong className="tk-callout__title">파일은 승인 없이 밖으로 나가지 않아요</strong>
-              <p>다운로드 링크는 짧게 만료되고, 외부로 보내는 일은 매번 이 기기에서 승인해요.</p>
-            </div>
-          </aside>
-          <p className="tk-auth__foot">Winterholic Ttakkari · 개인용 원격 작업 환경</p>
+          <p className="tk-auth__foot"><Icon name="shield" /> 파일은 승인 없이 밖으로 나가지 않아요. 다운로드 링크는 짧게 만료되고, 외부로 보내는 일은 매번 이 기기에서 승인해요.</p>
         </div>
       </main>
     </>

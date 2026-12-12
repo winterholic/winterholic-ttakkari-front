@@ -195,12 +195,12 @@ export function GamePlayer({
       </div>
       <div className="tk-toolbar game-toolbar" role="toolbar" aria-label="게임 조작">
         <div className="tk-toolbar__group">
-          <Button size="sm" onClick={() => { onRestart(); setFrameKey((k) => k + 1); setPausedUrl(null); setPauseError(null); stopPicking(); }} disabled={loading} aria-label="처음부터 다시 재생">
+          <Button size="sm" variant="ghost" title="처음부터 다시 재생" onClick={() => { onRestart(); setFrameKey((k) => k + 1); setPausedUrl(null); setPauseError(null); stopPicking(); }} disabled={loading} aria-label="처음부터 다시 재생">
             <Icon name="retry" />
             <span>재생</span>
           </Button>
           {/* 일시정지는 bridge 의 ttakkari:pause/resume 메시지로 게임이 직접 멈춘다(ADR 0052). 이전 템플릿 빌드는 응답이 없어 안내만 보인다. */}
-          <Button size="sm" onClick={() => void togglePause()} busy={pausing} disabled={!play || !!problem} aria-pressed={paused} aria-label={paused ? "계속하기" : "일시정지"}>
+          <Button size="sm" variant="ghost" title={paused ? "계속하기" : "일시정지"} onClick={() => void togglePause()} busy={pausing} disabled={!play || !!problem} aria-pressed={paused} aria-label={paused ? "계속하기" : "일시정지"}>
             <Icon name={paused ? "play" : "hand"} />
             <span>{paused ? "계속" : "일시정지"}</span>
           </Button>
@@ -211,15 +211,15 @@ export function GamePlayer({
             <Icon name="camera" />
             <span>캡처</span>
           </Button>
-          <Button size="sm" onClick={() => (picking ? stopPicking() : setPicking(true))} disabled={!play || !!problem} aria-pressed={picking} aria-label={picking ? "오브젝트 선택 끝내기" : "오브젝트 선택"}>
+          <Button size="sm" variant="ghost" title="오브젝트 선택" onClick={() => (picking ? stopPicking() : setPicking(true))} disabled={!play || !!problem} aria-pressed={picking} aria-label={picking ? "오브젝트 선택 끝내기" : "오브젝트 선택"}>
             <Icon name="search" />
             <span>{picking ? "선택 끝" : "오브젝트"}</span>
           </Button>
-          <Button size="sm" onClick={() => { if (recordOpen) recorder.reset(); setRecordOpen(!recordOpen); }} disabled={!play || !!problem} aria-pressed={recordOpen} aria-label={recordOpen ? "녹화 닫기" : "플레이 녹화"}>
+          <Button size="sm" variant="ghost" title="플레이 녹화" onClick={() => { if (recordOpen) recorder.reset(); setRecordOpen(!recordOpen); }} disabled={!play || !!problem} aria-pressed={recordOpen} aria-label={recordOpen ? "녹화 닫기" : "플레이 녹화"}>
             <Icon name="film" />
             <span>{recordOpen ? "녹화 닫기" : "녹화"}</span>
           </Button>
-          <Button size="sm" onClick={toggleFullscreen} disabled={!play || !!problem} aria-label={fullscreen ? "전체화면 닫기" : "전체화면"}>
+          <Button size="sm" variant="ghost" title="전체화면" onClick={toggleFullscreen} disabled={!play || !!problem} aria-label={fullscreen ? "전체화면 닫기" : "전체화면"}>
             <Icon name="expand" />
             <span>전체화면</span>
           </Button>

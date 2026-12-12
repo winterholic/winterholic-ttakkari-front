@@ -1,0 +1,22 @@
+/* 현황 띠: 한 표면 안에서 1px 구분선으로 나뉜다. 칸 사이 틈에 표면 뒤의 선 색이 비쳐 구분선이 되고, 줄바꿈돼도 카드 테두리가 반복되지 않는다 */
+.ui-stats-box { container: ui-stats / inline-size; min-width: 0; }
+.ui-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tk-border-width-hairline); background: var(--tk-color-border-default); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); overflow: hidden; }
+.ui-stats__item { display: grid; align-content: start; gap: var(--tk-space-0-5); min-width: 0; padding: var(--tk-space-2) var(--tk-space-3); background: var(--tk-color-surface-default); }
+.ui-stats__item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ui-stats dt, .ui-stats dd { margin: 0; min-width: 0; }
+.ui-stats dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-medium); line-height: var(--tk-font-line-height-normal); }
+.ui-stats__value { color: var(--tk-color-text-primary); font-size: var(--tk-font-size-xl); font-weight: var(--tk-font-weight-semibold); line-height: var(--tk-font-line-height-snug); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ui-stats__sub { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); line-height: var(--tk-font-line-height-normal); }
+.ui-stats__item[data-tone="warning"] .ui-stats__value { color: var(--tk-color-text-warning); }
+.ui-stats__item[data-tone="positive"] .ui-stats__value { color: var(--tk-color-status-success-text); }
+.ui-stats__item[data-tone="negative"] .ui-stats__value { color: var(--tk-color-status-danger-text); }
+/* 섹션 안 보조 띠: 항목이 적어 폭과 무관하게 한 줄로 둔다 */
+.ui-stats--compact, .ui-stats--compact.ui-stats { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+.ui-stats--compact .ui-stats__item:last-child:nth-child(odd) { grid-column: auto; }
+@container ui-stats (min-width: 52rem) {
+  .ui-stats:not(.ui-stats--compact) { grid-template-columns: repeat(var(--ui-stats-cols, 5), minmax(0, 1fr)); }
+  .ui-stats__item:last-child:nth-child(odd) { grid-column: auto; }
+}
+/* 보조 띠는 반쪽 폭에 놓여도 큰 글자를 쓰던 크기를 유지한다 */
+@container ui-stats (min-width: 52rem) { .ui-stats:not(.ui-stats--compact) .ui-stats__item { padding: var(--tk-space-3) var(--tk-space-4); } .ui-stats:not(.ui-stats--compact) .ui-stats__value { font-size: var(--tk-font-size-2xl); } }
+@container ui-stats (min-width: 28rem) { .ui-stats--compact .ui-stats__item { padding: var(--tk-space-3) var(--tk-space-4); } .ui-stats--compact .ui-stats__value { font-size: var(--tk-font-size-2xl); } }

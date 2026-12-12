@@ -40,3 +40,11 @@
 .tk-code--viewer, .tk-viewer__facts, .tk-media { min-width: 0; }
 .tk-viewer__facts, .tk-media__meta { overflow-wrap: anywhere; }
 .tk-media video { max-height: max(var(--tk-size-control-lg), calc(min(100dvh, var(--tk-_keyboard-viewport-height, 100dvh)) - 14rem)); }
+
+/* 결과물 행의 앞 타일: 이미지는 썸네일로 타일을 채우고 나머지는 종류 아이콘. 출처 조각은 길면 말줄임(전체는 title). */
+.artifact-glyph > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.artifact-glyph[data-thumb] { background: var(--tk-color-surface-sunken); }
+.artifact-source { min-width: 0; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 선택 전 미리보기 패널의 안내는 패널 가운데에 둔다. 위쪽에 붙으면 빈 패널로 읽힌다. */
+.tk-split__pane--secondary > .tk-empty { flex: 1 1 auto; justify-content: center; }
+@media (max-width: 480px) { .artifact-source { max-width: 8rem; } }

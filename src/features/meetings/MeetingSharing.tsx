@@ -33,12 +33,9 @@ export function shareError(error: unknown): string {
 export function MeetingSharing({ m }: { m: MeetingDetail }) {
   const [mode, setMode] = useState<Mode | null>(null);
   return <>
-    <div className="mt-delivery" aria-label="회의록 전달">
-      <span className="tk-help">필요한 내용만 골라 전달해요</span>
-      <div className="tk-button-group">
-        <Button size="sm" onClick={() => setMode("download")}><Icon name="download" />다운로드</Button>
-        <Button size="sm" onClick={() => setMode("share")}><Icon name="share" />공유</Button>
-      </div>
+    <div className="mt-delivery" role="group" aria-label="회의록 전달">
+      <Button size="sm" variant="ghost" onClick={() => setMode("download")}><Icon name="download" />다운로드</Button>
+      <Button size="sm" onClick={() => setMode("share")}><Icon name="share" />공유</Button>
     </div>
     {mode && <DeliveryDialog key={`${m.id}-${mode}`} m={m} mode={mode} onClose={() => setMode(null)} />}
   </>;

@@ -7,3 +7,12 @@
   background: var(--tk-color-surface-default);
 }
 .tk-app-crash > .tk-empty { width: 100%; max-width: 28rem; }
+/* 기술 정보는 문의할 때만 필요하다. 접어 두고 열면 긴 줄은 가로로 스크롤한다 */
+.tk-app-crash__tech { align-self: stretch; text-align: start; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
+.tk-app-crash__tech > summary { justify-content: center; display: flex; align-items: center; }
+.tk-app-crash__tech[open] > summary { margin-block-end: var(--tk-space-2); }
+.tk-app-crash__tech > pre {
+  margin: 0; padding: var(--tk-space-3); overflow-x: auto; white-space: pre; text-align: start;
+  border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-secondary);
+  font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / var(--tk-font-line-height-normal) var(--tk-font-family-mono);
+}

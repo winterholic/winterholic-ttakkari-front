@@ -1,13 +1,18 @@
 /* 파일 > 보내기. 폰이 주 사용처라 큰 버튼 셋과 받는 폴더를 위에 둔다. 디자인 시스템 토큰만 쓴다. */
 .transfer { display: flex; flex-direction: column; gap: var(--tk-space-4); padding-block: var(--tk-space-2); min-width: 0; border-radius: var(--tk-radius-lg); }
 .transfer[data-dragging] { outline: var(--tk-focus-ring-width) dashed var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-space-1); }
+/* 받는 폴더: 라벨 줄(왼쪽 이름, 오른쪽 바꾸기)과 그 아래 경로 줄을 나눈다. 좁은 폭에서 경로가 버튼 옆 좁은 칸에 갇히지 않게 한다. */
 .transfer__dest {
-  display: flex; align-items: center; gap: var(--tk-space-3); padding: var(--tk-space-3);
+  display: flex; flex-direction: column; gap: var(--tk-space-1); padding: var(--tk-space-2) var(--tk-space-3) var(--tk-space-3);
   border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default);
 }
-.transfer__dest-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.transfer__dest-label { color: var(--tk-color-text-tertiary); font: var(--tk-font-weight-regular) var(--tk-font-size-xs) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
-.transfer__dest-path { overflow-wrap: anywhere; color: var(--tk-color-text-primary); font-size: var(--tk-font-size-sm); }
+.transfer__dest-head { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-2); min-width: 0; }
+.transfer__dest-label { display: inline-flex; align-items: center; gap: var(--tk-space-2); min-width: 0; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
+.transfer__dest-label > .tk-icon { --tk-_icon: var(--tk-size-icon-sm); flex: none; }
+.transfer__dest-path { color: var(--tk-color-text-primary); font-size: var(--tk-font-size-md); }
+.transfer__dest-wait { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); }
+.transfer-path { overflow-wrap: break-word; }
+.transfer-path > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; } /* 폴더 이름 한 칸은 통째로 다음 줄로 가고, 줄보다 긴 칸만 안에서 끊긴다 */
 .transfer__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: var(--tk-space-2); }
 .transfer__slot { position: relative; display: flex; overflow: clip; }
 .transfer__slot > .transfer__action { flex: 1; }
@@ -36,10 +41,9 @@
 .files-page__content { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; padding-block: var(--tk-space-4) var(--tk-space-6); }
 .files-tabs { margin: 0; }
 
-.transfer__slot, .transfer__action, .transfer__dest > *, .files-page__content > * { min-width: 0; }
+.transfer__slot, .transfer__action, .files-page__content > * { min-width: 0; }
 .transfer__action, .transfer-row__notes { overflow-wrap: anywhere; }
 @media (max-width: 480px) {
-  .transfer__dest { flex-wrap: wrap; }
   .transfer-picker__new > .tk-input { flex-basis: 100%; }
   .files-page__content .tk-artifact .tk-list__meta > span { overflow-wrap: anywhere; }
   .files-page__content .tk-artifact > .tk-list__end { flex-wrap: wrap; justify-content: flex-end; }
@@ -50,11 +54,30 @@
 .transfer__slot > .transfer__action { width: 100%; max-width: 100%; }
 .transfer__opts, .transfer__opts > .tk-switch, .transfer__opts > .tk-switch > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 
-/* The invisible native radio must fit the label, including in WebKit. */
-.files-tabs > label > input { width: 100%; height: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
-.files-page__content, .transfer, .transfer__opts { box-sizing: border-box; max-width: 100%; }
+/* .files-page__content 에는 max-width 를 주지 않는다. 컨테이너 폭 상한(--tk-_max)을 덮으면 1440 에서 본문이 1100px 로 늘어났다. */
+.transfer, .transfer__opts { box-sizing: border-box; max-width: 100%; }
+.files-page__content { box-sizing: border-box; }
 
 /* WebKit reports internal native file-control scrollWidth beyond its border box.
    Clip at the slot, not the whole page; keep the transparent control aligned
    with its button so the iOS file chooser retains its positioning anchor. */
 .transfer__file { overflow: hidden; }
+
+/* 주 행동 하나만 강조한다. 폰은 사진 보관함에서, 마우스·트랙패드가 있는 컴퓨터는 파일 앱에서 고르는 일이 많아 입력 장치로 가른다. */
+@media (pointer: coarse) { .transfer__action[data-source="photos"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); } }
+@media (pointer: fine) { .transfer__action[data-source="files"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); } }
+
+/* 보내기 목록 행: 앞의 상태 아이콘 + 이름·진행 + 끝의 행동. 완료되면 저장 폴더를 경로 줄로 보인다. */
+.transfer-row__state { display: inline-grid; place-items: center; flex: none; align-self: flex-start; width: var(--tk-size-icon-md); height: var(--tk-size-icon-md); margin-top: var(--tk-space-0-5); color: var(--tk-color-text-tertiary); }
+.transfer-row[data-state="done"] .transfer-row__state { color: var(--tk-color-text-success); }
+.transfer-row[data-state="failed"] .transfer-row__state { color: var(--tk-color-text-danger); }
+.transfer-row__where { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
+.transfer__opts { padding: var(--tk-space-3) 0 0; border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+.transfer__opts > .transfer__opts-title { padding: 0; margin-bottom: 0; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-medium) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
+
+/* 찾기: 위치 줄과 현재 폴더 경로는 모노 + '/' 구분. 긴 경로는 줄바꿈해 목록 폭을 넘지 않는다. */
+.files-panel { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; }
+/* 목록 행은 자체 좌우 padding 이 있어 컨테이너 gutter 와 겹치면 모바일에서 글리프가 두 겹으로 들어간다. */
+.files-page__content .tk-list { margin-inline: calc(-1 * var(--tk-component-list-row-padding-x)); }
+.files-path li { font-family: var(--tk-font-family-mono); }
+.files-page__content .tk-filterbar__row > .tk-chip { flex: none; }

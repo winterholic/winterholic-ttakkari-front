@@ -1,19 +1,7 @@
 .notifications-page { padding-block: var(--tk-space-4) var(--tk-space-8); min-width: 0; }
-.notifications-tabs {
-  margin: 0;
-  /* 좁은 폭에서 탭 7개가 가로로 스크롤된다는 단서: 잘린 쪽 끝에만 그림자가 보이고(background-attachment: local 이 덮개 역할) 끝까지 가면 사라진다.
-     탭의 가로 스크롤만 조정하며 본문의 세로 위치는 유지한다 */
-  --notifications-fade: color-mix(in srgb, var(--tk-color-text-primary) 16%, transparent);
-  background:
-    linear-gradient(to right, var(--tk-color-surface-canvas) 30%, transparent) left / var(--tk-space-8) 100% no-repeat local,
-    linear-gradient(to left, var(--tk-color-surface-canvas) 30%, transparent) right / var(--tk-space-8) 100% no-repeat local,
-    linear-gradient(to right, var(--notifications-fade), transparent) left / var(--tk-space-3) 100% no-repeat scroll,
-    linear-gradient(to left, var(--notifications-fade), transparent) right / var(--tk-space-3) 100% no-repeat scroll;
-  scroll-padding-inline: var(--tk-space-8);
-}
 .notifications-tabs .tk-tab { min-height: var(--tk-size-touch-target-min); min-width: var(--tk-size-touch-target-min); justify-content: center; }
 .notification-push-settings { min-height: var(--tk-size-touch-target-min); }
-.notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: 0; flex-wrap: wrap; }
+.notifications-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-3); padding-block: var(--tk-space-1) 0; flex-wrap: wrap; } /* 탭 밑줄에 붙어 눌려 보이던 줄과 탭 사이를 띄운다 */
 .notifications-toolbar .tk-button { min-height: var(--tk-size-touch-target-min); }
 .notifications-day { display: grid; gap: var(--tk-space-2); min-width: 0; }
 .notifications-day__title { margin: 0; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); }
@@ -45,7 +33,6 @@
 /* The panel owns the vertical spacing; individual children do not add it again. */
 .notifications-page > [role="tabpanel"] { display: grid; gap: var(--tk-space-4); min-width: 0; }
 .notifications-toolbar > .tk-checkbox { min-height: var(--tk-size-touch-target-min); }
-.notifications-tabs { overscroll-behavior-x: contain; }
 .notification-row__meta > * { min-width: 0; overflow-wrap: anywhere; }
 .notification-row__meta time { overflow-wrap: anywhere; }
 @media (max-width: 480px) {

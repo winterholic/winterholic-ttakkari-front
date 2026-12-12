@@ -142,7 +142,9 @@ describe("맥락 도서관 화면", () => {
   it("개요: 종류별 분량과 마지막 색인, 오류 출처, 아직 없는 건강 종류를 보여 준다", async () => {
     mount();
     expect(await screen.findByRole("heading", { name: "한눈에" })).toBeTruthy();
-    expect(screen.getByText("문서 12 · 조각 340 · 기억 4 · 엔터티 5")).toBeTruthy();
+    // 헤더 요약은 한눈에 띠와 같은 숫자라 개요 탭에서는 띠 한 곳에만 둔다
+    expect(screen.queryByText("문서 12 · 조각 340 · 기억 4 · 엔터티 5")).toBeNull();
+    expect(within(screen.getByLabelText("색인 규모")).getByText("문서").nextSibling?.textContent).toBe("12");
     expect(screen.getByText("폴더가 없어요")).toBeTruthy();
     const cats = screen.getByRole("list", { name: "종류별 분량" });
     const health = within(cats).getByText("건강").closest("li")!;
@@ -210,10 +212,11 @@ describe("맥락 도서관 화면", () => {
     fireEvent.change(await screen.findByRole("textbox", { name: "질의" }), { target: { value: "알파 키워드" } });
     fireEvent.click(screen.getByRole("button", { name: "찾기" }));
     const hits = await screen.findByRole("list", { name: "검색 결과" });
-    expect(within(hits).getByText("키워드 일치")).toBeTruthy();
+    // 키워드 일치는 기본 경로라 표시하지 않고 예외 경로만 표시한다
+    expect(within(hits).queryByText("키워드 일치")).toBeNull();
     expect(within(hits).getByText(/단어 2\/2/)).toBeTruthy();
-    expect(within(hits).getByText(/걸린 곳: 본문/)).toBeTruthy();
-    expect(screen.getByText("Alpha", { selector: ".tk-badge" })).toBeTruthy();
+    expect(within(hits).getByText(/걸린 곳 본문/)).toBeTruthy();
+    expect(within(hits).getByText(/Alpha/)).toBeTruthy();
     expect(h.libSearchLab).toHaveBeenCalledWith("알파 키워드", "all", 10, 0);
   });
 

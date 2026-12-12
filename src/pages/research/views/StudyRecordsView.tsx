@@ -3,17 +3,19 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { Button } from '../../../ui/Button';
 import { Badge } from '../../../ui/Badge';
 import { Dialog } from '../../../ui/Dialog';
+import { Icon } from '../../../ui/Icon';
+import { Menu } from '../../../ui/Menu';
 import { toast } from '../../../ui/toastStore';
 import { errorText, exportReport, getExperiment, getRun, listMethods } from '../api';
 import { ArtifactList } from '../components/ArtifactList';
 import { RecordArchive } from '../components/RecordArchive';
-import { OriginBadge } from '../components/ExecutionStatusBadge';
-import { Callout, Empty, FactList, Section, Skeleton } from '../components/parts';
+import { OriginBadge, PhaseBadge } from '../components/ExecutionStatusBadge';
+import { Callout, Empty, FactList, ResearchRow, Section, Skeleton } from '../components/parts';
 import { DiscoverModal, NodeFormModal, PlanEditModal, RelationFormModal, SourceFormModal } from '../components/RecordForms';
 import type { ResearchCtx } from '../context';
 import { adoptionBasis, bestLabel, fmtTime, safeLink, stringify } from '../format';
 import { experimentName, KEY, useAdapters, useSnapshot, rk } from '../hooks';
-import { adapterLabel, EPISTEMIC, EVENT, KIND, PHASE, STRATEGY } from '../labels';
+import { adapterLabel, EPISTEMIC, EVENT, KIND, STRATEGY } from '../labels';
 import { narrate } from '../series';
 import type { ExperimentDetail, KnowledgeNode, Strategy } from '../types';
 
@@ -76,37 +78,37 @@ export function StudyRecordsView({ ctx }: { ctx: ResearchCtx }) {
 
   return <div className="rs-records">
     <header className="rs-records__head">
-      <div className="rs-detail__badges"><Badge tone="info">{PHASE[study.phase] ?? study.phase}</Badge><Badge>{study.scope === 'work' ? '회사' : '개인'}</Badge></div>
+      <div className="rs-detail__badges"><PhaseBadge phase={study.phase} /><Badge>{study.scope === 'work' ? '회사' : '개인'}</Badge></div>
       <h2>{study.title}</h2>
       <p className="rs-prose rs-prewrap">{study.goal}</p>
       {study.criteria.length > 0 && <div className="tk-chips tk-chips--wrap" aria-label="평가 기준">{study.criteria.map(c => <span key={c} className="rs-tag">{c}</span>)}</div>}
       <div className="rs-actions">
-        <Button size="sm" onClick={() => setModal('plan')}>단계·다음 작업 편집</Button>
-        <Button size="sm" onClick={() => setModal('discover')}>논문 찾기</Button>
-        <Button size="sm" onClick={() => setModal('source')}>원문 연결</Button>
-        <Button size="sm" onClick={() => setModal('node')}>지식 기록</Button>
-        {nodes.length > 1 && <Button size="sm" onClick={() => setModal('relation')}>관계 연결</Button>}
         <Button size="sm" variant="primary" disabled={!exps.length} onClick={() => setReport(true)}>리포트 만들기</Button>
+        <Menu label="기록 더보기" align="start" triggerClassName="tk-button tk-button--sm" items={[
+          { label: '논문 찾기', icon: 'search', onSelect: () => setModal('discover') },
+          { label: '원문 연결', icon: 'external-link', onSelect: () => setModal('source') },
+          { label: '지식 기록', icon: 'memo', onSelect: () => setModal('node') },
+          ...(nodes.length > 1 ? [{ label: '관계 연결', icon: 'git-branch' as const, onSelect: () => setModal('relation') }] : []),
+          { label: '단계·다음 작업 편집', icon: 'tasks', separatorBefore: true, onSelect: () => setModal('plan') },
+        ]}>더보기 <Icon name="chevron-down" /></Menu>
       </div>
       {data.truncated && <Callout kind="warning">요약에는 일부 기록만 표시됩니다. 아래 ‘전체 기록 찾아보기’에서 이어서 볼 수 있습니다.</Callout>}
     </header>
 
     <Section title="시도한 방법과 결과" hint={`${exps.length}개 실험 · 실패한 시도도 그대로 둡니다`}>
       {!exps.length && <p className="rs-muted">아직 실험이 없습니다. 방법론 탭에서 방법을 고르고 실험을 설계하세요. 실행하지 않은 실험은 결과로 표시하지 않습니다.</p>}
-      {exps.map((x, i) => {
+      {exps.length > 0 && <ul className="rs-rows">{exps.map((x, i) => {
         const d = detailOf(x.id); const q = detailQs[i];
         const n = d ? narrate(d) : null;
-        return <article className="rs-note" key={x.id}>
-          <h4>{experimentName(x)}</h4>
-          <p className="rs-muted">{adapterLabel(x.adapter_id ?? x.adapter ?? '')} · {STRATEGY[x.strategy as Strategy]?.label ?? x.strategy ?? '단일'}{x.hypothesis_node_id && nodeById.get(x.hypothesis_node_id) ? ` · 가설: ${nodeById.get(x.hypothesis_node_id)?.title}` : ''}</p>
-          {x.hypothesis && <p className="rs-prose">가설: {x.hypothesis}</p>}
-          {q?.isPending && <Skeleton rows={1} />}
-          {n && <p className="rs-prose">{n.text}</p>}
-          {d && <div className="rs-detail__badges">{[...new Set(d.runs.map(r => r.execution_origin))].map(o => <OriginBadge key={o} origin={o} />)}{n?.improved === true && <Badge tone="success">▲ 개선</Badge>}{n?.improved === false && <Badge tone="danger">▼ 개선 없음·퇴보</Badge>}</div>}
-          {d?.latest_analysis?.recommendation_ko && <p className="rs-muted">{d.latest_analysis.recommendation_ko}</p>}
-          <div className="rs-actions"><Button size="xs" onClick={() => ctx.go({ view: 'analysis', experiment: x.id })}>결과 분석</Button><Button size="xs" variant="ghost" onClick={() => ctx.go({ view: 'monitor', experiment: x.id })}>실행 기록</Button></div>
-        </article>;
-      })}
+        const hypo = x.hypothesis_node_id ? nodeById.get(x.hypothesis_node_id)?.title : null;
+        const meta = [adapterLabel(x.adapter_id ?? x.adapter ?? ''), STRATEGY[x.strategy as Strategy]?.label ?? x.strategy ?? '단일', hypo ? `가설: ${hypo}` : x.hypothesis ? `가설: ${x.hypothesis}` : null].filter(Boolean).join(' · ');
+        // 출처는 따까리 실측이 아닐 때만 배지로 말한다
+        const origins = d ? [...new Set(d.runs.map(r => r.execution_origin))].filter(o => o !== 'local_measured') : [];
+        return <ResearchRow key={x.id} full title={experimentName(x)}
+          sub={<>{q?.isPending ? <span className="rs-muted">결과를 불러오는 중…</span> : n && <span>{n.text}</span>}<span className="rs-muted">{meta}</span></>}
+          badges={d ? <>{origins.map(o => <OriginBadge key={o} origin={o} />)}{n?.improved === true && <Badge tone="success">▲ 개선</Badge>}{n?.improved === false && <Badge tone="danger">▼ 개선 없음·퇴보</Badge>}</> : undefined}
+          onOpen={() => ctx.go({ view: 'analysis', experiment: x.id })} />;
+      })}</ul>}
     </Section>
 
     <Section title="가설과 검증 상태">
@@ -119,7 +121,7 @@ export function StudyRecordsView({ ctx }: { ctx: ResearchCtx }) {
 
     <Section title="성공과 실패의 근거" hint="무엇이 나아졌고 무엇이 안 되었는지, 그 근거가 된 기록입니다.">
       <div className="rs-two">
-        <div><h4>잘 된 것</h4>{wins.length ? <ul className="rs-rellist">{wins.map(b => <li key={b.id}><strong>{bestLabel(b)}</strong>{adoptionBasis(b).map(t => <span key={t} className="rs-muted"> · {t}</span>)}<p className="rs-prose rs-prewrap">{b.rationale}</p></li>)}</ul> : <p className="rs-muted">채택된 결과가 아직 없습니다.</p>}
+        <div><h4>잘 된 것</h4>{wins.length ? <ul className="rs-rows">{wins.map(b => <ResearchRow key={b.id} full title={bestLabel(b)} sub={<><span className="rs-muted">{adoptionBasis(b).join(' · ')}</span><span className="rs-prewrap">{b.rationale}</span></>} />)}</ul> : <p className="rs-muted">채택된 결과가 아직 없습니다.</p>}
           {decisions.filter(d => !wins.some(w => w.decision_node_id === d.id)).map(nodeCard)}</div>
         <div><h4>안 된 것·기각</h4>
           {rejected.map(b => <p key={b.id} className="rs-prose"><strong>기각</strong> · {bestLabel(b)}<br /><span className="rs-prewrap">{b.rationale}</span></p>)}
@@ -175,7 +177,7 @@ export function StudyRecordsView({ ctx }: { ctx: ResearchCtx }) {
     <Section title="후속 연구 후보" actions={<Button size="sm" variant="ghost" onClick={() => setModal('plan')}>편집</Button>}>
       {study.next_actions.length ? <ol className="rs-bullets">{study.next_actions.map((a, i) => <li key={i}>{a}</li>)}</ol> : <p className="rs-muted">다음에 확인할 질문과 필요한 검증을 남겨 두세요.</p>}
       {followHypo.length > 0 && <><h4>아직 검증하지 않은 가설</h4><ul className="rs-bullets">{followHypo.map(h => <li key={h.id}>{h.title}</li>)}</ul></>}
-      {!!hypoMethods.data?.items.length && <><h4>카탈로그의 가설·후보 방법</h4><ul className="rs-rellist">{hypoMethods.data.items.map(m => <li key={m.id}><button type="button" className="tk-link" onClick={() => ctx.go({ view: 'library', method: m.slug })}>{m.name_ko || m.name}</button></li>)}</ul></>}
+      {!!hypoMethods.data?.items.length && <><h4>카탈로그의 가설·후보 방법</h4><ul className="rs-rows">{hypoMethods.data.items.map(m => <ResearchRow key={m.id} title={m.name_ko || m.name} sub={m.summary} onOpen={() => ctx.go({ view: 'library', method: m.slug })} />)}</ul></>}
     </Section>
 
     <Section title="연구의 흐름" hint="변경할 수 없는 기록입니다.">

@@ -98,6 +98,19 @@
   .res__tabs { flex-basis: 100%; }
   .res__tabs-wrap > .res-history__ranges { margin-inline-start: auto; }
   .res-proc { grid-template-columns: minmax(0, 1fr) minmax(0, 3.5rem) minmax(0, 4rem); }
-  .res-cores__grid { gap: var(--tk-space-2); padding: var(--tk-space-3); }
+  /* 두 열이 붙어 "95% 2" 처럼 한 값으로 읽히지 않게 열 사이를 넓힌다 */
+  .res-cores__grid { gap: var(--tk-space-2) var(--tk-space-6); padding: var(--tk-space-3); }
   .res-gauge { padding: var(--tk-space-3); }
+}
+
+/* 현황 띠가 첫 시선이라 탭 안의 게이지는 카드 없이 막대와 부가 정보만 남긴다 */
+.res-gauge { padding: 0; border: 0; background: transparent; }
+.res-gauge__pct { font-size: var(--tk-font-size-lg); }
+.res .res-gauges { grid-template-columns: minmax(0, 1fr); }
+.res-core { grid-template-columns: 1.25rem 1fr 2.75rem; }
+/* 기록이 없을 때는 빈 카드 대신 안내 한 줄 */
+.res-history:not(:has(svg)) { padding: 0; border: 0; background: transparent; }
+.res [hidden] { display: none; }
+@container (max-width: 28rem) {
+  .res__tabs-wrap > .res-history__ranges { margin-inline-start: 0; }
 }

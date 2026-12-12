@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getGame, playGame, startGameBuild } from "../../api/client";
 import type { GameBuild } from "../../api/gameTypes";
-import { Icon } from "../../ui/Icon";
 import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
 import { BuildHistory, activeBuildOf, useGameBuilds } from "./BuildHistory";
@@ -137,14 +136,16 @@ export function GameCockpit({ gameId }: { gameId: string }) {
 
   return (
     <div className="game-cockpit">
-      <div className="game-chips tk-chips tk-chips--wrap" aria-label="게임 정보">
-        {g.genre && <span className="tk-chip"><span>장르 {g.genre}</span></span>}
-        <span className="tk-chip"><Icon name="smartphone" /><span>엔진 {engineLabel(g.engine_id)}</span></span>
-        <span className="tk-chip"><Icon name="history" /><span>{playedBuild ? `빌드 v${playedBuild.seq}` : active ? `빌드 v${active.seq}` : "빌드 없음"}</span></span>
+      <div className="game-layout">
+      {/* 게임 정보는 칩 4개 대신 한 줄 글로 낮춘다. 화면의 무게는 플레이 영역에 둔다. */}
+      <div className="game-meta" aria-label="게임 정보">
         <span className={`tk-badge${status.tone ? ` tk-badge--${status.tone}` : ""}`} role="status">
           {status.live && <span className="tk-dot tk-dot--live" aria-hidden="true" />}
           <span>{status.text}</span>
         </span>
+        {g.genre && <span>장르 {g.genre}</span>}
+        <span>엔진 {engineLabel(g.engine_id)}</span>
+        <span>{playedBuild ? `빌드 v${playedBuild.seq}` : active ? `빌드 v${active.seq}` : "빌드 없음"}</span>
       </div>
 
       <GamePlayer
@@ -162,6 +163,7 @@ export function GameCockpit({ gameId }: { gameId: string }) {
         buildTitle={playedBuild ? `v${playedBuild.seq}` : ""}
       />
 
+      <div className="game-side">
       <div className="tk-tablist game-tabs" role="tablist" aria-label="스튜디오">
         {TABS.map((t) => (
           <button key={t.id} role="tab" type="button" className="tk-tab" id={`game-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`game-panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}>
@@ -195,6 +197,8 @@ export function GameCockpit({ gameId }: { gameId: string }) {
         {tab === "work" && <GameRequests gameId={g.id} />}
         {tab === "builds" && <BuildHistory game={g} shots={shots} onShot={keepShot} />}
         {tab === "locks" && <LockedDecisions game={g} />}
+      </div>
+      </div>
       </div>
     </div>
   );

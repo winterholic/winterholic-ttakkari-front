@@ -8,6 +8,7 @@ import { useForegroundResync } from "../hooks/useForegroundResync";
 import { PageHeader } from "../shell/PageHeader";
 import { IconButton } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import { toast } from "../ui/toastStore";
 import { ErrorState, ListSkeleton } from "../features/viewer/screenStates";
 import { errorText } from "../features/viewer/api";
@@ -35,8 +36,8 @@ export function ArtcraftManagePage() {
     onError: (e) => toast({ message: errorText(e).message, tone: "danger" }),
   });
   const go = (next: Tab, key?: string) => setParams(next === "apps" ? {} : { tab: next, ...(key ? { focus: key } : {}) }, { replace: true });
-  const apps = overview.data?.apps;
-  const meta = apps ? `${apps.length}개 앱 · 실행 중 ${apps.filter((a) => a.gui.running).length}` : "설치된 ArtCraft 앱 관제";
+  const apps = Array.isArray(overview.data?.apps) ? overview.data.apps : undefined;
+  const meta = apps ? `${apps.length}개 앱 · 실행 중 ${apps.filter((a) => a.gui.running).length}` : undefined;
   return (
     <div className="tk-screen">
       <PageHeader
@@ -54,11 +55,8 @@ export function ArtcraftManagePage() {
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg">
           <div className="ac">
-            <div className="tk-tablist" role="tablist" aria-label="ArtCraft 관리 보기">
-              {TABS.map((t) => (
-                <button key={t.id} role="tab" type="button" className="tk-tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>{t.label}</button>
-              ))}
-            </div>
+            <TabList label="ArtCraft 관리 보기" items={TABS} value={tab} onChange={(id) => go(id as Tab)} idPrefix="acm-tab" panelId="acm-panel" />
+            <div role="tabpanel" id="acm-panel" aria-labelledby={`acm-tab-${tab}`} className="acm-panel">
             {tab === "apps" && (
               overview.isPending ? <ListSkeleton label="앱 상태를 읽는 중" rows={4} />
                 : overview.isError ? <ErrorState what="ArtCraft 상태" error={overview.error} onRetry={() => void overview.refetch()} />
@@ -66,6 +64,7 @@ export function ArtcraftManagePage() {
             )}
             {tab === "bugs" && <BugsTab focus={params.get("focus")} />}
             {tab === "agent" && <AgentTab focus={params.get("focus")} />}
+            </div>
           </div>
         </div>
       </div>

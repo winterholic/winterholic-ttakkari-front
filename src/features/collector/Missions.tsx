@@ -22,6 +22,7 @@ import { COLLECT_REASON, formatTime } from "../kb/labels";
 import { CoverageTopics, GapDetail, ResearchPanel } from "./ResearchPanel";
 import { missionTopics } from "./missionTopics";
 import { explainCollectionError, filterAndSortMissions, missionNeeds, type MissionListStatus } from "./missionProjects";
+import { TabList } from "../../ui/Tabs";
 import { CollectionErrorNotice } from "./CollectionErrorNotice";
 import { preciseEvalSummary } from "./preciseEvalSummary";
 
@@ -425,7 +426,8 @@ function Result({ mission, tab, onTab, historical = false }: { mission: Collecti
       <CollectionErrorNotice error={pauseMut.error || resumeMut.error || cancelMut.error || extendMut.error || rerunMut.error || scheduleMut.error} />
     )}
 
-    <nav className="mission-tabs" aria-label="임무 보기">{TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => onTab(id)}>{label}</button>)}</nav>
+    <TabList className="mission-tablist" label="임무 보기" idPrefix="mission-tab" panelId="mission-detail-panel" value={tab} onChange={onTab} items={TABS.map(([id, label]) => ({ id, label }))} />
+    <div role="tabpanel" id="mission-detail-panel" aria-labelledby={`mission-tab-${tab}`} className="mission-panel">
     {tab === "overview" && <><MissionTrace missionId={mission.id} part="overview" supplement={supplement} /><MissionQualitySummary mission={mission} /><MissionProblems mission={mission} /><ResearchPanel mission={mission} />
     {mission.knowledge_processing.semantic !== "verified" && <p className="kb-note">원문 적재와 의미·관계 처리는 별도로 진행됩니다.</p>}
     </>}
@@ -473,6 +475,7 @@ function Result({ mission, tab, onTab, historical = false }: { mission: Collecti
     {tab === "prompt" && <><MissionTrace missionId={mission.id} part="prompt" />
     <details><summary>계획과 조사 범위</summary><Plan plan={mission.plan} coverage={mission.research?.coverage ?? mission.plan.coverage} /></details>
     </>}
+    </div>
   </article>;
 }
 
@@ -518,12 +521,11 @@ export function Missions() {
   const preview = useMutation({ mutationFn: () => previewCollectionPlan(input()) });
   function changed() { requestKey.current = null; preview.reset(); create.reset(); }
   return <div className="missions">
-    <nav className="mission-nav" aria-label="수집 프로젝트 메뉴">
-      <button type="button" aria-pressed={view === "projects" || view === "detail" && collectionView === "projects"} onClick={() => go({ mission: null, new: null, tab: null, history: null, collectionView: "projects" })}>수집 프로젝트</button>
-      <button type="button" aria-pressed={view === "topics" || view === "detail" && collectionView === "topics"} onClick={() => go({ mission: null, new: null, tab: null, history: null, collectionView: "topics" })}>주제</button>
-      <button type="button" aria-pressed={view === "history"} onClick={() => go({ mission: null, new: null, tab: null, history: "all", collectionView: "topics" })}>실행 내역</button>
-      <button type="button" aria-pressed={view === "new"} onClick={() => go({ mission: null, new: "1", tab: null, history: null })}>새 연구 계획</button>
-    </nav>
+    {/* 새 연구 계획은 프로젝트 목록의 주 버튼 하나로만 들어간다. 작성 중에는 직전 목록 탭이 선택된 채로 남는다 */}
+    <TabList label="수집 프로젝트 메뉴" idPrefix="mission-nav" panelId="mission-panel" value={view === "history" ? "history" : collectionView}
+      items={[{ id: "projects", label: "수집 프로젝트" }, { id: "topics", label: "주제" }, { id: "history", label: "실행 내역" }]}
+      onChange={(id) => go(id === "history" ? { mission: null, new: null, tab: null, history: "all", collectionView: "topics" } : { mission: null, new: null, tab: null, history: null, collectionView: id })} />
+    <div role="tabpanel" id="mission-panel" className="mission-panel">
     {view === "new" && <>
     <form className="mission-composer" onSubmit={event => { event.preventDefault(); if (goal.trim()) create.mutate(); }}>
       <h2>새 연구 계획</h2>
@@ -607,5 +609,6 @@ export function Missions() {
       </div>}
       {detail.isPending && <p role="status">임무 결과를 불러오는 중</p>}{detail.isError && <div className="kb-error"><CollectionErrorNotice error={detail.error} /><Button onClick={() => void detail.refetch()}>결과 다시 읽기</Button></div>}{detail.data && <Result key={detail.data.id} mission={detail.data} tab={tab} onTab={id => go({ tab: id })} historical={list.isPending || !!selectedTopic && selectedTopic.current.id !== selected} />}
     </div>}
+    </div>
   </div>;
 }

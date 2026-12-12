@@ -9,6 +9,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Button, IconButton } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Dialog } from "../ui/Dialog";
+import { TabList } from "../ui/Tabs";
 import "./checklists.css";
 
 function seoulDay() {
@@ -70,49 +71,43 @@ export function ChecklistsPage() {
       <div className="tk-screen__body">
         <div className="tk-container tk-container--md checklist-page">
           {!manage ? <section className="checklist-view" aria-label="오늘 체크리스트">
-            <header className="checklist-hero">
-              <p className="checklist-hero__day">{dayLabel(today)}</p>
-              {daily.data ? <>
-                <p className="checklist-hero__count" aria-live="polite"><strong>{daily.data.completed}</strong> / {daily.data.total} 완료</p>
-                <progress aria-label="완료 현황" value={daily.data.completed} max={daily.data.total || 1} />
-                <p className="checklist-hero__hint">{daily.data.total === 0 ? "오늘 항목이 아직 없어요" : daily.data.completed === daily.data.total ? "모두 체크했어요" : `${daily.data.total - daily.data.completed}개 남았어요`}</p>
-              </> : <p className="checklist-hero__hint">오늘 할 일을 확인하는 중이에요</p>}
+            <header className="checklist-head">
+              <p className="checklist-head__day">{dayLabel(today)}</p>
+              <nav className="checklist-actions" aria-label="체크리스트 관리">
+                <Button size="sm" variant="ghost" onClick={() => go({ mode: "edit" })}><Icon name="new-chat" />편집</Button>
+                <Button size="sm" variant="ghost" onClick={() => go({ date: today })}><Icon name="calendar" />날짜별 조회</Button>
+              </nav>
             </header>
+            {daily.data ? (daily.data.total > 0 && <div className="checklist-progress checklist-progress--view" aria-live="polite">
+              <progress aria-label="완료 현황" value={daily.data.completed} max={daily.data.total || 1} />
+              <span className="checklist-progress__count"><strong>{daily.data.completed}</strong> / {daily.data.total} 완료</span>
+              {daily.data.completed === daily.data.total && <span className="checklist-progress__done">모두 체크했어요</span>}
+            </div>) : <p className="checklist-note">오늘 할 일을 확인하는 중이에요</p>}
             {mutation.isError && <p className="checklist-error" role="alert">저장하지 못했어요. {mutation.error.message}</p>}
-            {daily.isPending ? <p role="status" className="checklist-note">불러오는 중…</p> : daily.isError ? <div role="alert" className="checklist-state"><p>목록을 불러오지 못했어요. {daily.error.message}</p><Button onClick={() => void daily.refetch()}>다시 시도</Button></div> : daily.data.items.length === 0 ? <div className="checklist-state"><p>아직 항목이 없어요. 오늘 할 일을 추가해 보세요.</p><Button variant="primary" onClick={() => go({ mode: "edit" })}>항목 추가하기</Button></div> : <ul className="checklist-cards">
-              {daily.data.items.map(item => <li key={item.id} className="checklist-card" data-checked={item.checked || undefined}>
-                <label className="tk-checkbox checklist-card__label">
+            {daily.isPending ? <p role="status" className="checklist-note">불러오는 중…</p> : daily.isError ? <div role="alert" className="checklist-state"><p>목록을 불러오지 못했어요. {daily.error.message}</p><Button onClick={() => void daily.refetch()}>다시 시도</Button></div> : daily.data.items.length === 0 ? <div className="checklist-state"><p>아직 항목이 없어요. 오늘 할 일을 추가해 보세요.</p><Button variant="primary" onClick={() => go({ mode: "edit" })}>항목 추가하기</Button></div> : <ul className="checklist-rows">
+              {/* 끝낸 항목은 아래로 내려 가라앉힌다. 같은 상태끼리는 서버 순서를 지킨다 */}
+              {[...daily.data.items].sort((x, y) => Number(x.checked) - Number(y.checked)).map(item => <li key={item.id} className="checklist-item" data-checked={item.checked || undefined}>
+                <label className="tk-checkbox checklist-item__label">
                   <input type="checkbox" checked={item.checked} disabled={busy} onChange={e => { const checked = e.currentTarget.checked; run(() => patchChecklistItem(item.id, { checked })); }} />
                   <span>{item.title}</span>
                 </label>
-                {item.template_id && <span className="checklist-fixed" title="고정 항목에서 추가됨"><Icon name="pin" /><span className="tk-sr-only">고정 항목</span></span>}
+                {item.template_id && <span className="checklist-item__meta" title="고정 항목에서 추가됨"><Icon name="retry" />매일 반복</span>}
               </li>)}
             </ul>}
-            <nav className="checklist-actions" aria-label="체크리스트 관리">
-              <Button onClick={() => go({ mode: "edit" })}><Icon name="new-chat" />편집</Button>
-              <Button onClick={() => go({ date: today })}><Icon name="calendar" />날짜별 조회</Button>
-            </nav>
           </section> : <>
           <div className="checklist-mode">
-            <Button disabled={busy} onClick={() => go({})}><Icon name="back" />조회로</Button>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => go({})}><Icon name="back" />조회로</Button>
             <h2 className="checklist-mode__title">{modeEdit ? "편집" : "날짜별 조회"}</h2>
           </div>
-          <div className="tk-button-group" role="tablist" aria-label="체크리스트 종류" onKeyDown={e => {
-            if (busy || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-            e.preventDefault();
-            const next = e.key === "Home" ? false : e.key === "End" ? true : !fixed;
-            changeTab(next); document.getElementById(next ? "fixed-tab" : "daily-tab")?.focus();
-          }}>
-            <Button role="tab" id="daily-tab" aria-controls="checklist-panel" aria-selected={!fixed} tabIndex={fixed ? -1 : 0} variant={!fixed ? "primary" : "ghost"} disabled={busy} onClick={() => changeTab(false)}>매일 체크</Button>
-            <Button role="tab" id="fixed-tab" aria-controls="checklist-panel" aria-selected={fixed} tabIndex={fixed ? 0 : -1} variant={fixed ? "primary" : "ghost"} disabled={busy} onClick={() => changeTab(true)}>고정 항목</Button>
-          </div>
-          <section id="checklist-panel" role="tabpanel" aria-labelledby={fixed ? "fixed-tab" : "daily-tab"} className="checklist-panel">
+          <TabList label="체크리스트 종류" idPrefix="checklist-tab" panelId="checklist-panel" value={fixed ? "fixed" : "daily"} disabled={busy}
+            onChange={id => changeTab(id === "fixed")} items={[{ id: "daily", label: "매일 체크" }, { id: "fixed", label: "고정 항목" }]} />
+          <section id="checklist-panel" role="tabpanel" aria-labelledby={fixed ? "checklist-tab-fixed" : "checklist-tab-daily"} className="checklist-panel">
             {fixed ? <p className="checklist-note">매일 미체크 상태로 추가할 항목입니다. 새 항목은 오늘부터 적용되고, 수정·삭제해도 이미 만들어진 날짜별 기록은 유지됩니다.</p> : <>
               <div className="checklist-date">
                 <IconButton aria-label="이전 날짜" disabled={busy} onClick={() => changeDate(shiftDay(day, -1))}><Icon name="chevron-left" /></IconButton>
                 <input className="tk-input" aria-label="체크 날짜" type="date" value={day} disabled={busy} onChange={e => changeDate(e.target.value)} />
                 <IconButton aria-label="다음 날짜" disabled={busy} onClick={() => changeDate(shiftDay(day, 1))}><Icon name="chevron-right" /></IconButton>
-                <Button disabled={busy} onClick={() => { setTitle(""); mutation.reset(); setParams(prev => { const next = new URLSearchParams(prev); next.set("date", today); return next; }); }}>오늘</Button>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setTitle(""); mutation.reset(); setParams(prev => { const next = new URLSearchParams(prev); next.set("date", today); return next; }); }}>오늘</Button>
               </div>
               <p className="checklist-note">한국시간 07:30에 하루를 시작하는 알림을 보내요. 12·16·20·22시에는 미완료 항목이 있을 때 알려드려요.</p>
               {day > today && <p className="checklist-note">고정 항목은 해당 날짜가 되면 추가됩니다.</p>}

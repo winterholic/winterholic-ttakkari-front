@@ -12,6 +12,7 @@ import { Composer } from "../features/chat/Composer";
 import { RunBlock } from "../features/chat/RunBlock";
 import { ArtifactViewerHost, FollowupComposer, useArtifactViewer } from "../features/viewer";
 import { useIsDesktop } from "../features/viewer/hooks";
+import { useMediaQuery } from "../shell/useMediaQuery";
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
 import { EngineBadge } from "../ui/EngineBadge";
@@ -102,6 +103,8 @@ function ChatScreen({ sessionId }: { sessionId: string }) {
   const qc = useQueryClient();
   const viewer = useArtifactViewer();
   const isDesktop = useIsDesktop();
+  // 좁은 폭(폰)에서는 쓰는 빈도가 낮은 이동(판 보기·작업 공간)을 메뉴로 넣는다. 아이콘 넷이 한 줄에 몰려 상태 설명이 잘렸다.
+  const narrow = useMediaQuery("(max-width: 640px)");
   const [fill, setFill] = useState<{ text: string; nonce: number } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -267,13 +270,16 @@ function ChatScreen({ sessionId }: { sessionId: string }) {
 
   const title = isDesk ? "따까리" : (session.data?.title ?? "불러오는 중");
   const kindLabel = kind === "orchestrator" ? (session.data?.parent_id ? "기획" : "오케스트레이터") : kind === "worker" ? "작업" : (workspace.data?.name ?? "대화");
+  // 따까리 본 화면은 살아 있는 맥락(진행 중인 일·회사 계정 제약)이 있을 때만 한 줄을 쓴다. 고정 소개 문구는 두지 않는다.
+  const deskNote = liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : null;
   const meta = session.data && (
     isDesk ? (
-      <>
-        {activeRun ? <span className="tk-dot tk-dot--live" aria-hidden /> : null}
-        {/* 모바일은 헤더 폭이 좁아 모드 전환 옆에 한 마디만 남긴다 */}
-        {liveRoots > 0 ? `맡긴 일 ${liveRoots}개 진행 중` : pool === "work" ? "회사 계정만 써요" : "무엇이든 맡겨요"}
-      </>
+      deskNote ? (
+        <>
+          {activeRun ? <span className="tk-dot tk-dot--live" aria-hidden /> : null}
+          {deskNote}
+        </>
+      ) : undefined
     ) : (
       <span className="chat-crumbs">
         {activeRun ? <span className="tk-dot tk-dot--live" aria-hidden /> : null}
@@ -332,23 +338,32 @@ function ChatScreen({ sessionId }: { sessionId: string }) {
         actions={
           session.data && (
             <>
-              {isDesk && (
+              {isDesk && !narrow && (
                 <Link className="tk-button tk-button--sm tk-button--ghost desk-board-link" to={deskHome} aria-label="판 보기">
                   <Icon name="tasks" />
                   <span className="desk-board-link__text">판 보기</span>
                 </Link>
               )}
               {isDesk && <PoolSwitch pool={pool} />}
-              <Link className="tk-icon-button" to={`/workspace/${sessionId}`} aria-label="작업 공간 열기">
-                <Icon name="workspace" />
-              </Link>
+              {!narrow && (
+                <Link className="tk-icon-button" to={`/workspace/${sessionId}`} aria-label="작업 공간 열기">
+                  <Icon name="workspace" />
+                </Link>
+              )}
               <Menu
                 label="세션 메뉴"
                 items={[
+                  ...(narrow
+                    ? [
+                        ...(isDesk ? [{ label: "판 보기", icon: "tasks" as const, onSelect: () => navigate(deskHome) }] : []),
+                        { label: "작업 공간 열기", icon: "workspace" as const, onSelect: () => navigate(`/workspace/${sessionId}`) },
+                      ]
+                    : []),
                   {
                     // 따까리 대화를 보관하면 다음에 열 때 빈 대화로 새로 시작한다. 옛 대화는 지난 작업에 남는다.
                     label: isDesk ? "대화 보관하고 새로 시작" : "세션 보관",
                     icon: "library",
+                    separatorBefore: narrow,
                     disabled: !!activeRun,
                     onSelect: () =>
                       void patchSession(sessionId, { archived: true }).then(() => {

@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { deleteMeeting, getMeeting } from "../api/client";
 import { MeetingBody, detailKey } from "../features/meetings/MeetingBody";
 import { RetranscribeDialog, canRetranscribe, useRetranscribeSupport } from "../features/meetings/retranscribe";
-import { StatusBadge, isRunning, meetingWhen, scopeLabel } from "../features/meetings/shared";
+import { StatusBadge, isRunning, meetingWhen } from "../features/meetings/shared";
 import { errorText } from "../features/viewer/api";
 import { ErrorState, ListSkeleton } from "../features/viewer/screenStates";
 import { PageHeader } from "../shell/PageHeader";
@@ -46,7 +46,7 @@ export function MeetingDetailPage() {
     <div className="tk-screen">
       <PageHeader
         title={m?.title ?? "회의록"}
-        meta={m ? <span className="mt-header-meta"><StatusBadge status={m.status} /><span className="mt-header-meta__text">{meetingWhen(m)} · {scopeLabel(m.scope)}{m.project ? ` · ${m.project.name}` : ""}</span></span> : undefined}
+        meta={m ? <span className="mt-header-meta"><StatusBadge status={m.status} /><span className="mt-header-meta__text">{meetingWhen(m)}</span></span> : undefined}
         actions={
           <>
             <Link className="tk-icon-button" to="/meetings" aria-label="목록으로" title="목록으로"><Icon name="back" /></Link>

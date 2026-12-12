@@ -1,43 +1,44 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { deleteArtifact, listArtifacts, moveArtifact } from "../api/client";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { deleteArtifact, listArtifacts, listSessions, moveArtifact } from "../api/client";
 import type { ArtifactCategory, ArtifactOut, ArtifactTabArea } from "../api/types";
 import { errorText } from "../features/viewer/api";
 import { ArtifactViewerHost } from "../features/viewer/ArtifactViewerHost";
 import { useDebounced } from "../features/viewer/hooks";
 import { dayGroup } from "../features/viewer/kinds";
 import { ModalDialog } from "../features/viewer/ModalDialog";
-import { ArtifactRowContent, EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenStates";
+import { ArtifactRowContent, EmptyState, ErrorState, ListSkeleton, originLabel } from "../features/viewer/screenStates";
 import { useArtifactViewer } from "../features/viewer/useArtifactViewer";
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
-import type { IconName } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import "./library.css";
 
 const PAGE = 30;
 
-// 탐색용 카테고리 필터
+// 형식은 선택지가 많고 자주 바꾸지 않아 한 줄 select 로 둔다. 칩 줄은 모바일에서 첫 화면을 한 층 더 차지했다.
 type CategoryFilter = ArtifactCategory | "all";
-const CHIPS: { category: CategoryFilter; label: string; icon?: IconName }[] = [
-  { category: "all", label: "전체" },
-  { category: "document", label: "문서", icon: "file-text" },
-  { category: "spreadsheet", label: "표·데이터", icon: "sheet" },
-  { category: "presentation", label: "발표 자료", icon: "presentation" },
-  { category: "image", label: "이미지", icon: "image" },
-  { category: "video", label: "동영상", icon: "film" },
-  { category: "audio", label: "오디오", icon: "music" },
-  { category: "code", label: "코드", icon: "file-code" },
-  { category: "archive", label: "압축파일", icon: "file-archive" },
-  { category: "other", label: "기타", icon: "file-text" },
+const CATEGORIES: { category: CategoryFilter; label: string }[] = [
+  { category: "all", label: "모든 형식" },
+  { category: "document", label: "문서" },
+  { category: "spreadsheet", label: "표·데이터" },
+  { category: "presentation", label: "발표 자료" },
+  { category: "image", label: "이미지" },
+  { category: "video", label: "동영상" },
+  { category: "audio", label: "오디오" },
+  { category: "code", label: "코드" },
+  { category: "archive", label: "압축파일" },
+  { category: "other", label: "기타" },
 ];
 
-// 보관함 3개 탭: 내 보관함(files), AI 작업 파일(agent), 전체(all)
-const AREAS: { area: ArtifactTabArea; label: string; icon: IconName }[] = [
-  { area: "files", label: "내 보관함", icon: "library" },
-  { area: "agent", label: "AI 작업 파일", icon: "terminal" },
-  { area: "all", label: "전체", icon: "folder" },
+// 보관함 3개 구분: 내 보관함(files), AI 작업 파일(agent), 전체(all). 헤더 메타는 숫자 대신 그 구분이 무엇인지 말한다.
+const AREAS: { area: ArtifactTabArea; label: string; about: string }[] = [
+  { area: "files", label: "내 보관함", about: "직접 보관한 파일" },
+  { area: "agent", label: "AI 작업 파일", about: "에이전트가 작업 중 만든 파일" },
+  { area: "all", label: "전체", about: "보관함과 작업 파일 모두" },
 ];
+const PANEL_ID = "library-panel";
 
 export function LibraryPage() {
   const qc = useQueryClient();
@@ -66,6 +67,9 @@ export function LibraryPage() {
     // 필터·검색어를 바꾸면 새 결과가 올 때까지 이전 목록을 둔다. 없으면 매번 로딩 뼈대로 바뀌어 깜빡인다.
     placeholderData: keepPreviousData,
   });
+  // 행의 출처로 세션 제목을 보인다. 못 받아도 목록은 그대로 쓰이므로 오류는 보여 주지 않는다.
+  const sessions = useQuery({ queryKey: ["sessions", "library-titles"], queryFn: () => listSessions({ limit: 200, include_archived: true }), staleTime: 60_000 });
+  const titles = useMemo(() => new Map((sessions.data ?? []).map((x) => [x.id, x.title])), [sessions.data]);
   const switching = list.isPlaceholderData;
   const moreError = list.isFetchNextPageError ? list.error : null;
   const items = useMemo(() => list.data?.pages.flat() ?? [], [list.data]);
@@ -115,43 +119,33 @@ export function LibraryPage() {
     setCategory("all");
   };
 
-  const tabTitle = area === "agent" ? "AI 작업 파일" : area === "all" ? "전체 파일" : "내 보관함";
+  const about = AREAS.find((t) => t.area === area)?.about;
 
   return (
     <div className="tk-screen library-page">
-      <PageHeader title="보관함" meta={list.isSuccess ? `${tabTitle} ${items.length}${list.hasNextPage ? "+" : ""}개` : undefined} />
+      <PageHeader title="보관함" meta={about} />
       <ArtifactViewerHost alwaysOpen onDelete={setToDelete} onMove={(a) => !move.isPending && move.mutate(a)} resolveInitial={(id) => items.find((a) => a.id === id)}>
         <div className="tk-screen__body">
           <div className="tk-container tk-container--full library-page__filters">
-            <div className="tk-segmented tk-segmented--block library-tabs" role="radiogroup" aria-label="보관함 구분">
-              {AREAS.map((t) => (
-                <label key={t.area}>
-                  <input type="radio" name="library-area" checked={area === t.area} onChange={() => selectArea(t.area)} />
-                  <Icon name={t.icon} />
-                  {t.label}
-                </label>
-              ))}
+            <TabList className="library-tabs" label="보관함 구분" idPrefix="library-tab" panelId={PANEL_ID} value={area} onChange={(id) => selectArea(id as ArtifactTabArea)} items={AREAS.map((t) => ({ id: t.area, label: t.label }))} />
+            <div className="library-find" role="search">
+              <span className="tk-input-wrap">
+                <Icon name="search" />
+                <input className="tk-input" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="이름·세션·내용으로 찾기" aria-label="보관함 검색" />
+              </span>
+              <span className="tk-select library-find__type">
+                <select aria-label="형식" value={category} onChange={(e) => setCategory(e.target.value as CategoryFilter)}>
+                  {CATEGORIES.map((c) => <option key={c.category} value={c.category}>{c.label}</option>)}
+                </select>
+              </span>
             </div>
-            <div className="tk-filterbar" role="search">
-              <div className="tk-filterbar__row">
-                <span className="tk-input-wrap">
-                  <Icon name="search" />
-                  <input className="tk-input" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="이름·세션·내용으로 찾기" aria-label="보관함 검색" />
-                </span>
-              </div>
-              <div className="tk-chips" role="group" aria-label="형식 필터">
-                {CHIPS.map((c) => (
-                  <button key={c.category} className="tk-chip" type="button" aria-pressed={category === c.category} onClick={() => setCategory(c.category)}>
-                    {c.icon && <Icon name={c.icon} />}{c.label}
-                  </button>
-                ))}
-              </div>
-              <p className="tk-filterbar__count" role="status">{switching ? "찾는 중" : list.isSuccess ? `${items.length}${list.hasNextPage ? "개 이상" : "개"}` : ""}</p>
-            </div>
+            {/* 개수는 찾는 중이거나 걸러 놓은 때만 말한다. 평소에는 목록 자체가 개수다. */}
+            {(switching || (filtered && list.isSuccess)) && <p className="tk-filterbar__count" role="status">{switching ? "찾는 중" : `${items.length}${list.hasNextPage ? "개 이상" : "개"} 찾음`}</p>}
             {notice && <p className="tk-filterbar__count" role="status">{notice}</p>}
             {move.isError && <p className="tk-error" role="alert">상태를 변경하지 못했어요. {errorText(move.error).message}</p>}
           </div>
 
+          <div id={PANEL_ID} role="tabpanel" aria-labelledby={`library-tab-${area}`}>
           {list.isLoading && <ListSkeleton label="파일을 찾는 중" />}
           {list.isError && <div className="tk-container tk-container--md"><ErrorState error={list.error} what="파일 목록" art="md" onRetry={() => void list.refetch()} /></div>}
           {list.isSuccess && items.length === 0 && (
@@ -175,7 +169,7 @@ export function LibraryPage() {
                 <div key={g.label} role="group" aria-label={g.label}>
                   <p className="tk-list__group">{g.label}</p>
                   {g.items.map((a) => (
-                    <ArtifactButton key={a.id} a={a} />
+                    <ArtifactButton key={a.id} a={a} source={sourceOf(a, titles)} />
                   ))}
                 </div>
               ))}
@@ -189,6 +183,7 @@ export function LibraryPage() {
               {moreError && <p className="tk-error" role="alert">더 불러오지 못했어요. {errorText(moreError).message}</p>}
             </div>
           )}
+          </div>
         </div>
       </ArtifactViewerHost>
 
@@ -208,11 +203,18 @@ export function LibraryPage() {
   );
 }
 
-function ArtifactButton({ a }: { a: ArtifactOut }) {
+/** 어느 세션에서 나왔는지. 세션이 없으면 출처를 안 때만 글로 적고, 출처 미확인은 비워 둔다(전 행에 같은 말이 반복되기 때문). */
+function sourceOf(a: ArtifactOut, titles: Map<string, string>): string | null {
+  const t = a.session_id ? titles.get(a.session_id) : undefined;
+  if (t) return t;
+  return a.origin && a.origin !== "unknown" ? originLabel(a.origin) : null;
+}
+
+function ArtifactButton({ a, source }: { a: ArtifactOut; source: string | null }) {
   const { current, open } = useArtifactViewer();
   return (
     <button className="tk-list__item tk-artifact" type="button" aria-current={current === a.id || undefined} onClick={() => open(a.id)}>
-      <ArtifactRowContent a={a} />
+      <ArtifactRowContent a={a} source={source} />
     </button>
   );
 }

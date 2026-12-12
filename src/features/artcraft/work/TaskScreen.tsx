@@ -16,10 +16,25 @@ import { formatWhen } from "../../viewer/kinds";
 import { ArtifactViewerHost, useArtifactViewer } from "../../viewer";
 import { EmptyState, ErrorState, ListSkeleton } from "../../viewer/screenStates";
 import { OutputFollowup } from "./OutputFollowup";
-import { CategoryGlyph, OutputTile, StateBadge, elapsed, findCategory, isActive, useCatalog } from "./shared";
+import { CategoryGlyph, OutputTile, STATE_LABEL, StateBadge, elapsed, findCategory, isActive, useCatalog } from "./shared";
 import { useAttachments } from "./useAttachments";
 
 const taskKey = (id: string) => ["artcraft", "task", id] as const;
+
+/** 대기 → 작업 중 → 끝 세 단계. 실패·취소·중단은 마지막 단계 자리에 그대로 이름을 붙인다. */
+function StepTrack({ state }: { state: ArtcraftTaskDetail["state"] }) {
+  const at = state === "queued" ? 0 : state === "running" ? 1 : 2;
+  const last = state === "done" ? "완료" : STATE_LABEL[state];
+  const steps = ["대기", "작업 중", last];
+  const bad = state === "failed" || state === "cancelled" || state === "interrupted";
+  return (
+    <ol className="acw-steps" aria-label="진행 단계">
+      {steps.map((label, i) => (
+        <li key={i} aria-current={i === at ? "step" : undefined} data-passed={i < at || undefined} data-tone={bad && i === 2 ? "danger" : undefined}>{label}</li>
+      ))}
+    </ol>
+  );
+}
 
 function RoundCard({ round, last, onOpen, onRetry, retrying }: { round: ArtcraftRound; last: boolean; onOpen: (id: string) => void; onRetry: (prompt: string) => void; retrying: boolean }) {
   const live = isActive(round.state);
@@ -35,9 +50,9 @@ function RoundCard({ round, last, onOpen, onRetry, retrying }: { round: Artcraft
       <header className="acw-round__head">
         <span className="acw-round__no">{round.index}번째 지시</span>
         <span className="ac-sub">{formatWhen(round.created_at)}</span>
-        <StateBadge state={round.state} />
+        {round.state !== "done" && <StateBadge state={round.state} />}
       </header>
-      <div className="acw-bubble">
+      <div className="acw-quote">
         <p className="acw-bubble__text">{round.prompt}</p>
         {round.inputs.length > 0 && <SentAttachments ids={round.inputs.map((a) => a.id)} onOpen={onOpen} />}
         {(round.use_previous || Object.keys(round.options).length > 0) && (
@@ -54,6 +69,14 @@ function RoundCard({ round, last, onOpen, onRetry, retrying }: { round: Artcraft
           {time && round.state === "running" && <span className="ac-sub"> · {time}</span>}
         </p>
       )}
+      {round.outputs.length > 0 ? (
+        <>
+          <h3 className="acw-block__title">결과 {round.outputs.length}개{time && !live ? ` · ${time}` : ""}</h3>
+          <ul className="acw-grid acw-grid--hero" aria-label={`${round.index}번째 결과`}>
+            {round.outputs.map((a) => <OutputTile key={a.id} artifact={a} onOpen={onOpen} />)}
+          </ul>
+        </>
+      ) : round.state === "done" && <p className="ac-note">결과 파일이 없어요. 답변만 있는 작업이에요. 파일이 필요하면 이어서 요청해 보세요.</p>}
       {round.state !== "failed" && (round.messages.length > 0 ? round.messages : round.result_text ? [round.result_text] : []).map((m, i) => (
         <p className="acw-result" key={i}>{m}</p>
       ))}
@@ -64,14 +87,6 @@ function RoundCard({ round, last, onOpen, onRetry, retrying }: { round: Artcraft
         </div>
       )}
       {(round.state === "cancelled" || round.state === "interrupted") && <p className="ac-note">{round.state === "cancelled" ? "취소한 작업이에요." : "서버가 다시 시작되며 중단됐어요. 이어서 지시하면 계속해요."}</p>}
-      {round.outputs.length > 0 ? (
-        <>
-          <h3 className="acw-block__title">결과 {round.outputs.length}개{time && !live ? ` · ${time}` : ""}</h3>
-          <ul className="acw-grid" aria-label={`${round.index}번째 결과`}>
-            {round.outputs.map((a) => <OutputTile key={a.id} artifact={a} onOpen={onOpen} />)}
-          </ul>
-        </>
-      ) : round.state === "done" && <p className="ac-note">결과 파일이 없어요. 답변만 있는 작업이에요. 파일이 필요하면 이어서 요청해 보세요.</p>}
     </section>
   );
 }
@@ -89,7 +104,7 @@ export function TaskScreen({ taskId }: { taskId: string }) {
   useForegroundResync(() => { void qc.invalidateQueries({ queryKey: taskKey(taskId) }); });
   const data: ArtcraftTaskDetail | undefined = task.data;
   const category = findCategory(catalog.data, data?.category);
-  const att = useAttachments(catalog.data?.workspace_id, category?.accepts ?? [], catalog.data?.limits.files ?? 10);
+  const att = useAttachments(catalog.data?.workspace_id, category?.accepts ?? [], catalog.data?.limits?.files ?? 10);
   const [usePrev, setUsePrev] = useState(true);
   const [sendError, setSendError] = useState<string | null>(null);
   const live = data ? isActive(data.state) : false;
@@ -133,15 +148,15 @@ export function TaskScreen({ taskId }: { taskId: string }) {
                       <div className="acw-taskhead">
                         {category && <CategoryGlyph category={category} />}
                         <div className="acw-taskhead__text">
-                          <StateBadge state={data.state} />
-                          <span className="ac-sub">{data.apps.join(" · ")}</span>
+                          <StepTrack state={data.state} />
+                          <span className="ac-sub">{(data.apps ?? []).join(" · ")}</span>
                         </div>
                       </div>
-                      {data.rounds.map((r, i) => (
+                      {(data.rounds ?? []).map((r, i) => (
                         <RoundCard
                           key={r.id}
                           round={r}
-                          last={i === data.rounds.length - 1}
+                          last={i === (data.rounds ?? []).length - 1}
                           onOpen={viewer.open}
                           retrying={send.isPending}
                           onRetry={(prompt) => send.mutate({ prompt, ids: [], previous: false })}

@@ -1037,3 +1037,21 @@ describe("전체 흐름의 접근성 기본기", () => {
     expect(alertText()).toContain("서버 오류");
   });
 });
+
+describe("부분 응답 견고성", () => {
+  it("gateway·keys 필드가 빠진 목록 응답에도 오류 경계 없이 그려진다", async () => {
+    h.shareProjects.mockImplementation(async () => ({ projects: [ALPHA] }));
+    h.listKeys.mockImplementation(async () => ({}));
+    renderAt("/context-sharing");
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Context Gateway 연결이 설정되지 않았습니다/)).toBeTruthy());
+  });
+
+  it("프로젝트 상세에서 sources·drafts·keys 필드가 빠져도 그려진다", async () => {
+    h.shareSources.mockImplementation(async () => ({}));
+    h.listDrafts.mockImplementation(async () => ({}));
+    h.listKeys.mockImplementation(async () => ({}));
+    renderAt("/context-sharing?project=e-alpha");
+    expect(await screen.findByText("고를 수 있는 문서가 없습니다")).toBeTruthy();
+  });
+});

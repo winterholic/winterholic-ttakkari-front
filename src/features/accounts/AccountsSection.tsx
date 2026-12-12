@@ -311,7 +311,7 @@ function AccountIdentity({ account, onRelogin, poll }: { account: AccountOut; on
     </span>;
   }
   return <>
-    <span className="tk-list__meta"><span className={a.login === "ok" ? undefined : "account-row__warn"}>{loginText(a)}</span></span>
+    <span className="tk-list__meta"><span className={a.login === "ok" ? "account-state account-state--ok" : "account-state account-row__warn"}>{loginText(a)}</span></span>
     {account.status_pending && q.isError && <span className="tk-list__meta">
       <span className="account-row__warn">상태 갱신 실패 · 마지막 확인값</span>
       <button className="tk-button tk-button--xs" type="button" aria-label={`${a.name} 상태 다시 확인`} onClick={() => void q.refetch()}>다시 확인</button>
@@ -325,9 +325,10 @@ function AccountIdentity({ account, onRelogin, poll }: { account: AccountOut; on
   </>;
 }
 
-const MODE_TEXT: Record<AccountPool, { title: string; help: string[]; empty: string }> = {
+const MODE_TEXT: Record<AccountPool, { title: string; lead: string; help: string[]; empty: string }> = {
   personal: {
     title: "개인 계정",
+    lead: "채팅 탭에서 시킨 일에 써요. 위에서부터 차례로 쓰고, 한도에 걸리면 다음 계정으로 넘어가요.",
     help: [
       "채팅 탭에서 시킨 일이 써요. 계정을 추가하고 삭제하는 곳은 여기뿐이에요. 손잡이를 끌어 순서를 바꾸고, 위에서부터 차례로 써요. 사용량 한도에 걸리면 그 계정은 잠시 쉬고 다음 계정으로 이어서 해요(Claude Code 가 다 막히면 Codex 까지).",
       "회사 업무에도 쓸 계정은 ⋮ 메뉴의 「회사 계정에 넣기」로 골라요. 켜기·순서는 개인 계정과 회사 계정이 따로예요.",
@@ -336,6 +337,7 @@ const MODE_TEXT: Record<AccountPool, { title: string; help: string[]; empty: str
   },
   work: {
     title: "회사 계정",
+    lead: "회사 업무 탭에서 시킨 일에만 써요. 개인 계정에서 고른 계정만 보여요.",
     help: [
       "회사 업무 탭에서 시킨 일만 써요(작업 세션·결과 보고까지). 개인 계정에서 고른 계정만 보이고, 켜기·순서·임시 순서는 개인 계정과 따로예요. 계정을 넣고 빼는 건 개인 계정의 ⋮ 메뉴에서 해요.",
     ],
@@ -427,28 +429,34 @@ function AccountModeSection({ pool, q }: { pool: AccountPool; q: UseQueryResult<
   const rowError = toggle.error ?? clear.error ?? reorder.error ?? tagWork.error;
   const enabledCount = rows.filter((a) => isOn(a, pool)).length;
   const text = MODE_TEXT[pool];
+  // 전부 회사 계정이면 배지는 정보가 아니라 반복이라 일부만 회사일 때 구분용으로만 쓴다.
+  const showWorkBadge = personal && rows.some((a) => a.pool !== "work");
 
   return (
     <section className="tk-section" id={personal ? "accounts" : "work-accounts"} aria-labelledby={`${id}-title`}>
       <div className="tk-section__head">
         <h2 className="tk-section__title" id={`${id}-title`}>{text.title}</h2>
         <div className="tk-button-group">
-          <button className="tk-button tk-button--sm" type="button" onClick={() => setOverriding(true)} disabled={rows.length < 2}>
+          <button className="tk-button tk-button--sm tk-button--ghost" type="button" onClick={() => setOverriding(true)} disabled={rows.length < 2}>
             <Icon name="clock" />
             임시 순서
           </button>
           {/* 계정 추가·삭제는 개인 계정에서만 한다. 회사 계정은 그중 고른 계정이다(사용자 결정 10-13). */}
           {personal && (
-            <button className="tk-button tk-button--sm" type="button" onClick={() => setEditing("new")}>
+            <button className="tk-button tk-button--sm tk-button--primary" type="button" onClick={() => setEditing("new")}>
               <Icon name="plus" />
               계정 추가
             </button>
           )}
         </div>
       </div>
-      {text.help.map((h) => (
-        <p key={h} className="tk-fieldset__help account-help">{h}</p>
-      ))}
+      <p className="tk-fieldset__help account-help">{text.lead}</p>
+      <details className="account-more">
+        <summary>자세히 보기</summary>
+        {text.help.map((h) => (
+          <p key={h} className="tk-fieldset__help account-help">{h}</p>
+        ))}
+      </details>
       <OverrideBanner accounts={rows} pool={pool} onEdit={() => setOverriding(true)} />
       {q.isSuccess && rows.length === 0 && <p className="tk-fieldset__help">{text.empty}</p>}
       {q.isPending && <ListSkeleton rows={2} label="계정을 불러오는 중" />}
@@ -477,7 +485,7 @@ function AccountModeSection({ pool, q }: { pool: AccountPool; q: UseQueryResult<
                 <span className="tk-list__body">
                   <span className="tk-list__title">
                     {a.name}
-                    {personal && a.pool === "work" && <span className="tk-badge tk-badge--info account-group">회사</span>}
+                    {showWorkBadge && a.pool === "work" && <span className="tk-badge tk-badge--info account-group">회사</span>}
                   </span>
                   <span className="tk-list__meta">
                     <span>{ENGINE_LABEL[a.engine]}</span>
@@ -551,7 +559,7 @@ function AccountModeSection({ pool, q }: { pool: AccountPool; q: UseQueryResult<
                       <Icon name="key" />
                       이름·사용 상한
                     </button>
-                    <button className="tk-button tk-button--block tk-button--danger" type="button" onClick={done(() => setRemoving(a))}>
+                    <button className="tk-button tk-button--block tk-button--danger account-actions__danger" type="button" onClick={done(() => setRemoving(a))}>
                       <Icon name="trash" />
                       삭제
                     </button>

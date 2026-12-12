@@ -105,18 +105,14 @@ function MeetingList() {
                 <span className="tk-list__body">
                   <span className="tk-list__title tk-list__title--wrap">{m.title}</span>
                   <span className="tk-list__meta">
-                    <StatusBadge status={m.status} />
+                    {/* 정상 완료(분석 완료)는 배지를 달지 않는다. 승인 대기·진행·실패처럼 주의가 필요한 상태만 */}
+                    {m.status !== "analyzed" && <span title={m.status === "review" && m.counts.pending_proposals > 0 ? `반영 제안 ${m.counts.pending_proposals}건이 승인을 기다려요` : undefined}><StatusBadge status={m.status} /></span>}
                     <span>{meetingWhen(m)}</span>
                     <span>{scopeLabel(m.scope)}</span>
                     {m.project && <span>{m.project.name}</span>}
                   </span>
                   {m.summary && <span className="tk-list__snippet">{m.summary}</span>}
-                  {(counts(m) || m.counts.pending_proposals > 0) && (
-                    <span className="tk-list__meta">
-                      {counts(m) && <span>{counts(m)}</span>}
-                      {m.counts.pending_proposals > 0 && <span className="mt-pending">승인 대기 {m.counts.pending_proposals}</span>}
-                    </span>
-                  )}
+                  {counts(m) && <span className="tk-list__meta"><span>{counts(m)}</span></span>}
                 </span>
                 <span className="tk-list__end"><Icon name="chevron-right" /></span>
               </Link>

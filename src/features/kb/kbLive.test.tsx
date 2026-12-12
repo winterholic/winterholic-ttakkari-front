@@ -144,7 +144,7 @@ it("실서버 오류 모양: 없는 라우트만 미지원이고 앱 오류(404�
 it("메인: 실제 현황 숫자, 실패·보류 목록, 최근 자료, 주제별 개수, 허브 개념과 관계가 보인다", async () => {
   mount("/knowledge-library");
   const s = body("summary");
-  const metrics = within(await screen.findByRole("list", { name: "도서관 현황" }));
+  const metrics = within(await screen.findByLabelText("도서관 현황"));
   expect(metrics.getByText("문서").nextSibling?.textContent).toBe(String(s.counts.documents));
   expect(metrics.getByText("열린 충돌").nextSibling?.textContent).toBe(String(s.counts.open_conflicts));
   expect(metrics.getByText("후보 관계").nextSibling?.textContent).toBe(String(s.v3.relations_candidate));

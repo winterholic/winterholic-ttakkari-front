@@ -176,8 +176,7 @@ export function ProductionRecordsPage() {
     <div className="tk-screen">
       <PageHeader
         title="제작 기록"
-        meta="어떤 과정으로 만들었고 어떤 결과가 나왔는지"
-        actions={<Link className="tk-button" to="/creative">스튜디오</Link>}
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/creative">스튜디오</Link>}
       />
       <div className="tk-screen__body">
         <div className="tk-container records-home">
@@ -418,12 +417,47 @@ function ShotsTab({ r, media, onStale }: { r: ProductionRecord; media: Map<strin
   );
 }
 
-function ResultsTab({ r, onStale }: { r: ProductionRecord; onStale: () => void }) {
-  const results = r.media.filter((m) => m.role === "result" || m.role === "after" || m.role === "audio");
+/** 상세 맨 위에 크게 보일 결과물. 실제로 열 수 있는 파일만 고르고, 없으면 null 이라 영역 자체를 그리지 않는다. */
+function pickHero(r: ProductionRecord): RecordMedia | null {
+  const ok = (m: RecordMedia) => m.available && !!m.url;
+  const order: Array<(m: RecordMedia) => boolean> = [
+    (m) => m.kind === "video" && (m.role === "result" || m.role === "after"),
+    (m) => m.kind === "audio" && (m.role === "result" || m.role === "audio"),
+    (m) => m.kind === "image" && (m.role === "result" || m.role === "after" || m.role === "contact_sheet"),
+    (m) => m.kind === "image" && m.role === "keyframe",
+  ];
+  for (const test of order) {
+    const hit = r.media.find((m) => ok(m) && test(m));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** 샷 키프레임을 시간 순서대로 보여 주는 띠. 키프레임 파일이 있는 샷만 넣고, 누르면 샷 탭으로 간다. */
+function ShotStrip({ r, media, onOpen }: { r: ProductionRecord; media: Map<string, RecordMedia>; onOpen: () => void }) {
+  const items = r.shots.map((s) => ({ s, m: s.keyframe_media_id ? media.get(s.keyframe_media_id) : undefined })).filter((x) => x.m?.available && x.m.url);
+  if (items.length < 2) return null;
+  return (
+    <ol className="records-strip" aria-label="샷 타임라인">
+      {items.map(({ s, m }) => (
+        <li key={s.id}>
+          <button type="button" className="records-strip__item" onClick={onOpen} aria-label={`${s.label} 샷 자세히 보기`}>
+            <img src={mediaSrc(m?.url ?? null)} alt="" loading="lazy" />
+            <span className="records-strip__label">{s.label}</span>
+            {s.start_seconds !== null && s.end_seconds !== null && <span className="records-strip__time">{`${s.start_seconds}–${s.end_seconds}초`}</span>}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ResultsTab({ r, onStale, skip }: { r: ProductionRecord; onStale: () => void; skip?: string }) {
+  const results = r.media.filter((m) => m.id !== skip && (m.role === "result" || m.role === "after" || m.role === "audio"));
   const compare = r.media.filter((m) => m.role === "before" || m.role === "compare");
   const stills = r.media.filter((m) => ["keyframe", "contact_sheet", "evidence", "reference"].includes(m.role) && m.kind === "image");
   if (results.length + compare.length + stills.length === 0)
-    return (
+    return skip ? <p className="records-hint">위에 보이는 결과물이 이 기록의 전부예요.</p> : (
       <div className="tk-empty tk-empty--boxed">
         <h3>결과물이 없어요</h3>
         <p>이 기록에는 재생하거나 볼 수 있는 결과물이 연결되어 있지 않아요.</p>
@@ -611,12 +645,13 @@ export function ProductionRecordDetailPage() {
   const r = q.data;
   const mediaById = useMemo(() => new Map((r?.media ?? []).map((m) => [m.id, m])), [r]);
   const onStale = () => void q.refetch();
+  const hero = r ? pickHero(r) : null;
   return (
     <div className="tk-screen">
       <PageHeader
         title={r?.title ?? "제작 기록"}
-        meta={r ? `${r.source_label} · ${fmtDate(r.created_at)}` : "과정과 결과물 상세"}
-        actions={<Link className="tk-button" to="/creative/records">목록</Link>}
+        meta={r ? `${r.source_label} · ${fmtDate(r.created_at)}` : undefined}
+        actions={<Link className="tk-button tk-button--sm tk-button--ghost" to="/creative/records">목록</Link>}
       />
       <div className="tk-screen__body">
         <div className="tk-container records-detail">
@@ -636,6 +671,12 @@ export function ProductionRecordDetailPage() {
           )}
           {r && (
             <>
+              {hero && (
+                <section className="records-hero" aria-label="대표 결과물">
+                  <MediaView media={hero} onStale={onStale} />
+                  <ShotStrip r={r} media={mediaById} onOpen={() => setParams({ tab: "shots" }, { replace: true })} />
+                </section>
+              )}
               <section className="records-summary" aria-label="요약">
                 <div className="records-card__badges">
                   <Badge mono>{r.source_label}</Badge>
@@ -669,7 +710,7 @@ export function ProductionRecordDetailPage() {
               <div id="records-tabpanel" role="tabpanel" aria-labelledby={`records-tab-${tab}`}>
                 {tab === "process" && <ProcessTab r={r} />}
                 {tab === "shots" && <ShotsTab r={r} media={mediaById} onStale={onStale} />}
-                {tab === "results" && <ResultsTab r={r} onStale={onStale} />}
+                {tab === "results" && <ResultsTab r={r} onStale={onStale} skip={hero?.id} />}
                 {tab === "numbers" && <NumbersTab r={r} />}
                 {tab === "review" && <ReviewTab r={r} />}
               </div>

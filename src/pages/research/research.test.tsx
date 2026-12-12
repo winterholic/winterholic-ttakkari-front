@@ -634,7 +634,7 @@ describe('결과 분석 compare-series 계약 정합 (반증 테스트)', () => 
     mount('/research?view=analysis&study=s1&experiment=e1');
     await screen.findAllByText(/▲ \+77\.7%/);
 
-    const baseTrigger = screen.getByRole('combobox', { name: 'Baseline (기준 설정)' });
+    const baseTrigger = screen.getByRole('combobox', { name: '기준 설정' });
     fireEvent.click(baseTrigger);
     const opt = screen.getByRole('option', { name: '#2 (k1=1.8)' });
     fireEvent.click(opt);
@@ -669,7 +669,7 @@ describe('결과 분석 compare-series 계약 정합 (반증 테스트)', () => 
     mount('/research?view=analysis&study=s1&experiment=e1');
 
     await screen.findByRole('heading', { name: 'BM25 k1 스윕' });
-    expect(screen.queryByRole('heading', { name: 'Baseline 대비 변화' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '기준 대비 변화' })).toBeNull();
     expect(screen.queryByText(/▲ \+25\.0%/)).toBeNull();
     expect(screen.queryByRole('heading', { name: '설정별 결과' })).toBeNull();
 
@@ -688,7 +688,7 @@ describe('결과 분석 compare-series 계약 정합 (반증 테스트)', () => 
     mount('/research?view=analysis&study=s1&experiment=e1');
     expect((await screen.findAllByText(/▲ \+77\.7%/)).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Baseline (기준 설정)' }));
+    fireEvent.click(screen.getByRole('combobox', { name: '기준 설정' }));
     fireEvent.click(screen.getByRole('option', { name: '#2 (k1=1.8)' }));
     await waitFor(() => expect(calls.some(c => c.includes('baseline_config_id=c2'))).toBe(true));
     await waitFor(() => expect(compareCount).toBeGreaterThan(1));

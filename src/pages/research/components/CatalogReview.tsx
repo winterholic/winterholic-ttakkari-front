@@ -4,11 +4,12 @@ import { errorText, reviewCatalog, type CatalogReviewResult } from '../api';
 import { ExecutionStatusBadge } from './ExecutionStatusBadge';
 import { Callout, Empty, Section } from './parts';
 
+const HINT = '연구에 저장한 환경과 현재 검색어로 카탈로그를 검토합니다. 분야 등 다른 목록 필터는 이 검토에 적용하지 않습니다.';
 const ELIGIBILITY = { candidate: '검토 후보', needs_review: '추가 검토 필요', excluded: '현재 조건에서 제외' };
 
 /** On-demand research-context review. Never converts missing estimates into scores. */
-export function CatalogReview({ studyId, query, onMethod, onFailure }: {
-  studyId: string | null; query: string; onMethod: (slug: string) => void;
+export function CatalogReview({ studyId, query, onMethod, onFailure, bare }: {
+  bare?: boolean; studyId: string | null; query: string; onMethod: (slug: string) => void;
   onFailure: (study: string, experiment: string, run: string | null) => void;
 }) {
   const [budget, setBudget] = useState(60);
@@ -27,7 +28,7 @@ export function CatalogReview({ studyId, query, onMethod, onFailure }: {
       if (id === request.current) setResult({ key, error: errorText(error) });
     }
   };
-  return <Section title="연구 조건으로 방법 검토" hint="연구에 저장한 환경과 현재 검색어로 카탈로그를 검토합니다. 분야 등 다른 목록 필터는 이 검토에 적용하지 않습니다.">
+  const body = <>
     <div className="rs-actions">
       <label className="rs-muted">검토 예산(초)<input className="tk-input" type="number" min={1} max={86400} value={Number.isFinite(budget) ? budget : ''}
         aria-label="검토 예산(초)" onChange={e => setBudget(e.target.value === '' ? NaN : Number(e.target.value))} /></label>
@@ -58,5 +59,7 @@ export function CatalogReview({ studyId, query, onMethod, onFailure }: {
         </div>
       </details>)}
     </div>}
-  </Section>;
+  </>;
+  return bare ? <div className="rs-stack"><p className="rs-muted">{HINT}</p>{body}</div>
+    : <Section title="연구 조건으로 방법 검토" hint={HINT}>{body}</Section>;
 }

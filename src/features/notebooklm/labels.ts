@@ -16,6 +16,13 @@ export const STATE_LABEL: Record<NlmState, { label: string; tone?: Tone }> = {
   disabled: { label: "꺼짐" },
 };
 
+const UNKNOWN_STATE = { label: "확인되지 않은 상태", tone: "warning" } as const;
+/** 서버가 새 상태 값을 추가하거나 빠뜨려도 화면이 죽지 않게 한다. 원문은 보조 문장에만 남긴다. */
+export const stateLabel = (state: unknown): { label: string; tone?: Tone } => (typeof state === "string" ? STATE_LABEL[state as NlmState] : undefined) ?? UNKNOWN_STATE;
+export const stateSentence = (state: unknown): string =>
+  (typeof state === "string" ? STATE_SENTENCE[state as NlmState] : undefined)
+  ?? `서버가 이 화면이 모르는 상태 값${typeof state === "string" ? `(${state})` : ""}을 보냈어요. 연결 상태를 다시 읽거나 서버 버전을 확인해 주세요.`;
+
 /** 상태를 사람이 이해할 문장으로. 백엔드 message 는 보조로만 쓰고 의미는 여기서 정한다. */
 export const STATE_SENTENCE: Record<NlmState, string> = {
   login_required: "아직 Google 로그인을 하지 않았어요. 로그인 창을 열면 Mac Studio 화면에 전용 Chrome 창이 떠요. 그 창에서 한 번만 로그인하면 돼요.",

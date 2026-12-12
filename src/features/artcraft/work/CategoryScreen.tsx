@@ -7,6 +7,7 @@ import { PageHeader } from "../../../shell/PageHeader";
 import { Badge } from "../../../ui/Badge";
 import { IconButton } from "../../../ui/Button";
 import { Icon } from "../../../ui/Icon";
+import { TabList } from "../../../ui/Tabs";
 import { toast } from "../../../ui/toastStore";
 import { ArtifactViewerHost, useArtifactViewer } from "../../viewer";
 import { errorText } from "../../viewer/api";
@@ -30,13 +31,13 @@ function Abilities({ category }: { category: ArtcraftCategory }) {
       <div className="acw-abilities__body">
         <section aria-label="되는 일">
           <h3 className="acw-block__title"><Icon name="circle-check" /> 되는 일</h3>
-          <ul>{category.can.map((c) => <li key={c}>{c}</li>)}</ul>
+          <ul>{(category.can ?? []).map((c) => <li key={c}>{c}</li>)}</ul>
         </section>
         <section aria-label="아직 안 되는 일">
           <h3 className="acw-block__title"><Icon name="ban" /> 아직 안 되는 일</h3>
-          <ul>{category.cannot.map((c) => <li key={c}>{c}</li>)}</ul>
+          <ul>{(category.cannot ?? []).map((c) => <li key={c}>{c}</li>)}</ul>
         </section>
-        <p className="ac-note">{category.maturity.summary} 결과는 새 파일로 저장되고 원본은 그대로예요.</p>
+        <p className="ac-note">{category.maturity?.summary} 결과는 새 파일로 저장되고 원본은 그대로예요.</p>
       </div>
     </details>
   );
@@ -52,7 +53,7 @@ function History({ category }: { category: ArtcraftCategory }) {
   });
   if (list.isPending) return <ListSkeleton label="작업 이력을 불러오는 중" rows={4} />;
   if (list.isError) return <ErrorState what="작업 이력" error={list.error} onRetry={() => void list.refetch()} />;
-  const items = list.data.items;
+  const items = Array.isArray(list.data.items) ? list.data.items : [];
   if (items.length === 0) return <EmptyState icon="history" title="아직 시킨 작업이 없어요">지시 탭에서 첫 작업을 시켜 보세요.</EmptyState>;
   return (
     <ul className="acw-tasks" aria-label={`${category.title} 작업 이력`}>
@@ -82,7 +83,6 @@ export function CategoryScreen({ categoryId }: { categoryId: string }) {
     <div className="tk-screen">
       <PageHeader
         title={category?.title ?? "ArtCraft"}
-        meta={category?.tagline}
         actions={<Link className="tk-button tk-button--ghost tk-button--sm" to="/artcraft"><Icon name="back" /><span>전체</span></Link>}
       />
       <ArtifactViewerHost followup={viewer.current ? <OutputFollowup artifactId={viewer.current} /> : undefined}>
@@ -97,28 +97,26 @@ export function CategoryScreen({ categoryId }: { categoryId: string }) {
                         <header className="acw-intro">
                           <CategoryGlyph category={category} />
                           <div className="acw-intro__text">
-                            <p className="acw-intro__lead"><MaturityBadge category={category} /> <span className="ac-sub">{category.maturity.summary}</span></p>
+                            <p className="acw-intro__lead"><MaturityBadge category={category} /> <span className="ac-sub">{category.maturity?.summary}</span></p>
                             <p className="ac-sub">
-                              담당 앱: {category.apps.map((a, i) => <span key={a.app}>{i > 0 && " · "}<strong>{a.title}</strong>{!a.installed && <Badge tone="danger">없음</Badge>} ({a.role})</span>)}
+                              담당 앱: {(category.apps ?? []).map((a, i) => <span key={a.app}>{i > 0 && " · "}<strong>{a.title}</strong>{!a.installed && <Badge tone="danger">없음</Badge>} ({a.role})</span>)}
                             </p>
                           </div>
                         </header>
                         {!catalog.data?.available && (
                           <p className="tk-error" role="alert"><Icon name="warning" /> ArtCraft 저장소를 쓸 수 없어서 작업을 시킬 수 없어요{catalog.data?.unavailable_reason ? ` · ${catalog.data.unavailable_reason}` : ""}</p>
                         )}
-                        <div className="tk-tablist" role="tablist" aria-label={`${category.title} 보기`}>
-                          {TABS.map((t) => (
-                            <button key={t.id} role="tab" type="button" className="tk-tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>{t.label}</button>
-                          ))}
-                        </div>
+                        <TabList label={`${category.title} 보기`} items={TABS} value={tab} onChange={(id) => go(id as Tab)} idPrefix="acw-cat-tab" panelId="acw-cat-panel" />
+                        <div role="tabpanel" id="acw-cat-panel" aria-labelledby={`acw-cat-tab-${tab}`} className="acw-panel">
                         {tab === "instruct" && (
                           <>
                             <Abilities category={category} />
-                            <InstructForm category={category} workspaceId={catalog.data?.workspace_id ?? null} maxFiles={catalog.data?.limits.files ?? 10} initialTemplate={params.get("template")} />
+                            <InstructForm category={category} workspaceId={catalog.data?.workspace_id ?? null} maxFiles={catalog.data?.limits?.files ?? 10} initialTemplate={params.get("template")} />
                           </>
                         )}
                         {tab === "outputs" && <OutputsGallery category={category.id} onOpen={viewer.open} />}
                         {tab === "history" && <History category={category} />}
+                        </div>
                       </>
                     )}
             </div>

@@ -45,10 +45,24 @@
 .accounts-page__content > *, .account-row .tk-list__body, .account-login__row > *, .shortcut-token > * { min-width: 0; }
 .account-row .tk-list__title, .account-help, .account-login, .account-form__cmd { overflow-wrap: anywhere; }
 @media (max-width: 480px) {
-  .account-row { flex-wrap: wrap; }
-  .account-row > .tk-list__body { flex: 1 1 60%; }
-  .account-row > .tk-list__end { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  /* 조작(켜기·메뉴)을 이름 아래 줄로 내리면 행 높이가 140px 까지 커진다. 이름이 두 줄로 접히게 두고 한 줄에 둔다. */
+  .account-row .tk-list__title { white-space: normal; font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-snug); }
+  .account-row { gap: var(--tk-space-2); }
+  .account-row .tk-list__end { flex: none; gap: var(--tk-space-1); }
+  .account-row .tk-list__body { flex: 1 1 0; }
   .settings-add > .tk-input { flex-basis: 100%; }
   .shortcut-steps__copy > .tk-button { max-width: 100%; white-space: normal; }
 }
 @media (pointer: coarse) { .account-row .tk-icon-button, .account-login__row .tk-button, .settings-add .tk-button { min-height: var(--tk-size-touch-target-min); } }
+
+/* 로그인 상태는 색만으로 전하지 않고 점 + 글자로 둔다 */
+.account-state::before { content: ""; display: inline-block; inline-size: var(--tk-space-1-5); block-size: var(--tk-space-1-5); margin-inline-end: var(--tk-space-1-5); border-radius: var(--tk-radius-full); background: currentColor; vertical-align: middle; }
+.account-state--ok { color: var(--tk-color-text-success); }
+.account-more { margin-block: calc(-1 * var(--tk-space-2)) var(--tk-space-3); }
+.account-more > summary { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+/* 위험 조작은 일반 조작과 간격으로 떼어 실수로 누르지 않게 */
+.account-actions__danger { margin-block-start: var(--tk-space-3); }
+.override-banner__order { display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-3); margin: 0; padding: 0; list-style: none; counter-reset: ov; }
+.override-banner__order > li { counter-increment: ov; }
+.override-banner__order > li::before { content: counter(ov) ". "; color: var(--tk-color-text-tertiary); }
+.override-banner__note { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }

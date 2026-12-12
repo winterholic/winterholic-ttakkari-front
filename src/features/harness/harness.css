@@ -161,17 +161,24 @@
 .hv-subhead span { font-weight: var(--tk-font-weight-regular); font-size: var(--tk-font-size-xs); }
 
 /* 그룹 카드 */
-.hv-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--tk-space-3); min-width: 0; }
-.hv-cards > li { min-width: 0; display: flex; }
-.hv-card { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: var(--tk-space-2); padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); color: var(--tk-color-text-primary); text-align: start; font: inherit; cursor: pointer; }
-.hv-card:hover { background: var(--tk-color-surface-subtle); }
-.hv-card[data-empty] { background: var(--tk-color-surface-sunken); border-style: dashed; }
-.hv-card__head { display: flex; align-items: center; gap: var(--tk-space-3); min-width: 0; }
-.hv-card__icon { flex: none; display: grid; place-items: center; width: var(--tk-size-control-md); height: var(--tk-size-control-md); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-brand-subtle); color: var(--tk-color-text-brand); }
-.hv-card__title { flex: 1; min-width: 0; font-weight: var(--tk-font-weight-semibold); overflow-wrap: anywhere; }
+/* 그룹 목록: 카드 격자 대신 한 줄씩. 숫자는 오른쪽 끝에 정렬해 묶음끼리 비교된다 */
+.hv-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+.hv-cards > li { min-width: 0; display: flex; border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+.hv-cards > li:last-child { border-bottom: 0; }
+.hv-card { width: 100%; min-width: 0; display: flex; align-items: center; gap: var(--tk-space-3); padding: var(--tk-space-3) var(--tk-space-2); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+@media (hover: hover) { .hv-card:hover { background: var(--tk-color-surface-subtle); } }
+.hv-card:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: calc(var(--tk-focus-ring-width) * -1); }
+.hv-card[data-empty] .hv-card__title { color: var(--tk-color-text-secondary); }
+.hv-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--tk-space-1); }
+.hv-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-1) var(--tk-space-2); min-width: 0; }
+.hv-card__icon { flex: none; display: grid; place-items: center; width: var(--tk-size-control-md); height: var(--tk-size-control-md); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-secondary); }
+.hv-card__title { font-weight: var(--tk-font-weight-semibold); overflow-wrap: anywhere; }
 .hv-card__blurb { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
 .hv-card__concerns { display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-3); color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
-.hv-card__concerns b { color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-semibold); }
+.hv-card__concerns b { color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-semibold); font-variant-numeric: tabular-nums; }
+.hv-card__count { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--tk-space-0-5); font-size: var(--tk-font-size-xs); color: var(--tk-color-text-tertiary); font-variant-numeric: tabular-nums; }
+.hv-card__count b { color: var(--tk-color-text-primary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); }
+@media (min-width: 1024px) { .hv-home .hv-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--tk-space-6); } .hv-home .hv-cards > li:nth-last-child(2):nth-child(odd) { border-bottom: 0; } }
 .hv-stats .hv-stat--button { cursor: pointer; }
 
 /* 그룹 화면 머리 */

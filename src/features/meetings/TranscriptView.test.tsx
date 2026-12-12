@@ -341,7 +341,7 @@ describe("요약 → 전사 이동", () => {
     const byTime = await within(screen.getByRole("list", { name: "액션 아이템" })).findByRole("button", { name: /근거 발화 00:15로 이동/ });
     expect(byTime).toBeTruthy();
     fireEvent.click(link);
-    await waitFor(() => expect((screen.getByRole("radio", { name: "전사" }) as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "전사" }).getAttribute("aria-selected")).toBe("true"));
     await waitFor(() => expect(document.querySelector('[data-uid="s2"]')?.hasAttribute("data-flash")).toBe(true));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });

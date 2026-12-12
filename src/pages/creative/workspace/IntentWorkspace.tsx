@@ -4,7 +4,6 @@ import { useNavigate } from "react-router";
 import { intentFacets, planCapabilities, planCatalog, planCreate } from "../../../api/creativeV2";
 import type { IntentConditionV2, IntentConflictV2, IntentSpecV2 } from "../../../api/creativeV2";
 import { errorText } from "../../../features/viewer/api";
-import { Badge } from "../../../ui/Badge";
 import { Button } from "../../../ui/Button";
 import { Icon } from "../../../ui/Icon";
 import { StoryboardCreateFlow, type StoryboardSeed } from "../StoryboardCreateFlow";
@@ -94,19 +93,20 @@ export function IntentWorkspace() {
     <div className="cw" data-busy={busy || undefined}>
       <div className="cw__main">
         <section className="tk-card cw-step" aria-labelledby="cw-step-1">
-          <header className="cw-step__head"><Badge tone="info">1</Badge><h2 id="cw-step-1">의도 입력</h2></header>
+          <header className="cw-step__head"><h2 id="cw-step-1">의도 입력</h2></header>
           <label className="tk-field">만들고 싶은 콘텐츠
             <textarea className="tk-textarea" rows={5} maxLength={BRIEF_MAX} value={ws.brief} aria-label="만들고 싶은 콘텐츠"
               onChange={(e) => ws.setBrief(e.target.value)}
               placeholder="주제, 분위기, 길이, 원하는 장면을 자유롭게 적어 주세요. 아래에서 조건을 직접 골라도 같이 읽어요." />
           </label>
-          <p className="cw-hint">쓰는 동안 문장에서 조건을 읽어 아래에 보여 드려요. 읽은 값은 직접 확정해야 계획에 쓰여요. 조건마다 실제로 제작되는지 배지로 알려 드려요.</p>
+          <p className="cw-hint">쓰는 동안 문장에서 조건을 읽어요. 읽은 값은 직접 확정해야 계획에 쓰이고, 조건마다 실제 제작 가능 여부를 배지로 알려요.</p>
         </section>
 
-        <section className="tk-card cw-step" aria-labelledby="cw-step-2">
-          <header className="cw-step__head"><Badge tone="info">2</Badge><h2 id="cw-step-2">조건 조합·보완</h2>
+        <section className="cw-step cw-step--flat" aria-labelledby="cw-step-2">
+          <header className="cw-step__head"><h2 id="cw-step-2">조건 조합·보완</h2>
             {(busy || ws.stale) && <span className="cw-busy" role="status"><span className="tk-spinner" aria-hidden="true" />다시 계산 중</span>}
           </header>
+          <p className="cw-hint">고르지 않은 조건은 AI가 내용에 맞게 제안해요.</p>
           {setupFailed && (
             <p className="tk-error" role="alert">
               {notSupported ? "이 서버는 아직 제작 의도 v2를 지원하지 않아요. 조건 선택을 쓸 수 없습니다." : `조건 목록을 불러오지 못했어요. ${errorText(catalog.error ?? facets.error).message}`}{" "}
@@ -135,7 +135,7 @@ export function IntentWorkspace() {
                     disabled={busy} onAnswer={answer} actions={actions} />
                 </>
               ) : (
-                <div className="tk-empty tk-empty--boxed"><h3>조건을 고르면 설정이 나타나요</h3><p>문장을 쓰거나 위에서 유형·장르·화풍·톤을 고르면, 그 조합에 맞는 설정과 질문만 보여 드려요.</p></div>
+                <p className="cw-hint">문장을 쓰거나 유형·장르·화풍·톤을 고르면, 그 조합에 맞는 설정과 질문만 보여 드려요.</p>
               )}
             </>
           )}
@@ -157,8 +157,10 @@ export function IntentWorkspace() {
           {intent && <FeasibilitySummary intent={intent} labels={labels} loading={capabilities.isPending} failed={capabilities.isError || (capabilities.isSuccess && !labels.feasibilityKnown)} />}
           {!result && <p className="cw-hint">콘텐츠 유형을 확정하면 계획을 만들 수 있어요.</p>}
           {create.isError && <p className="tk-error" role="alert">{errorText(create.error).message}</p>}
-          <Button variant="primary" block busy={create.isPending} disabled={!ready || create.isPending} onClick={() => create.mutate()}>이 의도로 계획 만들기</Button>
-          <Button block disabled={!ready} onClick={() => void openStoryboard()}>AI 장면 구성 초안으로 이어가기</Button>
+          <div className="cw-next__actions">
+            <Button variant="primary" busy={create.isPending} disabled={!ready || create.isPending} onClick={() => create.mutate()}>이 의도로 계획 만들기</Button>
+            <Button variant="ghost" size="sm" disabled={!ready} onClick={() => void openStoryboard()}>AI 장면 구성 초안으로 이어가기</Button>
+          </div>
           <p className="cw-hint">계획을 만든 뒤 장면 검토, 제작, 결과 검수로 이어져요. 승인 전에는 제작이 시작되지 않아요.</p>
         </section>
       </aside>

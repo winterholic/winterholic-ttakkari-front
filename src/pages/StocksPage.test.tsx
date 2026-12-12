@@ -31,6 +31,6 @@ it("연결 카드를 보여주고 토스증권 하위 페이지로 연결한다"
   h.overview.mockResolvedValue([{ id: "tossinvest", name: "토스증권", state: "login_required", checked_at: null, detail: "/stocks/tossinvest" }]);
   mount();
   expect(await screen.findByText("토스증권 연결")).toBeTruthy();
-  expect(screen.getByText("로그인이 필요해요 · 자세히 보기")).toBeTruthy();
+  expect(screen.getByText("로그인 필요")).toBeTruthy();
   expect(screen.getByRole("link", { name: /토스증권 연결/ }).getAttribute("href")).toBe("/stocks/tossinvest");
 });
