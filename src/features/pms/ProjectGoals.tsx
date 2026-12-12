@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ghAccounts, GH_ACCOUNTS_KEY } from "../../api/githubClient";
 import { getPmsDashboard } from "../../api/client";
 import type { PmsGoalContext, PmsGoalRun, PmsPlanSnapshot, PmsProjectMemory } from "../../api/types";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
@@ -86,7 +88,38 @@ function PlanHealth({ plan }: { plan: PmsPlanSnapshot }) {
 const memoryLabels = { finding: "보고된 사실", hypothesis: "가설", decision: "결정", validation: "검증 기록", source_revision: "소스 리비전" } as const;
 const sourceLabels = { unreviewed: "검토 기록 없음", revision_changed: "보고된 SHA 변경", plan_changed: "계획 변경", matches: "마지막 검토와 일치" } as const;
 
-function ProjectMemory({ memory }: { memory: PmsProjectMemory }) {
+function RemoteSourceCheck({ projectId }: { projectId: string }) {
+  const [account, setAccount] = useState("");
+  const accounts = useQuery({ queryKey: GH_ACCOUNTS_KEY, queryFn: ghAccounts, staleTime: 30_000 });
+  const usable = (accounts.data?.accounts ?? []).filter(a => a.state === "success");
+  const available = usable.some(a => a.login === account);
+  const check = useMutation({ mutationFn: (login: string) => getPmsDashboard(projectId, true, login) });
+  const labels = { unsupported: "GitHub 브랜치 형식 아님", unavailable: "현재 확인 불가", unreviewed: "검토 기준 없음", matches: "검토 SHA와 일치", revision_changed: "원격 SHA 변경" } as const;
+  return <div className="project-remote-check">
+    <div className="project-tool-links">
+      <label htmlFor="project-source-account">GitHub 조회 계정</label>
+      <select className="tk-input tk-input--sm" id="project-source-account" value={available ? account : ""} disabled={check.isPending} onChange={e => { setAccount(e.target.value); check.reset(); }}>
+        <option value="">계정 선택</option>
+        {usable.map(a => <option key={a.login} value={a.login}>{a.login}</option>)}
+      </select>
+      <button type="button" className="tk-button tk-button--sm" disabled={!available || check.isPending} onClick={() => check.mutate(account)}>{check.isPending ? "확인 중" : "원격 브랜치 확인"}</button>
+    </div>
+    {accounts.isError && <p className="pms-hint">GitHub 계정 목록을 가져오지 못했어요.</p>}
+    {accounts.isSuccess && !usable.length && <p className="pms-hint">사용 가능한 GitHub 계정이 없어요.</p>}
+    {available && check.isError && <p role="alert" className="pms-text-warning">원격 확인 요청 실패. 기존 보고 기록은 유지돼요.</p>}
+    {available && check.data && <>
+      {check.data.remote_source_error && <p role="alert" className="pms-text-warning">원격 확인 불가: {check.data.remote_source_error}</p>}
+      {!check.data.remote_sources && !check.data.remote_source_error && <p className="pms-hint">현재 서버는 원격 확인을 지원하지 않아요.</p>}
+      {check.data.remote_sources?.map(source => <div key={source.source} className="project-memory__source">
+        <strong>{source.source}</strong><span className={source.status === "revision_changed" ? "pms-text-warning" : "pms-hint"}>{labels[source.status]}</span>
+        {source.commit && <p className="pms-hint"><code>{source.commit.slice(0, 12)}</code>{source.stale ? " · 오래된 캐시" : source.cached ? " · 캐시/재검증" : ""}{source.fetched_at && <> · 응답 저장 <time dateTime={source.fetched_at}>{when(source.fetched_at)}</time></>}</p>}
+      </div>)}
+    </>}
+    <p className="pms-hint">명시적으로 확인할 때만 GitHub를 조회합니다. 변경 파일의 관련성이나 로컬 미커밋 변경은 판단하지 않아요.</p>
+  </div>;
+}
+
+function ProjectMemory({ memory, projectId }: { memory: PmsProjectMemory; projectId: string }) {
   return <section className="pms-panel" aria-label="프로젝트 공유 맥락">
     <header className="pms-panel__head"><h2>공유 맥락</h2><span className="pms-panel__count">{memory.total}건 기록</span></header>
     <p className="pms-hint">AI가 남긴 발견·가설·판단과 검증 기록이에요. 독립 검증 결과로 간주하지 않아요.</p>
@@ -98,7 +131,8 @@ function ProjectMemory({ memory }: { memory: PmsProjectMemory }) {
         <p className="pms-hint"><code>{source.commit.slice(0, 12)}</code>{source.reviewed_commit && <> · 검토 기준 <code>{source.reviewed_commit.slice(0, 12)}</code></>} · <time dateTime={source.reported_at}>{when(source.reported_at)}</time></p>
       </div>)}
       {memory.source_total > memory.sources.length && <p className="pms-hint">최근 {memory.sources.length}/{memory.source_total}개 소스 표시</p>}
-      <p className="pms-hint">보고된 커밋 기준이며 원격 저장소를 직접 조회하지 않아요. 변경은 검토 후보이지 실행 중단 조건이 아니에요.</p>
+      <p className="pms-hint">위 신호는 에이전트 보고 기준이에요. 변경은 검토 후보이지 실행 중단 조건이 아니에요.</p>
+      <RemoteSourceCheck key={projectId} projectId={projectId} />
     </div>}
     {memory.entries.length === 0 ? <p className="pms-muted">아직 공유 맥락이 없어요.</p> : <ol className="project-memory__entries">
       {memory.entries.map(entry => <li key={entry.id}>
@@ -122,7 +156,7 @@ export function ProjectGoals({ projectId, view = "overview" }: { projectId: stri
   if (query.isError) return <ErrorState error={query.error} what="기획 맥락" onRetry={() => void query.refetch()} />;
   const context = query.data.context;
   if (view === "context") return <div className="project-goals">
-    {query.data.memory ? <ProjectMemory memory={query.data.memory} /> : <p className="pms-muted">공유 맥락 조회를 지원하지 않는 서버예요.</p>}
+    {query.data.memory ? <ProjectMemory memory={query.data.memory} projectId={projectId} /> : <p className="pms-muted">공유 맥락 조회를 지원하지 않는 서버예요.</p>}
     {query.data.plan && <PlanHealth plan={query.data.plan} />}
   </div>;
   if (view === "activity") {
