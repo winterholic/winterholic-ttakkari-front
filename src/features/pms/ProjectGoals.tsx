@@ -130,7 +130,7 @@ function ProjectMemory({ memory, projectId }: { memory: PmsProjectMemory; projec
         <span className={source.health === "revision_changed" || source.health === "plan_changed" ? "pms-text-warning" : "pms-hint"}>{sourceLabels[source.health]}</span>
         <p className="pms-hint"><code>{source.commit.slice(0, 12)}</code>{source.reviewed_commit && <> · 검토 기준 <code>{source.reviewed_commit.slice(0, 12)}</code></>} · <time dateTime={source.reported_at}>{when(source.reported_at)}</time></p>
       </div>)}
-      {memory.source_total > memory.sources.length && <p className="pms-hint">최근 보존된 소스 {memory.source_total}개 중 최근 {memory.sources.length}개 표시</p>}
+      {memory.source_total > memory.sources.length && <p className="pms-hint">보존된 소스 {memory.source_total}개 중 최근 {memory.sources.length}개 표시</p>}
       <p className="pms-hint">위 신호는 에이전트 보고 기준이에요. 변경은 검토 후보이지 실행 중단 조건이 아니에요.</p>
       <RemoteSourceCheck key={projectId} projectId={projectId} />
     </div>}
