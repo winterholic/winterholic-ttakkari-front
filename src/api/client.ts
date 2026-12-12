@@ -1213,7 +1213,7 @@ export const getPmsProject = (id: string): Promise<PmsProject> => json(`${PMS}/p
 export const patchPmsProject = (id: string, body: PmsProjectPatch): Promise<PmsProject> =>
   json(`${PMS}/projects/${id}`, { method: "PATCH", json: body });
 export const deletePmsProject = (id: string): Promise<void> => json(`${PMS}/projects/${id}`, { method: "DELETE" });
-export const getPmsDashboard = (id: string, includeContext = false): Promise<PmsDashboard> => json(`${PMS}/projects/${id}/dashboard${includeContext ? "?include_context=true" : ""}`);
+export const getPmsDashboard = (id: string, includeContext = false, sourceAccount?: string): Promise<PmsDashboard> => json(`${PMS}/projects/${id}/dashboard${includeContext ? "?include_context=true" + (sourceAccount ? "&source_account=" + encodeURIComponent(sourceAccount) : "") : ""}`);
 export const listPmsTasks = (id: string): Promise<{ tasks: PmsTask[] }> => json(`${PMS}/projects/${id}/tasks`);
 export const createPmsTask = (id: string, body: PmsTaskIn): Promise<PmsTaskResult> =>
   json(`${PMS}/projects/${id}/tasks`, { method: "POST", json: body });
