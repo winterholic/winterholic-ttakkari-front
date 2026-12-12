@@ -90,7 +90,7 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 /* 필터: 데스크톱은 [검색(가변)] [범위] [보기] 한 줄, 폰은 검색 한 줄 + 두 segmented 한 줄(compact). */
 .tasks-page__filters { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); min-width: 0; }
 .tasks-page__search { flex: 1 1 100%; }
-.tasks-page__segs { display: flex; align-items: center; justify-content: space-between; gap: var(--tk-space-2); flex: 1 1 100%; min-width: 0; }
+.tasks-page__segs { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--tk-space-2); flex: 1 1 100%; min-width: 0; }
 .tasks-page__seg { --tk-_h: var(--tk-size-control-sm); flex: none; }
 @media (min-width: 768px) {
   .tasks-page__search { flex: 1 1 16rem; }
