@@ -594,7 +594,46 @@ export interface PmsNoteIn {
   task_id?: UUID | null;
 }
 export type PmsNotePatch = Partial<PmsNoteIn> & { status?: "open" | "resolved" };
+export interface PmsGoalRun {
+  id: UUID;
+  session_id: UUID;
+  title: string;
+  role: "lead" | "worker";
+  status: RunStatus;
+  engine: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  heartbeat_at: string | null;
+}
+export interface PmsGoalContext {
+  session_id: UUID;
+  session_title: string;
+  archived: boolean;
+  revision: number;
+  updated_at: string;
+  goal: string;
+  strategy: string;
+  status: "active" | "blocked" | "paused" | "complete";
+  next_action: string;
+  blocker: string;
+  replan_reason: string;
+  requirements: { id: string; text: string; status: "pending" | "review" | "done" | "waiting" | "blocked"; evidence: string }[];
+  decisions: string[];
+  validation: string[];
+  original_request_run_id: UUID | null;
+  runs: PmsGoalRun[];
+  runs_truncated: boolean;
+}
+export interface PmsProjectContext {
+  goals: PmsGoalContext[];
+  goal_total: number;
+  goals_truncated: boolean;
+  observed_at: string;
+}
+
 export interface PmsDashboard {
+  context?: PmsProjectContext;
   project: Omit<PmsProject, "progress" | "counts" | "next_milestone" | "open_notes">;
   today: string;
   progress: number;
