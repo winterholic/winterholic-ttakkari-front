@@ -281,7 +281,7 @@ ${readExample}
     {header}
     <main className="tk-screen__body"><div className="tk-container tk-container--lg share-layout">
       {!projectId && !projectsQ.isError && (projectsQ.data || siteQ.data) && <StatStrip label="공유 상태" compact>
-        <StatItem label="게이트웨이" value={projectsQ.data ? (projectsQ.data.gateway?.configured ? "연결 설정됨" : "연결 안 됨") : "확인 중"} tone={projectsQ.data && !projectsQ.data.gateway?.configured ? "warning" : undefined} />
+        <StatItem label="게이트웨이" value={projectsQ.data ? (projectsQ.data.gateway?.configured ? "설정됨" : "미설정") : "확인 중"} tone={projectsQ.data && !projectsQ.data.gateway?.configured ? "warning" : undefined} />
         <StatItem label="외부 사이트" value={siteQ.data ? (siteQ.data.enabled ? "열림" : "일시 중단") : "확인 중"} tone={siteQ.data && !siteQ.data.enabled ? "warning" : undefined} />
         <StatItem label="게시 중" value={projects.filter((p) => p.publication?.status === "active").length} />
         <StatItem label="활성 키" value={projects.reduce((a, p) => a + (p.active_key_count ?? 0), 0)} />

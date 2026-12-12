@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { contentBlob, getArtcraftCatalog } from "../../../api/client";
@@ -83,14 +84,17 @@ function useThumb(a: ArtifactOut): string | null {
 }
 
 export function OutputTile({ artifact, caption, onOpen }: { artifact: ArtifactOut; caption?: string; onOpen: (id: string) => void }) {
-  const thumb = useThumb(artifact);
+  const loaded = useThumb(artifact);
+  // 받은 바이트가 이미지가 아니면 깨진 그림 대신 종류 아이콘을 보인다.
+  const [broken, setBroken] = useState<string | null>(null);
+  const thumb = loaded && broken !== loaded ? loaded : null;
   const g = KIND_GLYPH[artifact.kind] ?? KIND_GLYPH.other;
   const name = artifact.filename ?? "이름 없는 파일";
   return (
     <li className="acw-tile">
       <button type="button" className="acw-tile__btn" aria-label={`${name} 열기`} onClick={() => onOpen(artifact.id)}>
         <span className="acw-tile__thumb" data-kind={artifact.kind}>
-          {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy" /> : <span className="tk-glyph" data-type={g.type}><Icon name={g.icon} /></span>}
+          {thumb ? <img src={thumb} alt="" draggable={false} loading="lazy" onError={() => setBroken(thumb)} /> : <span className="tk-glyph" data-type={g.type}><Icon name={g.icon} /></span>}
         </span>
         <span className="acw-tile__name">{name}</span>
         <span className="acw-tile__meta">

@@ -212,10 +212,14 @@ export function MemosPage() {
         </div>
       </section>
       {wide && (
-        <section className="planner-memos__pane" aria-label="메모 편집">
+        <section className="planner-memos__pane" data-empty={memoId ? undefined : true} aria-label="메모 편집">
           {memoId
             ? <MemoEditor key={memoId} memoId={memoId} defaultCategory={current?.id ?? null} />
-            : <p className="planner-memos__placeholder">왼쪽에서 메모를 고르거나 새 메모를 써 보세요.</p>}
+            : <div className="planner-memos__placeholder">
+              <Icon name="file-text" />
+              <p>왼쪽에서 메모를 고르거나 새 메모를 써 보세요.</p>
+              <Link className="tk-button tk-button--sm" to={`/memos/new${qs}`}><Icon name="plus" />새 메모</Link>
+            </div>}
         </section>
       )}
       </div>

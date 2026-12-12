@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { generateWeatherBriefing, getWeatherBriefing, listWeatherBriefings } from "../api/client";
@@ -22,13 +23,33 @@ const timeLabel = (value: string | null) => value
   : "자료 없음";
 const number = (value: number | null, unit: string) => value === null ? "자료 없음" : `${Number.isInteger(value) ? value : value.toFixed(1)}${unit}`;
 
+// viewBox 를 비율로 늘리면 폭이 커질 때 글자와 선까지 같이 커진다. 실제 폭을 재서 화면 px 로 그린다.
+const CHART_HEIGHT = 150;
+const CHART_PAD = 24;
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(entries => setWidth(Math.round(entries[0].contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
 function TemperatureChart({ rows, when }: { rows: WeatherHour[]; when: string }) {
+  const [wrapRef, measured] = useElementWidth<HTMLDivElement>();
   const valid = rows.flatMap((row, index) => row.temperature_c === null ? [] : [{ row, index }]);
   if (!valid.length) return <p className="weather-muted">시간별 기온 자료가 없습니다.</p>;
+  const width = measured || 640;
   const values = valid.map(({ row }) => row.temperature_c!);
   const min = Math.min(...values) - 2;
   const max = Math.max(...values) + 2;
-  const x = (index: number) => 24 + index * (652 / Math.max(rows.length - 1, 1));
+  const x = (index: number) => CHART_PAD + index * ((width - CHART_PAD * 2) / Math.max(rows.length - 1, 1));
   const y = (value: number) => 118 - ((value - min) / Math.max(max - min, 1)) * 86;
   const path = rows.reduce((value, row, index) => {
     if (row.temperature_c === null) return value;
@@ -36,11 +57,11 @@ function TemperatureChart({ rows, when }: { rows: WeatherHour[]; when: string })
     return `${value}${previous === null ? "M" : "L"}${x(index)},${y(row.temperature_c)} `;
   }, "").trim();
   return (
-    <div className="weather-chart-wrap">
-      <svg className="weather-temp-chart" viewBox="0 0 700 150" role="img" aria-label={`수원 ${when} 시간별 기온 그래프`}>
-        {[0, 1, 2].map(i => <line key={i} x1="24" x2="676" y1={32 + i * 43} y2={32 + i * 43} className="weather-chart-grid" />)}
+    <div className="weather-chart-wrap" ref={wrapRef}>
+      <svg className="weather-temp-chart" width={width} height={CHART_HEIGHT} role="img" aria-label={`수원 ${when} 시간별 기온 그래프`}>
+        {[0, 1, 2].map(i => <line key={i} x1={CHART_PAD} x2={width - CHART_PAD} y1={32 + i * 43} y2={32 + i * 43} className="weather-chart-grid" />)}
         <path d={path} className="weather-chart-line" />
-        {valid.map(({ row, index }) => <circle key={row.time} cx={x(index)} cy={y(row.temperature_c!)} r="3.5" className="weather-chart-point">
+        {valid.map(({ row, index }) => <circle key={row.time} cx={x(index)} cy={y(row.temperature_c!)} r="3" className="weather-chart-point">
           <title>{timeLabel(row.time)} · {number(row.temperature_c, "°")}</title>
         </circle>)}
         {[0, 6, 12, 18, 23].map(hour => {

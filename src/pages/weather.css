@@ -22,22 +22,21 @@
 .weather-advice { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--tk-space-2); margin: 0; font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-relaxed); overflow-wrap: anywhere; }
 .weather-advice > span { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-semibold); padding-top: var(--tk-space-0-5); }
 .weather-condition { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
-.weather-current { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: var(--tk-space-4); }
+.weather-current { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-4) var(--tk-space-10); }
 .weather-current__main { display: flex; align-items: baseline; gap: var(--tk-space-3); flex-wrap: wrap; }
 .weather-current__main strong { font-size: clamp(2.5rem, 8vw, 4rem); font-weight: var(--tk-font-weight-semibold); line-height: 1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .weather-current__main span { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
-.weather-current dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: var(--tk-space-2); margin: 0; }
-.weather-current dl div { display: grid; gap: var(--tk-space-1); min-width: 0; }
+.weather-current dl { display: flex; flex-wrap: wrap; gap: var(--tk-space-2) var(--tk-space-8); margin: 0; }
+.weather-current dl div { display: grid; gap: var(--tk-space-1); min-width: 5rem; }
 .weather-current dt { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .weather-current dd { margin: 0; font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); overflow-wrap: anywhere; }
 .weather-subtitle,.weather-muted { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .weather-chart-wrap { padding: var(--tk-space-2) 0; }
-.weather-temp-chart { display: block; width: 100%; height: auto; min-height: 7rem; overflow: visible; }
+.weather-temp-chart { display: block; max-width: 100%; overflow: visible; }
 .weather-chart-grid { stroke: var(--tk-color-border-subtle); stroke-width: 1; }
-.weather-chart-line { fill: none; stroke: var(--tk-color-text-brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.weather-chart-line { fill: none; stroke: var(--tk-color-text-brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .weather-chart-point { fill: var(--tk-color-surface-default); stroke: var(--tk-color-text-brand); stroke-width: 2; }
-/* viewBox 700 이 390폭에서 절반으로 줄어 글자가 6px 로 나오던 것을 보정 */
-.weather-chart-label { fill: var(--tk-color-text-tertiary); font-size: calc(var(--tk-font-size-xs) * 1.7); }
+.weather-chart-label { fill: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .weather-chart-extremes { display: flex; justify-content: space-between; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .weather-dayparts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tk-space-2); margin-block: var(--tk-space-3) var(--tk-space-4); }
 .weather-daypart { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--tk-space-1) var(--tk-space-2); padding: var(--tk-space-2); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-md); }
@@ -79,7 +78,6 @@
 @media (max-width: 640px) {
   .weather-heading { align-items: flex-start; }
   .weather-heading h1 { font-size: var(--tk-font-size-xl); }
-  .weather-current { grid-template-columns: 1fr; }
   .weather-dayparts { gap: var(--tk-space-1); }
   .weather-daypart { grid-template-columns: 1fr auto; gap: var(--tk-space-1); padding: var(--tk-space-2) var(--tk-space-1); }
   .weather-daypart > span { grid-column: 1 / -1; }

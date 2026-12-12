@@ -1,12 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { GamePlay } from "../../api/gameTypes";
 import { GamePlayer } from "./GamePlayer";
 import { acceptPickMessage, requestPick } from "./pickBridge";
 
+beforeEach(() => {
+  // 게임 화면 연결 확인(HEAD)이 실제 네트워크로 나가지 않게 한다.
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null))));
+});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 const frameWindow = {} as Window;

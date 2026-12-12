@@ -94,7 +94,7 @@ export function ExploreHome({ filters, summary, openDocument, openJobs, onConcep
         : <>
           <ul className="kb3-attention-list" aria-label="실패·보류 작업">{problemItems.map((j) => <li key={j.id}>
             <div className="kb-badges"><Badge tone={jobTone(j.status)}>{jobStatusLabel(j.status)}</Badge><Badge>{STAGE_LABEL[j.current_stage]}</Badge></div>
-            <button type="button" className="kb3-linkbtn" onClick={() => openDocument(j.document_id, j.revision_id)}>{j.document_title ?? `문서 ${j.document_id.slice(0, 8)}`}</button>
+            <button type="button" className="kb3-linkbtn" title={j.document_title ?? undefined} onClick={() => openDocument(j.document_id, j.revision_id)}>{j.document_title ?? `문서 ${j.document_id.slice(0, 8)}`}</button>
             <span className="kb-note">{codeText(j.hold_reason) ?? j.error_detail ?? "사유가 기록되지 않았어요."}</span>
           </li>)}</ul>
           {problemTotal > problemItems.length && <p className="kb-note">{`${problemTotal.toLocaleString("ko-KR")}건 중 ${problemItems.length}건만 보여요.`}</p>}

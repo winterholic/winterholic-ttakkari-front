@@ -47,9 +47,10 @@
 @media (max-width: 480px) {
   /* 조작(켜기·메뉴)을 이름 아래 줄로 내리면 행 높이가 140px 까지 커진다. 이름이 두 줄로 접히게 두고 한 줄에 둔다. */
   .account-row .tk-list__title { white-space: normal; font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-snug); }
-  .account-row { gap: var(--tk-space-2); }
-  .account-row .tk-list__end { flex: none; gap: var(--tk-space-1); }
-  .account-row .tk-list__body { flex: 1 1 0; }
+  /* 손잡이·순위·조작은 윗줄에 두고 이름·메타는 아랫줄 전체 폭을 쓴다. 140px 열에서 이메일이 중간에서 접히던 것을 막는다. */
+  .account-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: var(--tk-space-1) var(--tk-space-2); }
+  .account-row .tk-list__end { grid-column: 3; grid-row: 1; justify-self: end; flex: none; gap: var(--tk-space-1); }
+  .account-row .tk-list__body { grid-column: 1 / -1; grid-row: 2; }
   .settings-add > .tk-input { flex-basis: 100%; }
   .shortcut-steps__copy > .tk-button { max-width: 100%; white-space: normal; }
 }

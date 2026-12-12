@@ -141,9 +141,27 @@ export function GamePlayer({
     }
   };
 
-  const rawProblem = error ? playProblem(error) : null;
+  // 다른 출처 iframe 은 연결 실패해도 load 만 불리고 내용을 볼 수 없다. 본문을 받지 않는 HEAD 로 연결만 확인해 브라우저 기본 오류 화면 대신 앱 오류 상태를 보인다.
+  const frameId = play ? `${play.url}#${frameKey}` : null;
+  const [unreachable, setUnreachable] = useState<string | null>(null);
+  useEffect(() => {
+    if (!play || !frameId || typeof fetch !== "function") return;
+    const ctl = new AbortController();
+    void (async () => {
+      try {
+        await fetch(play.url, { method: "HEAD", mode: "no-cors", cache: "no-store", signal: ctl.signal });
+      } catch {
+        if (!ctl.signal.aborted) setUnreachable(frameId);
+      }
+    })();
+    return () => ctl.abort();
+  }, [play, frameId]);
+
+  const rawProblem = error ? playProblem(error) : unreachable !== null && unreachable === frameId
+    ? { title: "게임 화면에 연결하지 못했어요", detail: "네트워크나 게임 전용 주소를 확인한 뒤 다시 열어 보세요.", retry: true as const }
+    : null;
   // 플레이할 빌드가 아직 없는 이유가 AI 작업 중이면 오류가 아니라 진행 안내다
-  const problem = rawProblem?.needsBuild && working
+  const problem = rawProblem && "needsBuild" in rawProblem && rawProblem.needsBuild && working
     ? { title: "AI가 게임을 만드는 중이에요", detail: "끝나면 자동으로 빌드되어 이 자리에 게임이 열려요. 이 화면을 닫아도 작업은 계속돼요.", needsBuild: false, busy: true }
     : rawProblem;
 
@@ -172,10 +190,11 @@ export function GamePlayer({
             )}
             {problem && (
               <>
-                {"busy" in problem ? <span className="tk-spinner" aria-hidden="true" /> : <Icon name={problem.needsBuild ? "info" : "warning"} />}
+                {"busy" in problem ? <span className="tk-spinner" aria-hidden="true" /> : <Icon name={"needsBuild" in problem && problem.needsBuild ? "info" : "warning"} />}
                 <p className="game-stage__empty-title">{problem.title}</p>
                 <p className="game-stage__empty-detail">{problem.detail}</p>
-                {problem.needsBuild && onStartBuild && <Button size="sm" variant="primary" onClick={onStartBuild}>빌드 시작</Button>}
+                {"retry" in problem && <Button size="sm" variant="primary" onClick={() => { onRestart(); setFrameKey((k) => k + 1); setUnreachable(null); }}>다시 열기</Button>}
+                {"needsBuild" in problem && problem.needsBuild && onStartBuild && <Button size="sm" variant="primary" onClick={onStartBuild}>빌드 시작</Button>}
               </>
             )}
           </div>

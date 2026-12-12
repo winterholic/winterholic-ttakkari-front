@@ -42,12 +42,14 @@ function renderCockpit() {
 }
 
 beforeEach(() => {
+  // 게임 화면 연결 확인(HEAD)이 실제 네트워크로 나가지 않게 한다.
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null))));
   api.getGame.mockResolvedValue(game());
   api.listGameBuilds.mockResolvedValue([build(2), build(1)]);
   api.listGameRequests.mockResolvedValue([]);
   api.playGame.mockResolvedValue(play);
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 describe("GameCockpit", () => {
   it("장르·엔진·빌드 칩과 상태 배지, 별도 origin 의 sandbox iframe 을 보인다", async () => {

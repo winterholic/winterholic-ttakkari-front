@@ -130,21 +130,23 @@
 .mission-list-tools .tk-input { min-height: var(--tk-size-touch-target-min); min-width: 0; }
 .mission-table-wrap { width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
 .mission-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--tk-font-size-sm); }
-.mission-table th, .mission-table td { padding: var(--tk-space-3) var(--tk-space-2); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.mission-table th, .mission-table td { padding: var(--tk-space-3) var(--tk-space-2); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); text-align: start; vertical-align: top; overflow-wrap: break-word; word-break: keep-all; }
 .mission-table thead th { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-medium); }
 .mission-table tbody tr:hover { background: var(--tk-color-surface-subtle); }
 .mission-table tbody tr:last-child th, .mission-table tbody tr:last-child td { border-bottom: 0; }
-.mission-table thead th:nth-child(1) { width: 24%; }
+.mission-table thead th:nth-child(1) { width: 28%; }
 .mission-table thead th:nth-child(2) { width: 11%; }
-.mission-table thead th:nth-child(3) { width: 13%; }
-.mission-table thead th:nth-child(4) { width: 12%; }
-.mission-table thead th:nth-child(5) { width: 18%; }
+.mission-table thead th:nth-child(3) { width: 12%; }
+.mission-table thead th:nth-child(4) { width: 11%; }
+.mission-table thead th:nth-child(5) { width: 15%; }
 .mission-table thead th:nth-child(6) { width: 22%; }
 .mission-table__open { display: flex; flex-direction: column; align-items: start; gap: var(--tk-space-1); width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: start; font: inherit; cursor: pointer; }
-.mission-table__open strong { font-size: var(--tk-font-size-md); font-weight: var(--tk-font-weight-semibold); }
+.mission-table__open strong { font-size: var(--tk-font-size-md); font-weight: var(--tk-font-weight-semibold); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; word-break: keep-all; overflow-wrap: break-word; }
 .mission-table__open span, .mission-table td small { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); }
 .mission-table__open:focus-visible, .mission-table a:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-border-brand); outline-offset: var(--tk-space-1); border-radius: var(--tk-radius-sm); }
-.mission-table td[data-label="문제 · 다음 행동"] { display: flex; flex-direction: column; gap: var(--tk-space-1); }
+/* td 를 flex 로 바꾸면 table-cell 이 아니게 되어 셀 아래 선이 행 선과 다른 높이에 그려진다. 셀은 그대로 두고 자식만 쌓는다. */
+.mission-table td[data-label="문제 · 다음 행동"] > span { display: block; }
+.mission-table td[data-label="문제 · 다음 행동"] > strong { display: block; padding-top: var(--tk-space-1); }
 .mission-table td[data-label="문제 · 다음 행동"] strong { color: var(--tk-color-text-brand); font-size: var(--tk-font-size-xs); }
 .mission-status-badge[data-status="running"] { color: var(--tk-color-text-brand); background: var(--tk-color-surface-brand-subtle); }
 .mission-status-badge[data-status="failed"], .mission-status-badge[data-status="partial"] { color: var(--tk-color-text-warning); }
@@ -241,6 +243,6 @@
 
 .mission-list-tools > *, .mission-quality-summary > *, .mission-table td > * { min-width: 0; }
 .mission-list-tools > .tk-input { width: 100%; }
-.mission-table__open { min-height: var(--tk-size-touch-target-min); overflow-wrap: anywhere; }
+.mission-table__open { min-height: var(--tk-size-touch-target-min); overflow-wrap: break-word; }
 .mission-quality-summary > ul li, .trace-chips li { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .collect-card, .trace-card, .mission-problems { padding: var(--tk-space-3); } .mission-list-tools { gap: var(--tk-space-1) var(--tk-space-2); } }

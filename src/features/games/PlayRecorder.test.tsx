@@ -8,6 +8,7 @@ const play = { url: "https://games.example/p/t#ttk-parent=x", origin: "https://g
 const JPEG = "data:image/jpeg;base64," + btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9));
 
 beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null))));
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:frame"), revokeObjectURL: vi.fn() }));
 });
 afterEach(() => {
@@ -48,14 +49,15 @@ async function recordThenReview(frames: number, opts?: { reason?: string; stepMs
 
 describe("플레이 녹화 패널", () => {
   it("녹화 시작·끝내기 요청을 게임에 보내고 구간 선택 화면을 보인다. 서버로는 아무것도 보내지 않는다", async () => {
-    const fetchSpy = vi.fn();
+    const fetchSpy = vi.fn(() => Promise.resolve(new Response(null)));
     vi.stubGlobal("fetch", fetchSpy);
     const { sent } = await recordThenReview(12);
     expect(sent.map((m) => m.type)).toEqual(["ttakkari:record-start", "ttakkari:record-stop"]);
     expect(screen.getByText(/아직 이 기기에만 있어요/)).toBeTruthy();
     expect(screen.getByText(/선택한 구간 2\.8초 · 대표 화면 8장/)).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(8); // 대표 프레임 최대 8장
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // 게임 화면 연결 확인(HEAD)만 허용하고, 녹화 데이터를 싣는 요청은 없어야 한다.
+    expect((fetchSpy.mock.calls as unknown as [string, RequestInit?][]).filter(([, init]) => init?.method !== "HEAD")).toHaveLength(0);
   });
 
   it("구간을 좁히면 선택한 구간의 대표 화면만 남고, 시작이 끝을 넘으면 끝이 따라온다", async () => {
