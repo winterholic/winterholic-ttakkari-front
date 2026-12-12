@@ -136,12 +136,10 @@ export function ProjectGoals({ projectId, view = "overview" }: { projectId: stri
     </section>;
   }
   const health = query.data.plan ? <PlanHealth plan={query.data.plan} /> : null;
-  const memory = null;
-  if (!context) return <>{health}{memory}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
-  if (!context.goals.length) return <>{health}{memory}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section></>;
+  if (!context) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
+  if (!context.goals.length) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section></>;
   return <section className="project-goals" aria-label="연결된 기획과 실제 Run">
     {health}
-    {memory}
     <header className="pms-panel__head"><h2>연결된 기획 · {context.goal_total}개</h2><span className="pms-hint">조회 <time dateTime={context.observed_at}>{when(context.observed_at)}</time></span></header>
     <p className="pms-hint">Run은 서버에 기록된 상태입니다. 에이전트 프로세스의 생존이나 목표 성공을 별도로 보증하지 않아요.</p>
     {context.goals.map((goal) => <Goal key={goal.session_id} goal={goal} />)}
