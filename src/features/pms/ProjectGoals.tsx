@@ -29,6 +29,16 @@ function Goal({ goal }: { goal: PmsGoalContext }) {
     <header className="pms-panel__head"><h2>{goal.session_title}</h2><span className="pms-panel__count">{goalLabels[goal.status]}</span></header>
     <p className="pms-lead">{goal.goal}</p>
     <p className="pms-hint">요구 {done}/{goal.requirements.length} 완료 기록 · revision {goal.revision} · {goal.archived ? "보관된 세션 · " : ""}<time dateTime={goal.updated_at}>{when(goal.updated_at)}</time></p>
+    {goal.pms_completion_receipt && <details className="project-goal__detail">
+      <summary>목표 완료 당시 남은 프로젝트 작업 · {goal.pms_completion_receipt.remaining_count}건</summary>
+      <p className="pms-hint">목표만 완료됐으며 해당 작업이나 프로젝트 전체의 상태는 바뀌지 않았어요.</p>
+      <ul className="pms-rows">{goal.pms_completion_receipt.remaining.map((group, i) => <li className="pms-row" key={i}>
+        <span className="pms-row__body"><strong>{group.kind === "covered" ? "완료 요구로 충족 기록" : "현재 목표 범위 밖"} · {group.task_ids.length}건</strong>
+          <span className="pms-lead">{group.reason}</span>
+          {group.requirement_ids.length > 0 && <span className="pms-hint">요구 {group.requirement_ids.join(", ")}</span>}
+        </span>
+      </li>)}</ul>
+    </details>}
     <h3 className="pms-sub">현재 전략</h3>
     <p className="pms-lead">{goal.strategy}</p>
     {goal.next_action && <><h3 className="pms-sub">다음 행동</h3><p className="pms-lead">{goal.next_action}</p></>}
@@ -102,7 +112,7 @@ function ProjectMemory({ memory }: { memory: PmsProjectMemory }) {
   </section>;
 }
 
-export function ProjectGoals({ projectId }: { projectId: string }) {
+export function ProjectGoals({ projectId, view = "overview" }: { projectId: string; view?: "overview" | "context" | "activity" }) {
   const query = useQuery({
     queryKey: ["pms", "goal-context", projectId],
     queryFn: () => getPmsDashboard(projectId, true),
@@ -111,8 +121,22 @@ export function ProjectGoals({ projectId }: { projectId: string }) {
   if (query.isPending) return <ListSkeleton rows={2} label="연결된 기획을 불러오는 중" />;
   if (query.isError) return <ErrorState error={query.error} what="기획 맥락" onRetry={() => void query.refetch()} />;
   const context = query.data.context;
+  if (view === "context") return <div className="project-goals">
+    {query.data.memory ? <ProjectMemory memory={query.data.memory} /> : <p className="pms-muted">공유 맥락 조회를 지원하지 않는 서버예요.</p>}
+    {query.data.plan && <PlanHealth plan={query.data.plan} />}
+  </div>;
+  if (view === "activity") {
+    const runs = (context?.goals ?? []).flatMap(goal => goal.runs.map(run => ({
+      ...run, goal: goal.session_title, at: run.finished_at ?? run.heartbeat_at ?? run.started_at ?? run.created_at
+    }))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    return <section className="pms-panel" aria-label="최근 실행 기록">
+      <header className="pms-panel__head"><h2>최근 실행 기록</h2><span className="pms-hint">조회된 Run {runs.length}건</span></header>
+      {runs.length ? <ul className="pms-rows">{runs.map(run => <RunRow key={run.id} run={{ ...run, title: `${run.goal} / ${run.title}` }} />)}</ul> : <p className="pms-muted">연결된 실행 기록이 없어요.</p>}
+      <p className="pms-hint">연결된 기획의 최근 Run만 표시하며 상태 갱신 시각 기준입니다. 전체 이벤트 원장은 아니에요.</p>
+    </section>;
+  }
   const health = query.data.plan ? <PlanHealth plan={query.data.plan} /> : null;
-  const memory = query.data.memory ? <ProjectMemory memory={query.data.memory} /> : null;
+  const memory = null;
   if (!context) return <>{health}{memory}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
   if (!context.goals.length) return <>{health}{memory}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section></>;
   return <section className="project-goals" aria-label="연결된 기획과 실제 Run">
