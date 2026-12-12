@@ -48,13 +48,13 @@ export function ProjectFrame({ base, projectId, tab, tabs, extraMenu, wide, chil
   return (
     <div className="tk-screen">
       <PageHeader
-        title={p?.name ?? (base === "pms" ? "PMS" : "WBS")}
+        title={p?.name ?? (base === "pms" ? "Projects" : "WBS")}
         meta={p ? <span className="pms-header-meta"><ProjectStatusBadge status={p.status} /><span>{scopeLabel(p.scope)}</span>{rangeText(p.start_date, p.end_date) && <span>{rangeText(p.start_date, p.end_date)}</span>}</span> : undefined}
         actions={
           p && (
             <>
               <Link className="tk-button tk-button--sm pms-switch" to={`/${other}/${p.id}`}>
-                <Icon name={other === "wbs" ? "wbs" : "kanban"} />{other === "wbs" ? "WBS" : "PMS"}
+                <Icon name={other === "wbs" ? "wbs" : "kanban"} />{other === "wbs" ? "WBS" : "Projects"}
               </Link>
               <Menu label="프로젝트 메뉴" items={items}><Icon name="more" /></Menu>
             </>
@@ -69,14 +69,14 @@ export function ProjectFrame({ base, projectId, tab, tabs, extraMenu, wide, chil
             {q.isError && <ErrorState error={q.error} what="프로젝트" onRetry={() => void q.refetch()} />}
             {p && (
               <>
-                {tab !== "dashboard" && (
+                {(base === "wbs" || tab === "stats" || tab === "board") && (
                 <div className="pms-summary">
                   <span className="pms-summary__pct">{p.progress}<small>%</small></span>
-                  <span className="pms-summary__bar"><Meter value={p.progress} label="전체 진행률" /></span>
-                  <span className="pms-summary__meta">작업 {p.counts.total} · 완료 {p.counts.done}{p.counts.overdue > 0 && <b className="pms-text-danger"> · 지연 {p.counts.overdue}</b>}</span>
+                  <span className="pms-summary__bar"><Meter value={p.progress} label="등록 작업 진행률" /></span>
+                  <span className="pms-summary__meta">계획 작업 {p.counts.total} · 완료 {p.counts.done}{p.counts.overdue > 0 && <b className="pms-text-danger"> · 지연 {p.counts.overdue}</b>}</span>
                 </div>
                 )}
-                <div className="tk-segmented tk-segmented--block pms-tabs" role="radiogroup" aria-label={base === "pms" ? "PMS 화면" : "WBS 보기"}>
+                <div className="tk-segmented tk-segmented--block pms-tabs" role="radiogroup" aria-label={base === "pms" ? "프로젝트 화면" : "WBS 보기"}>
                   {tabList.map((t) => (
                     <label key={t.id}>
                       <input type="radio" name="pms-tab" checked={tab === t.id} onChange={() => navigate(`/${base}/${p.id}/${t.id}`, { replace: true })} />
