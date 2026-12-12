@@ -10,6 +10,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import "../features/opslogs/opslogs.css";
 
 type Tab = "issues" | "deploys";
@@ -179,11 +180,11 @@ export function OpsLogsPage() {
               {trend.isError && <p className="tk-error" role="alert">{errorMessage(trend.error)}</p>}
               {trend.data && <TrendChart trend={trend.data} />}
             </div>
-            <div className="tk-tablist" role="tablist" aria-label="로그 보기">
-              <button role="tab" type="button" className="tk-tab" aria-selected={tab === "issues"} onClick={() => setTab("issues")}>이슈</button>
-              <button role="tab" type="button" className="tk-tab" aria-selected={tab === "deploys"} onClick={() => setTab("deploys")}>배포별 오류</button>
+            <TabList label="로그 보기" idPrefix="ops-tab" panelId="ops-panel" value={tab} onChange={id => setTab(id as Tab)}
+              items={[{ id: "issues", label: "이슈" }, { id: "deploys", label: "배포별 오류" }]} />
+            <div role="tabpanel" id="ops-panel" aria-labelledby={`ops-tab-${tab}`} className="ops">
+              {tab === "issues" ? <IssuesTab /> : <DeploysTab />}
             </div>
-            {tab === "issues" ? <IssuesTab /> : <DeploysTab />}
           </div>
         </div>
       </div>

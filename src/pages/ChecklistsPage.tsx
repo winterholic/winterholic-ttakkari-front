@@ -9,6 +9,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Button, IconButton } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Dialog } from "../ui/Dialog";
+import { TabList } from "../ui/Tabs";
 import "./checklists.css";
 
 function seoulDay() {
@@ -97,16 +98,9 @@ export function ChecklistsPage() {
             <Button disabled={busy} onClick={() => go({})}><Icon name="back" />조회로</Button>
             <h2 className="checklist-mode__title">{modeEdit ? "편집" : "날짜별 조회"}</h2>
           </div>
-          <div className="tk-button-group" role="tablist" aria-label="체크리스트 종류" onKeyDown={e => {
-            if (busy || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-            e.preventDefault();
-            const next = e.key === "Home" ? false : e.key === "End" ? true : !fixed;
-            changeTab(next); document.getElementById(next ? "fixed-tab" : "daily-tab")?.focus();
-          }}>
-            <Button role="tab" id="daily-tab" aria-controls="checklist-panel" aria-selected={!fixed} tabIndex={fixed ? -1 : 0} variant={!fixed ? "primary" : "ghost"} disabled={busy} onClick={() => changeTab(false)}>매일 체크</Button>
-            <Button role="tab" id="fixed-tab" aria-controls="checklist-panel" aria-selected={fixed} tabIndex={fixed ? 0 : -1} variant={fixed ? "primary" : "ghost"} disabled={busy} onClick={() => changeTab(true)}>고정 항목</Button>
-          </div>
-          <section id="checklist-panel" role="tabpanel" aria-labelledby={fixed ? "fixed-tab" : "daily-tab"} className="checklist-panel">
+          <TabList label="체크리스트 종류" idPrefix="checklist-tab" panelId="checklist-panel" value={fixed ? "fixed" : "daily"} disabled={busy}
+            onChange={id => changeTab(id === "fixed")} items={[{ id: "daily", label: "매일 체크" }, { id: "fixed", label: "고정 항목" }]} />
+          <section id="checklist-panel" role="tabpanel" aria-labelledby={fixed ? "checklist-tab-fixed" : "checklist-tab-daily"} className="checklist-panel">
             {fixed ? <p className="checklist-note">매일 미체크 상태로 추가할 항목입니다. 새 항목은 오늘부터 적용되고, 수정·삭제해도 이미 만들어진 날짜별 기록은 유지됩니다.</p> : <>
               <div className="checklist-date">
                 <IconButton aria-label="이전 날짜" disabled={busy} onClick={() => changeDate(shiftDay(day, -1))}><Icon name="chevron-left" /></IconButton>

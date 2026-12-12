@@ -53,7 +53,7 @@ export function PlanEditModal({ study, onClose }: { study: Study; onClose: () =>
   const s = useSave((b: Record<string, unknown>) => updateStudy(study.id, b), onClose);
   return <Shell title="연구 단계와 다음 작업" onClose={onClose} formId="plan-form" pending={s.pending} valid error={s.error}>
     <form id="plan-form" className="rs-form" onSubmit={(e: FormEvent) => { e.preventDefault(); s.run({ expected_version: study.version, phase, next_actions: next.split('\n').map(x => x.trim()).filter(Boolean) }); }}>
-      <div className="tk-field"><label className="tk-label" id="pl-ph-l" htmlFor="pl-ph">연구 단계</label><Select id="pl-ph" labelledBy="pl-ph-l" value={phase} options={Object.entries(PHASE).map(([value, label]) => ({ value, label }))} onChange={setPhase} /></div>
+      <div className="tk-field"><label className="tk-label" id="pl-ph-l" htmlFor="pl-ph">연구 단계</label><Select id="pl-ph" labelledBy="pl-ph-l" value={phase} options={Object.entries(PHASE).map(([value, p]) => ({ value, label: p.label }))} onChange={setPhase} /></div>
       <div className="tk-field"><label className="tk-label" htmlFor="pl-next">다음 작업 <span className="tk-label__optional">한 줄에 하나</span></label><textarea id="pl-next" className="tk-textarea" rows={5} value={next} onChange={e => setNext(e.target.value)} /></div>
     </form>
   </Shell>;

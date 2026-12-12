@@ -1,6 +1,7 @@
 # 따까리 디자인 개편 계획 — 의도, 표현력, 완성도
 
-- 상태: 계획 수립 / 구현 미착수. 이 문서의 체크박스는 실제 검증 증거 없이 완료 처리하지 않는다.
+- 상태: 구현 진행 중(2026-12-12 착수, 작업 장부는 9절 '진행 기록'). 이 문서의 체크박스는 실제 검증 증거 없이 완료 처리하지 않는다.
+- 이전 상태 문구: 계획 수립 / 구현 미착수. 이 문서의 체크박스는 실제 검증 증거 없이 완료 처리하지 않는다.
 - 기준 코드: main `19d802db93c1e2ed53e04456c752c6a4ca420d2f` (작성 시 조회한 HEAD).
 - 상위 요구: 사용자가 직접 제기한 UI 회귀, 공간 효율, 도구별 UX, AI 슬롭 및 과도한 절제 문제.
 - 관련 문서: [Frontend quality overhaul](frontend-quality-overhaul.md). 기존 성능·기능·접근성 개선은 보존한다. UI-05/06/07/08의 디자인 판단과 시각 검수에는 이 문서를 함께 적용한다.
@@ -246,10 +247,10 @@
 | DESIGN-13 | 병행 | Anti-slop/표현력 검토와 품질 게이트 | 실제 발견된 회귀의 재현 테스트, 양면 리뷰 기록, 오탐/미검증 구분 |
 | DESIGN-14 | 최종 | 전수 통합 감사·시각 및 인터랙션 검증 | 전체 route/state 대조, 기존 품질 백로그 교차 확인, 회귀/보류 명시 |
 
-- [ ] DESIGN-01 인벤토리 및 결함 재현
+- [~] DESIGN-01 인벤토리 및 결함 재현 — 라우트 55개 baseline 감사 완료, 스텁 보강 진행 중
 - [ ] DESIGN-02 캔버스 카드 시각 회복 확인
-- [ ] DESIGN-03 공통 탭 및 소비 화면
-- [ ] DESIGN-04 연구 목록 및 연관 화면
+- [~] DESIGN-03 공통 탭 및 소비 화면 — DS 1.3.4 + TabList + tabs-contract 검사 통과, 실기기 미검증
+- [~] DESIGN-04 연구 목록 및 연관 화면 — 대시보드 완료, 다른 rs-rellist 사용처는 DESIGN-06에서
 - [ ] DESIGN-05 공통 디자인 계약과 필요한 재료 확장
 - [ ] DESIGN-06 Research Lab 파일럿
 - [ ] DESIGN-07 비서·작업·셸
@@ -281,6 +282,16 @@
 - 정적 근거: `TaskCanvas.tsx`, `layout.ts`, `engineBadge.css`, `ResearchPage.tsx`, `research.css`, `DashboardView.tsx`, `labels.ts`, vendored DS, 기존 UI 백로그/CI inventory를 확인한 논의에 기반한다.
 - 이 문서는 디자인 계획이며 코드 수정, 전수 화면 감사, 실제 브라우저 재현 또는 실기기 검증 완료를 의미하지 않는다.
 - 다음 작업: DESIGN-01과 P0 재현·수정을 하나의 제품 개선 단위로 시작. 자동 검사 추가는 해당 회귀와 직접 연결할 것.
+
+### 진행 기록
+
+#### 2026-12-12 U1 — P0 탭·링크·배지·Research 대시보드 (DESIGN-03/04 일부)
+- 원인(확정, 브라우저 재현): ① `.tk-tablist` 의 overflow-x:auto 가 overflow-y 를 auto 로 만들고 indicator `bottom:-hairline` 이 1px 세로 overflow 를 만든다. 390 폭 세로 스와이프 뒤 scrollTop=1 재현. ② `<button class="tk-link">` 에 UA 버튼 리셋이 없어 회색 테두리 버튼이 된다(앱 16곳). ③ `.tk-badge` 가 grid stretch 로 칸 폭까지 늘어난다. ④ study.phase 는 백엔드에서 자유 문자열(String(100))이라 enum 이 없다.
+- 공통 수정: 디자인 시스템 ttakkari 1.3.4(원본 7c042b6) → 동기화. 탭은 안쪽 box-shadow 선 + indicator bottom:0 + overflow-y:hidden + 가장자리 흐림 단서. 공용 `src/ui/Tabs.tsx`(TabList: roving tabindex, ←/→/Home/End, 선택 변경 때만 scrollLeft 조정). Research·알림·체크리스트·운영 로그로 이전했다. 나머지 tablist 는 DS 수정만 받는다.
+- Research 대시보드: 컨텍스트 바 한 줄(모바일 2행). 순서는 현황 띠 → 진행 중 연구|최근 실험 → 빠른 시작 → 나머지다. 사용자가 하던 연구를 이어가려고 들어온다는 판단이다. 숫자 카드 5개는 한 표면의 현황 띠로 바꿨고, 빠른 시작은 촘촘한 타일로 줄였다. 목록 6종은 `ResearchRow`(행 전체 버튼, 제목/보조 줄 + 오른쪽 배지 + chevron)로 통일했다. 섹션 안 성공·실패 수치도 같은 띠로 바꿨다. 알 수 없는 단계는 "단계 미분류" + title 원문으로 표시한다.
+- 검증(자동): pnpm lint 0, pnpm test --run 2001 통과, build 성공, `scripts/ui-sweep/tabs-contract.mjs` 는 수정 전 16건 위반(negative control)이었고 수정 후 tablist 12개 통과.
+- 검증(시각): 390·1440 라이트, 1440 다크 캡처 비교로 회색 링크 버튼·전체 폭 배지가 사라지고 행 정렬이 정상임을 확인했다. 미검증: 실제 iOS Safari/PWA 제스처, analysis 화면 세부.
+- 남은 것: 진행 중 연구 0개일 때 현황 띠 위치, `.rs-section` padding 변경이 records·analysis 간격에 준 영향의 시각 리뷰, 다른 rs-rellist 사용처 구조(DESIGN-06).
 
 ## 10. 실행자 필독 — 디자인 판단을 실제 결과로 만드는 계약
 

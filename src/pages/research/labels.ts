@@ -97,7 +97,22 @@ export const RELATION: Record<string, { label: string; tone?: Tone }> = {
   specializes: { label: '세부 기법' },
 };
 
-export const PHASE: Record<string, string> = { planning: '연구 기획', investigation: '자료 조사', paused: '일시 중단', analysis: '결과 분석', completed: '완료', archived: '보관' };
+// 서버 study.phase 는 고정 enum 이 아니라 자유 문자열(기본 planning)이다. 아는 값만 한국어·의미색을 주고, 모르는 값은 성패를 단정하지 않는다.
+export const PHASE: Record<string, { label: string; tone?: Tone }> = {
+  planning: { label: '연구 기획' },
+  investigation: { label: '자료 조사', tone: 'info' },
+  analysis: { label: '결과 분석', tone: 'info' },
+  paused: { label: '일시 중단', tone: 'warning' },
+  completed: { label: '완료', tone: 'success' },
+  archived: { label: '보관' },
+};
+export const PHASE_UNKNOWN = '단계 미분류';
+/** raw 는 모르는 값일 때만 채워 배지의 title 로 보여 준다(진단용). */
+export function phaseLabel(phase: string | null | undefined): { label: string; tone?: Tone; raw?: string } {
+  const known = phase ? Object.hasOwn(PHASE, phase) ? PHASE[phase] : undefined : undefined;
+  if (known) return known;
+  return { label: PHASE_UNKNOWN, ...(phase ? { raw: phase } : {}) };
+}
 export const KIND: Record<string, string> = { method: '방법론', claim: '주장', finding: '경험적 발견', hypothesis: '가설', observation: '관찰', interpretation: '해석', decision: '결정', constraint: '제약', artifact: '아티팩트' };
 export const EPISTEMIC: Record<string, string> = { source_reported: '논문·원문 보고', locally_measured: '따까리 실측', unverified: '미검증' };
 export const EVENT: Record<string, string> = {

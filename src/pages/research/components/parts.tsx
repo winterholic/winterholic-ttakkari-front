@@ -55,3 +55,32 @@ export function FactList({ data, empty = '기록된 정보가 없습니다.' }: 
     {rest.length > 0 && <details className="rs-advanced"><summary>원본 보기 ({rest.map(([k]) => k).join(', ')})</summary><pre className="rs-pre">{JSON.stringify(Object.fromEntries(rest), null, 2)}</pre></details>}
   </div>;
 }
+
+/**
+ * 현황 띠: 하나의 표면 안에서 구분선으로 나뉜 항목. 카드를 항목마다 반복하지 않는다.
+ * hint 는 긴 설명이라 title 로만 둔다(본문은 한 줄).
+ */
+export function StatStrip({ label, children, compact }: { label: string; children: ReactNode; compact?: boolean }) {
+  return <dl className={compact ? 'rs-stats rs-stats--compact' : 'rs-stats'} aria-label={label}>{children}</dl>;
+}
+export function StatItem({ label, value, sub, hint, tone }: { label: string; value: ReactNode; sub?: ReactNode; hint?: string; tone?: 'warning' | 'positive' | 'negative' }) {
+  return <div className="rs-stats__item" data-tone={tone} title={hint}>
+    <dt>{label}</dt><dd className="rs-stats__value">{value}</dd>{sub && <dd className="rs-stats__sub">{sub}</dd>}
+  </div>;
+}
+
+/**
+ * 연구소 목록 행. 제목·보조 줄·상태 배지·이동을 한 단위로 묶는다.
+ * 이동이 있으면 행 전체가 버튼 하나(안에 다른 인터랙티브 요소를 두지 않는다), 없으면 같은 모양의 정적 행이다.
+ * 배지는 열 안에서 위에 붙고 필요한 폭만 쓴다. 좁은 폭에서는 CSS 가 본문 아래로 내린다.
+ */
+export function ResearchRow({ title, sub, badges, onOpen }: { title: ReactNode; sub?: ReactNode; badges?: ReactNode; onOpen?: () => void }) {
+  const body = <>
+    <span className="rs-row__main"><span className="rs-row__title">{title}</span>{sub && <span className="rs-row__sub">{sub}</span>}</span>
+    {badges && <span className="rs-row__badges">{badges}</span>}
+    {onOpen && <Icon name="chevron-right" className="rs-row__go" />}
+  </>;
+  return <li className="rs-row">{onOpen
+    ? <button type="button" className="rs-row__body rs-row__body--link" onClick={onOpen}>{body}</button>
+    : <div className="rs-row__body">{body}</div>}</li>;
+}

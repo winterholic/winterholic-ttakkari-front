@@ -7,13 +7,13 @@ import { toast } from '../../../ui/toastStore';
 import { errorText, exportReport, getExperiment, getRun, listMethods } from '../api';
 import { ArtifactList } from '../components/ArtifactList';
 import { RecordArchive } from '../components/RecordArchive';
-import { OriginBadge } from '../components/ExecutionStatusBadge';
+import { OriginBadge, PhaseBadge } from '../components/ExecutionStatusBadge';
 import { Callout, Empty, FactList, Section, Skeleton } from '../components/parts';
 import { DiscoverModal, NodeFormModal, PlanEditModal, RelationFormModal, SourceFormModal } from '../components/RecordForms';
 import type { ResearchCtx } from '../context';
 import { adoptionBasis, bestLabel, fmtTime, safeLink, stringify } from '../format';
 import { experimentName, KEY, useAdapters, useSnapshot, rk } from '../hooks';
-import { adapterLabel, EPISTEMIC, EVENT, KIND, PHASE, STRATEGY } from '../labels';
+import { adapterLabel, EPISTEMIC, EVENT, KIND, STRATEGY } from '../labels';
 import { narrate } from '../series';
 import type { ExperimentDetail, KnowledgeNode, Strategy } from '../types';
 
@@ -76,7 +76,7 @@ export function StudyRecordsView({ ctx }: { ctx: ResearchCtx }) {
 
   return <div className="rs-records">
     <header className="rs-records__head">
-      <div className="rs-detail__badges"><Badge tone="info">{PHASE[study.phase] ?? study.phase}</Badge><Badge>{study.scope === 'work' ? '회사' : '개인'}</Badge></div>
+      <div className="rs-detail__badges"><PhaseBadge phase={study.phase} /><Badge>{study.scope === 'work' ? '회사' : '개인'}</Badge></div>
       <h2>{study.title}</h2>
       <p className="rs-prose rs-prewrap">{study.goal}</p>
       {study.criteria.length > 0 && <div className="tk-chips tk-chips--wrap" aria-label="평가 기준">{study.criteria.map(c => <span key={c} className="rs-tag">{c}</span>)}</div>}

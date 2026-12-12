@@ -1,5 +1,5 @@
 import { Badge, RunBadge } from '../../../ui/Badge';
-import { EXECUTION, LIFECYCLE, EVIDENCE, ORIGIN_LABEL, PROVENANCE_LABEL, RUN_STATUS, RUN_BADGE, proxyNote } from '../labels';
+import { EXECUTION, LIFECYCLE, phaseLabel, EVIDENCE, ORIGIN_LABEL, PROVENANCE_LABEL, RUN_STATUS, RUN_BADGE, proxyNote } from '../labels';
 import type { EvidenceStatus, ExecutionStatus, LifecycleStatus, RunStatus } from '../types';
 
 /** F축 6단계 실행 가능 상태 배지. 불가·지원 한계 사유는 글자로 같이 적는다(툴팁에만 두지 않는다). */
@@ -41,4 +41,10 @@ export function OriginBadge({ origin, provenance }: { origin: string; provenance
 export function RunStateBadge({ status }: { status: RunStatus | string }) {
   const s = status as RunStatus;
   return RUN_BADGE[s] ? <RunBadge state={RUN_BADGE[s]}>{RUN_STATUS[s]}</RunBadge> : <Badge>{status}</Badge>;
+}
+
+/** 연구 단계 배지. 모르는 단계는 '단계 미분류' 로 보이고 원래 값은 title 로만 남긴다. */
+export function PhaseBadge({ phase }: { phase: string | null | undefined }) {
+  const p = phaseLabel(phase);
+  return <span title={p.raw} className="rs-badge-wrap"><Badge tone={p.tone}>{p.label}</Badge></span>;
 }
