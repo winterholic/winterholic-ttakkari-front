@@ -648,7 +648,36 @@ export interface PmsPlanSnapshot {
   } | null;
 }
 
+export interface PmsProjectMemory {
+  entries: {
+    id: UUID;
+    session_id: UUID;
+    kind: "finding" | "hypothesis" | "decision" | "validation" | "source_revision";
+    text: string;
+    evidence: string;
+    source: string | null;
+    commit: string | null;
+    reviewed: boolean;
+    recorded_at: string;
+    plan_revision: string;
+  }[];
+  retained: number;
+  total: number;
+  history_truncated: boolean;
+  next_offset: number | null;
+  source_total: number;
+  sources: {
+    source: string;
+    health: "unreviewed" | "revision_changed" | "plan_changed" | "matches";
+    commit: string;
+    reported_at: string;
+    reviewed_commit: string | null;
+    reviewed_at: string | null;
+  }[];
+}
+
 export interface PmsDashboard {
+  memory?: PmsProjectMemory;
   context?: PmsProjectContext;
   plan?: PmsPlanSnapshot;
   project: Omit<PmsProject, "progress" | "counts" | "next_milestone" | "open_notes">;
