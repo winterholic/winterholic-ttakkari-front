@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ghAccounts, GH_ACCOUNTS_KEY } from "../../api/githubClient";
 import { getPmsDashboard } from "../../api/client";
-import type { PmsGoalContext, PmsGoalRun, PmsPlanSnapshot, PmsProjectMemory } from "../../api/types";
+import type { PmsGoalContext, PmsGoalRun, PmsPlanSnapshot, PmsProjectMemory, PmsPlanHistory } from "../../api/types";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
 
 const goalLabels = { active: "목표 진행 중", blocked: "중단·문제", paused: "일시 중지", complete: "목표 완료 기록" } as const;
@@ -146,6 +146,20 @@ function ProjectMemory({ memory, projectId }: { memory: PmsProjectMemory; projec
   </section>;
 }
 
+function PlanHistory({ history }: { history: PmsPlanHistory }) {
+  return <section className="pms-panel" aria-label="계획 변경 이력">
+    <header className="pms-panel__head"><h2>계획 변경 이력</h2><span className="pms-hint">최근 {history.entries.length}건</span></header>
+    {history.entries.length ? <ol className="project-memory__entries">{history.entries.map(entry => <li key={entry.id}>
+      <div className="project-memory__meta"><strong>{entry.retired_ids.length ? "작업 제외·통합" : "계획 검토"}</strong><time dateTime={entry.at}>{when(entry.at)}</time></div>
+      <p className="pms-lead">{entry.reason ?? "이전 형식의 기록"}</p>
+      {entry.retired_ids.length > 0 && <p className="pms-hint">제외 {entry.retired_ids.length}개 · 선행관계 변경 {entry.rewired_count}개</p>}
+      {entry.retired_titles.length > 0 && <p className="project-goal__evidence">{entry.retired_titles.join(" · ")}</p>}
+      {entry.evidence && <p className="project-goal__evidence">{entry.evidence}</p>}
+    </li>)}</ol> : <p className="pms-muted">보존된 재계획 기록이 없어요.</p>}
+    <p className="pms-hint">일반 메모와 별도로 보존한 재계획·검토 감사 기록이며, 전체 수정 내역이나 복원 기능은 아니에요.{history.has_more ? " 이전 기록 일부는 표시하지 않아요." : ""}</p>
+  </section>;
+}
+
 export function ProjectGoals({ projectId, view = "overview" }: { projectId: string; view?: "overview" | "context" | "activity" }) {
   const query = useQuery({
     queryKey: ["pms", "goal-context", projectId],
@@ -163,11 +177,11 @@ export function ProjectGoals({ projectId, view = "overview" }: { projectId: stri
     const runs = (context?.goals ?? []).flatMap(goal => goal.runs.map(run => ({
       ...run, goal: goal.session_title, at: run.finished_at ?? run.heartbeat_at ?? run.started_at ?? run.created_at
     }))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    return <section className="pms-panel" aria-label="최근 실행 기록">
+    return <div className="project-goals"><section className="pms-panel" aria-label="최근 실행 기록">
       <header className="pms-panel__head"><h2>최근 실행 기록</h2><span className="pms-hint">조회된 Run {runs.length}건</span></header>
       {runs.length ? <ul className="pms-rows">{runs.map(run => <RunRow key={run.id} run={{ ...run, title: `${run.goal} / ${run.title}` }} />)}</ul> : <p className="pms-muted">연결된 실행 기록이 없어요.</p>}
       <p className="pms-hint">연결된 기획의 최근 Run만 표시하며 상태 갱신 시각 기준입니다. 전체 이벤트 원장은 아니에요.</p>
-    </section>;
+    </section>{query.data.plan_history && <PlanHistory history={query.data.plan_history} />}</div>;
   }
   const health = query.data.plan ? <PlanHealth plan={query.data.plan} /> : null;
   if (!context) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
