@@ -2,9 +2,13 @@
 .assistant-page { display: flex; flex-direction: column; gap: var(--tk-space-4); padding-block: var(--tk-space-4) var(--tk-space-6); min-width: 0; }
 .assistant-page > * { min-width: 0; }
 .assistant-tabs { margin: 0; }
-.assistant-instructions { min-height: calc(var(--tk-component-input-textarea-min-height) * 3); font-size: var(--tk-font-size-md); }
+/* 내용 길이에 맞춰 늘되 화면 대부분을 차지하지 않게 상한을 둔다. field-sizing 미지원이면 rows 높이로 남는다 */
+.assistant-instructions { field-sizing: content; min-height: calc(var(--tk-component-input-textarea-min-height) * 2); max-height: 55dvh; font-size: var(--tk-font-size-md); }
+.assistant-panel { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; }
+.assistant-panel > * { min-width: 0; }
 .assistant-roles { align-self: flex-start; }
-.assistant-editor__foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--tk-space-2); }
+/* 저장은 편집 중 항상 닿아야 한다. 스크롤 영역 바닥에 붙이면 모바일 하단 탭바 바로 위에 놓인다 */
+.assistant-editor__foot { position: sticky; bottom: 0; z-index: var(--tk-z-index-sticky); padding-block: var(--tk-space-2); background: var(--tk-color-surface-canvas); display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--tk-space-2); }
 .assistant-editor__foot > .assistant-count { margin-right: auto; }
 .assistant-count { margin: 0; text-align: right; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
 .assistant-sub { margin: 0; color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }

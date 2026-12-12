@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
-import type { FormEvent } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { getOpsIssue, patchOpsIssue } from "../api/client";
 import type { OpsStatus } from "../api/opsLogTypes";
-import { LEVEL_LABEL, LEVEL_TONE, SOURCE_LABEL, STATUS_LABEL, ago, when } from "../features/opslogs/opsFormat";
+import { LEVEL_LABEL, SOURCE_LABEL, STATUS_LABEL, ago, when } from "../features/opslogs/opsFormat";
 import { PageHeader } from "../shell/PageHeader";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -50,12 +50,12 @@ export function OpsIssuePage() {
             {query.isError && <p className="tk-error" role="alert">{query.error instanceof Error ? query.error.message : "불러오지 못했어요."}</p>}
             {query.isPending && <p className="tk-status tk-status--agent" role="status"><span className="tk-spinner tk-spinner--sm" aria-hidden="true" />불러오는 중</p>}
             {issue && (
-              <>
-                <div className="ops-card">
+              <div className="ops-detail">
+                <section aria-label="요약">
                   <h2 className="ops-card__title">{issue.title}</h2>
                   <p className="ops-row__meta">
-                    <Badge tone={LEVEL_TONE[issue.level]}>{LEVEL_LABEL[issue.level]}</Badge>
-                    <Badge>{STATUS_LABEL[issue.status]}</Badge>
+                    <span className="ops-level" data-level={issue.level}>{LEVEL_LABEL[issue.level]}</span>
+                    {issue.status !== "unresolved" && <Badge>{STATUS_LABEL[issue.status]}</Badge>}
                     {issue.regressed ? <Badge tone="warning">재발 {issue.regressed}회</Badge> : null}
                   </p>
                   <dl className="ops-dl">
@@ -71,45 +71,45 @@ export function OpsIssuePage() {
                       </button>
                     ))}
                   </div>
-                </div>
-
-                {data.recent_hours.length > 0 && (
-                  <div className="ops-card">
-                    <h2 className="ops-card__title">최근 발생 시간대</h2>
-                    <ul className="ops-crumbs" aria-label="시간별 발생">
-                      {data.recent_hours.map((h) => (
-                        <li key={h.hour}>{when(h.hour)} · {h.count}회 <span aria-hidden="true">{"█".repeat(Math.max(1, Math.round((h.count / peak) * 12)))}</span></li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                </section>
 
                 {event && (
-                  <div className="ops-card">
+                  <section aria-label="최근 이벤트">
                     <h2 className="ops-card__title">최근 이벤트 · {when(event.at)}</h2>
                     <p className="ops-row__title">{event.message}</p>
-                    {event.stack && <pre className="ops-pre" tabIndex={0}>{event.stack}</pre>}
-                    {event.excerpt && <pre className="ops-pre" tabIndex={0}>{event.excerpt}</pre>}
                     {event.breadcrumbs && event.breadcrumbs.length > 0 && (
                       <>
                         <h3 className="ops-card__title">직전 맥락</h3>
-                        <ul className="ops-crumbs">{event.breadcrumbs.map((c, i) => <li key={i}>{crumbText(c)}</li>)}</ul>
+                        <ol className="ops-timeline">{event.breadcrumbs.map((c, i) => <li key={i}>{crumbText(c)}</li>)}</ol>
                       </>
                     )}
+                    {event.stack && <details open><summary>스택</summary><pre className="ops-pre" tabIndex={0}>{event.stack}</pre></details>}
+                    {event.excerpt && <details open><summary>로그 발췌</summary><pre className="ops-pre" tabIndex={0}>{event.excerpt}</pre></details>}
                     {Object.keys(event.tags).length > 0 && (
                       <dl className="ops-dl">{Object.entries(event.tags).map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{String(v)}</dd></Fragment>)}</dl>
                     )}
-                  </div>
+                  </section>
+                )}
+
+                {data.recent_hours.length > 0 && (
+                  <section aria-label="최근 발생 시간대">
+                    <h2 className="ops-card__title">최근 발생 시간대</h2>
+                    <ul className="ops-hours" aria-label="시간별 발생">
+                      {data.recent_hours.map((h) => (
+                        <li key={h.hour}><span>{when(h.hour)}</span><span>{h.count}회</span><span className="ops-hours__bar" aria-hidden="true" style={{ "--w": Math.max(0.04, h.count / peak) } as CSSProperties} /></li>
+                      ))}
+                    </ul>
+                  </section>
                 )}
 
                 {data.releases.length > 0 && (
-                  <div className="ops-card">
+                  <section aria-label="배포별 발생">
                     <h2 className="ops-card__title">배포별 발생</h2>
                     <dl className="ops-dl">{data.releases.map((r) => <Fragment key={r.release ?? "none"}><dt>{r.release ?? "알 수 없음"}</dt><dd>{r.events}건</dd></Fragment>)}</dl>
-                  </div>
+                  </section>
                 )}
 
-                <div className="ops-card">
+                <section aria-label="메모 구역">
                   <h2 className="ops-card__title">메모</h2>
                   {issue.notes.length === 0 && <p className="ops-note">남긴 메모가 없어요.</p>}
                   <ul className="ops-crumbs">{issue.notes.map((n) => <li key={n.at}>{when(n.at)} · {n.by} · {n.text}</li>)}</ul>
@@ -117,8 +117,8 @@ export function OpsIssuePage() {
                     <input className="tk-input" aria-label="메모" placeholder="원인이나 조치를 한 줄로" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
                     <Button type="submit" busy={change.isPending} disabled={!note.trim()}>남기기</Button>
                   </form>
-                </div>
-              </>
+                </section>
+              </div>
             )}
           </div>
         </div>

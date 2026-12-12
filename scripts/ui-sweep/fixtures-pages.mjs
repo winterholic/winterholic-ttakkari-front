@@ -220,6 +220,16 @@ function opsLogs(p, method, q) {
   return undefined;
 }
 
+// ---------- 주식 (/api/stocks) ----------
+function stocks(p) {
+  const run = (i, kind, status) => ({ id: `tr${i}`, kind, status, message: status === 'login_required' ? '로그인 세션이 없어요' : null, logged_in: status === 'ready', page_title: '토스증권', api_paths: status === 'ready' ? ['/api/v1/a', '/api/v1/b'] : [], duration_ms: 1840 + i * 90, request_source: 'manual', created_at: ago(30 * (i + 1)), updated_at: ago(30 * (i + 1)) });
+  if (p === 'stocks/overview') return [{ id: 'tossinvest', name: '토스증권', state: 'login_required', checked_at: ago(40), detail: '/stocks/tossinvest' }];
+  if (p === 'stocks/tossinvest/status') return { state: 'login_required', message: '저장된 로그인이 만료됐어요. 로그인 창을 열어 다시 로그인해 주세요.', logged_in: false, checked_at: ago(40), browser_available: true, profile_exists: true, check_interval_seconds: 300, last_run: run(0, 'check', 'login_required') };
+  if (p === 'stocks/tossinvest/runs') return [run(0, 'check', 'login_required'), run(1, 'sync', 'ready'), run(2, 'check', 'ready')];
+  if (p === 'stocks/tossinvest/login-help') return { profile_dir: '/Users/me/.ttakkari/toss', profile_exists: true, cookie_hosts: ['tossinvest.com'], steps: ['로그인 창을 열어요.', '토스증권에 로그인해요.', '창을 닫고 연결 확인을 눌러요.'], open_command: ['open', '-a', 'Google Chrome', 'https://www.tossinvest.com'], note: '로그인 정보는 이 컴퓨터의 전용 프로필에만 남아요.' };
+  return undefined;
+}
+
 // ---------- 원격 데스크톱 (/api/remote-desktop) ----------
 function remoteDesktop(p) {
   if (p === 'remote-desktop/devices') return { devices: [
@@ -397,5 +407,5 @@ export function pages(path, method, search, ref, origReverse) {
   const q = new URLSearchParams(search ?? '');
   if (path === 'reverse' && origReverse) return reverseList(origReverse);
   return results(path, method, q) ?? tasks(path, q, ref) ?? gamesFx(path) ?? repoAppraisal(path, method, q) ?? contextSharing(path, method, q) ?? notebooklm(path) ?? artcraft(path, method, q) ?? harness(path, method, q) ?? designSystems(path, method, q)
-    ?? opsLogs(path, method, q) ?? remoteDesktop(path) ?? kb(path, method, q) ?? collectMissions(path) ?? tts(path);
+    ?? opsLogs(path, method, q) ?? stocks(path) ?? remoteDesktop(path) ?? kb(path, method, q) ?? collectMissions(path) ?? tts(path);
 }

@@ -118,17 +118,9 @@ function BriefingView({ item, isToday }: { item: WeatherBriefing; isToday: boole
   const unknownCount = Object.values(forecast).reduce((sum, place) => sum + place.missing_fields.length, 0);
   const hourlyToday = suwon?.hourly.filter(row => row.time.startsWith(item.day)) ?? [];
   const when = isToday ? "오늘" : "이날";
+  // 현재 시각 칸의 강수확률은 같은 시각의 시간별 자료가 있을 때만 보인다
+  const nowRow = current ? suwon?.hourly.find(row => row.time.slice(0, 13) === current.time?.slice(0, 13)) : undefined;
   return <>
-    {item.briefing && <section className="weather-summary" aria-labelledby="weather-summary-title">
-      <div className="weather-summary__heading"><Icon name="sun" /><span>{when}의 한눈에 보기</span></div>
-      <h2 id="weather-summary-title" className="tk-sr-only">{when}의 한눈에 보기</h2>
-      <ul>{item.briefing.summary.map((line, i) => <li key={i}>{line}</li>)}</ul>
-      <div className="weather-advice-grid">
-        <article className="weather-advice weather-advice--rain"><span>우산</span><p>{item.briefing.umbrella}</p></article>
-        <article className="weather-advice"><span>옷차림</span><p>{item.briefing.outfit}</p></article>
-      </div>
-    </section>}
-
     {suwon && <section className="tk-section" aria-labelledby="weather-now-title">
       <div className="tk-section__head"><h2 id="weather-now-title" className="tk-section__title">{isToday ? "수원 현재 날씨" : "수원 브리핑 당시 날씨"}</h2><span className="weather-condition">{weatherLabel(current!.weather_code)}</span></div>
       <div className="weather-current">
@@ -136,10 +128,21 @@ function BriefingView({ item, isToday }: { item: WeatherBriefing; isToday: boole
         <dl>
           <div><dt>습도</dt><dd>{number(current!.humidity_percent, "%")}</dd></div>
           <div><dt>바람</dt><dd>{number(current!.wind_speed_kmh, " km/h")}</dd></div>
+          {nowRow && <div><dt>강수확률</dt><dd>{number(nowRow.precipitation_probability_percent, "%")}</dd></div>}
           <div><dt>예보시각</dt><dd>{timeLabel(current!.time)}</dd></div>
         </dl>
       </div>
     </section>}
+    {item.briefing && <section className="weather-summary" aria-labelledby="weather-summary-title">
+      <div className="weather-summary__heading"><span>{when}의 한눈에 보기</span></div>
+      <h2 id="weather-summary-title" className="tk-sr-only">{when}의 한눈에 보기</h2>
+      <ul>{item.briefing.summary.map((line, i) => <li key={i}>{line}</li>)}</ul>
+      <div className="weather-advice-grid">
+        <p className="weather-advice"><span>우산</span>{item.briefing.umbrella}</p>
+        <p className="weather-advice"><span>옷차림</span>{item.briefing.outfit}</p>
+      </div>
+    </section>}
+
     {!suwon && <p className="tk-status tk-status--warning" role="status">수원 예보를 수집하지 못했습니다. 서울 예보가 있다면 그 자료만 표시합니다.</p>}
 
     {suwon && <section className="tk-section" aria-labelledby="weather-hourly-title">
@@ -212,10 +215,10 @@ export function WeatherPage() {
     <div className="tk-screen__body"><div className="tk-container tk-container--md weather-page__container">
       <header className="weather-heading">
         <div><p className="weather-eyebrow">매일 낮 12:00 · Asia/Seoul</p><h1>{dayLabel(activeDay)}</h1>
-          <p>{isToday ? "수원을 중심으로 서울 출퇴근과 한 주 예보를 살펴봅니다." : "지난 날짜에 만들어진 브리핑을 보고 있어요."}</p></div>
+          {!isToday && <p>지난 날짜에 만들어진 브리핑을 보고 있어요.</p>}</div>
         {isToday
-          ? <Button variant="primary" busy={busy} onClick={requestToday}><Icon name="retry" />{busy ? "브리핑 준비 중" : active ? "오늘 브리핑 다시 확인" : "오늘 브리핑 만들기"}</Button>
-          : <Button variant="primary" onClick={() => selectDay(today)}>오늘 브리핑으로</Button>}
+          ? <Button variant="ghost" busy={busy} onClick={requestToday}><Icon name="retry" />{busy ? "브리핑 준비 중" : active ? "오늘 브리핑 다시 확인" : "오늘 브리핑 만들기"}</Button>
+          : <Button variant="ghost" onClick={() => selectDay(today)}>오늘 브리핑으로</Button>}
       </header>
 
       <div className="weather-daynav" role="group" aria-label="브리핑 날짜 이동">

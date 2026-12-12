@@ -38,11 +38,11 @@ export function RemoteDesktopPage() {
       <div className="remote-devices">
         {query.data?.devices.map(d => <article className="remote-device" key={d.id}>
           <Icon name="server" /><div><strong>{d.name}</strong><p>{d.host === '127.0.0.1' ? '따까리가 실행되는 Mac' : '등록된 원격 Mac'}</p></div>
-          <Button aria-label={`${d.name}에 접속`} onClick={() => { setSelected(d); setError(''); }} variant="primary">접속</Button>
+          <Button aria-label={`${d.name}에 접속`} onClick={() => { setSelected(d); setError(''); }}>접속</Button>
         </article>)}
         {query.data?.devices.length === 0 && <p>등록된 Mac이 없습니다. Mac 추가에서 연결할 기기를 등록하세요.</p>}
       </div>
-      <Button onClick={() => setAdd(!add)} aria-expanded={add}>Mac 추가</Button>
+      <div><Button variant="ghost" onClick={() => setAdd(!add)} aria-expanded={add}><Icon name="plus" />Mac 추가</Button></div>
       {add && <AddMac onSaved={() => { setAdd(false); void qc.invalidateQueries({ queryKey: ['remote-macs'] }); }} />}
       {selected && !session && <form className="remote-connect" onSubmit={e => void connect(e)}>
         <h2>{selected.name}에 접속</h2>

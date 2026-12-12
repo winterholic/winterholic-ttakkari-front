@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { getOpsDeployLog, listOpsDeploys, listOpsIssues, opsTrend } from "../api/client";
 import type { OpsDeploy, OpsIssueRow, OpsSource, OpsStatus } from "../api/opsLogTypes";
 import { TrendChart } from "../features/opslogs/TrendChart";
-import { LEVEL_LABEL, LEVEL_TONE, SOURCE_LABEL, STATUS_LABEL, ago, when } from "../features/opslogs/opsFormat";
+import { LEVEL_LABEL, SOURCE_LABEL, STATUS_LABEL, ago, when } from "../features/opslogs/opsFormat";
 import { useForegroundResync } from "../hooks/useForegroundResync";
 import { PageHeader } from "../shell/PageHeader";
 import { Badge } from "../ui/Badge";
@@ -32,8 +32,8 @@ function IssueRow({ issue }: { issue: OpsIssueRow }) {
       <Link className="ops-row__link" to={`/logs/issues/${issue.id}`}>
         <span className="ops-row__title">{issue.title}</span>
         <span className="ops-row__meta">
+          <span className="ops-level" data-level={issue.level}>{LEVEL_LABEL[issue.level]}</span>
           <span className="ops-row__id">{issue.id}</span>
-          <Badge tone={LEVEL_TONE[issue.level]}>{LEVEL_LABEL[issue.level]}</Badge>
           <span>{SOURCE_LABEL[issue.source]}</span>
           <span>{issue.count}회</span>
           <span title={when(issue.last_seen)}>최근 {ago(issue.last_seen)}</span>
@@ -61,7 +61,7 @@ function IssuesTab() {
   const total = query.data?.pages[0]?.total;
   return (
     <section className="ops" aria-label="이슈 목록">
-      <div className="ops-card__head">
+      <div className="ops-filters">
         <div className="ops-pills" role="group" aria-label="상태">
           {STATUSES.map((s) => (
             <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}>
@@ -69,7 +69,7 @@ function IssuesTab() {
             </button>
           ))}
         </div>
-        <div className="ops-pills" role="group" aria-label="출처">
+        <div className="ops-pills ops-pills--scroll" role="group" aria-label="출처">
           {SOURCES.map((s) => (
             <button key={s} type="button" aria-pressed={source === s} onClick={() => setSource(s)}>
               {s === "all" ? "모든 출처" : SOURCE_LABEL[s]}
@@ -77,7 +77,7 @@ function IssuesTab() {
           ))}
         </div>
       </div>
-      <input className="tk-input ops-search" type="search" placeholder="제목·위치로 찾기" aria-label="이슈 검색" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="tk-input tk-input--sm ops-search" type="search" placeholder="제목·위치로 찾기" aria-label="이슈 검색" value={q} onChange={(e) => setQ(e.target.value)} />
       {query.isError && <p className="tk-error" role="alert">{errorMessage(query.error)}</p>}
       {query.isPending && (
         <p className="tk-status tk-status--agent" role="status"><span className="tk-spinner tk-spinner--sm" aria-hidden="true" />불러오는 중</p>
@@ -117,6 +117,8 @@ function DeployLog({ id }: { id: string }) {
   );
 }
 
+const DEPLOY_STATUS: Record<string, string> = { failed: "실패", succeeded: "성공", recovery_pending: "복구 대기", running: "진행 중", queued: "대기" };
+
 function DeployRow({ job }: { job: OpsDeploy }) {
   const [open, setOpen] = useState(false);
   const failed = job.status === "failed" || job.status === "recovery_pending";
@@ -125,7 +127,7 @@ function DeployRow({ job }: { job: OpsDeploy }) {
     <li className="ops-row">
       <div className="ops-row__body">
         <span className="ops-row__meta">
-          <Badge tone={tone}>{job.status}</Badge>
+          <Badge tone={tone}>{DEPLOY_STATUS[job.status] ?? job.status}</Badge>
           <span className="ops-row__id">{job.revision ?? "-"}</span>
           <span title={when(job.updated_at)}>{ago(job.updated_at)}</span>
           {job.strategy && <span>{job.strategy}</span>}
@@ -170,7 +172,7 @@ export function OpsLogsPage() {
       <div className="tk-screen__body">
         <div className="tk-container tk-container--lg">
           <div className="ops">
-            <div className="ops-card">
+            <section className="ops-trend-section" aria-label="발생 추이">
               <div className="ops-card__head">
                 <h2 className="ops-card__title">발생 추이</h2>
                 <div className="ops-pills" role="group" aria-label="기간">
@@ -179,7 +181,7 @@ export function OpsLogsPage() {
               </div>
               {trend.isError && <p className="tk-error" role="alert">{errorMessage(trend.error)}</p>}
               {trend.data && <TrendChart trend={trend.data} />}
-            </div>
+            </section>
             <TabList label="로그 보기" idPrefix="ops-tab" panelId="ops-panel" value={tab} onChange={id => setTab(id as Tab)}
               items={[{ id: "issues", label: "이슈" }, { id: "deploys", label: "배포별 오류" }]} />
             <div role="tabpanel" id="ops-panel" aria-labelledby={`ops-tab-${tab}`} className="ops">

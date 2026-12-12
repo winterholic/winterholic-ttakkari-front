@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, ListSkeleton } from "../features/viewer/screenS
 import { PageHeader } from "../shell/PageHeader";
 import { Icon } from "../ui/Icon";
 import { Select } from "../ui/Select";
-import { useScrollFade } from "../ui/useScrollFade";
+import { TabList } from "../ui/Tabs";
 import { toast } from "../ui/toastStore";
 import { OrchestrationFlow } from "./OrchestrationFlow";
 import "./settings.css";
@@ -56,29 +56,23 @@ export function AssistantPage() {
   const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "instructions") as Tab;
   const status = useQuery({ queryKey: ["assistant", "status"], queryFn: assistantStatus, refetchInterval: (q) => (q.state.data?.ready ? false : 3000) });
   const s = status.data;
-  const tabsRef = useRef<HTMLDivElement>(null);
-  useScrollFade(tabsRef, "label:has(input:checked)", tab);
   return (
     <div className="tk-screen">
       <PageHeader
         title="비서 관리"
-        meta={s ? `${s.ready ? "검색 준비됨" : "검색 모델 불러오는 중"} · 기억 ${s.counts.memories} · 항목 ${s.counts.entities} · 문서 ${s.counts.documents}` : undefined}
+        meta={s ? `${s.ready ? "" : "검색 모델 불러오는 중 · "}기억 ${s.counts.memories}건 · 항목 ${s.counts.entities}개 · 문서 ${s.counts.documents}건` : undefined}
       />
       <div className="tk-screen__body">
         <div className="tk-container tk-container--md assistant-page">
-          <div className="tk-segmented tk-segmented--block tk-segmented--scroll assistant-tabs" role="radiogroup" aria-label="비서 관리" ref={tabsRef}>
-            {TABS.map((t) => (
-              <label key={t.id}>
-                <input type="radio" name="assistant-tab" checked={tab === t.id} onChange={() => setParams(t.id === "instructions" ? {} : { tab: t.id })} />
-                {t.label}
-              </label>
-            ))}
+          <TabList label="비서 관리" idPrefix="assistant-tab" panelId="assistant-panel" value={tab} className="assistant-tabs"
+            onChange={(id) => setParams(id === "instructions" ? {} : { tab: id })} items={TABS} />
+          <div role="tabpanel" id="assistant-panel" aria-labelledby={`assistant-tab-${tab}`} className="assistant-panel">
+            {tab === "instructions" && <InstructionsTab brief={s?.brief ?? ""} />}
+            {tab === "memory" && <MemoryTab />}
+            {tab === "knowledge" && <KnowledgeTab />}
+            {tab === "tools" && <ToolsTab />}
+            {tab === "flow" && <OrchestrationFlow />}
           </div>
-          {tab === "instructions" && <InstructionsTab brief={s?.brief ?? ""} />}
-          {tab === "memory" && <MemoryTab />}
-          {tab === "knowledge" && <KnowledgeTab />}
-          {tab === "tools" && <ToolsTab />}
-          {tab === "flow" && <OrchestrationFlow />}
         </div>
       </div>
     </div>
@@ -118,9 +112,7 @@ function InstructionsTab({ brief }: { brief: string }) {
   const meta = ROLES.find((r) => r.id === role) ?? ROLES[0];
   return (
     <section className="tk-section" aria-labelledby={`${id}-t`}>
-      <div className="tk-section__head">
-        <h2 className="tk-section__title" id={`${id}-t`}>비서 지침</h2>
-      </div>
+      <h2 className="tk-sr-only" id={`${id}-t`}>비서 지침</h2>
       <div className="tk-segmented assistant-roles" role="radiogroup" aria-label="지침 대상">
         {ROLES.map((r) => (
           <label key={r.id}>
@@ -129,15 +121,14 @@ function InstructionsTab({ brief }: { brief: string }) {
           </label>
         ))}
       </div>
-      <p className="tk-fieldset__help">
-        {meta.help} 전역 Claude Code·Codex 설정(~/.claude, ~/.codex)과는 따로예요. 에이전트는 이 지침을 고칠 수 없어요.
-      </p>
+      <p className="tk-fieldset__help">{meta.help}</p>
       {/* 역할을 바꾸면 고치던 글을 버리고 그 역할의 저장본을 새로 읽는다 */}
       <RoleEditor key={role} role={role} label={meta.label} placeholder={meta.placeholder} />
       {role !== "desk" && (
         <>
           <h3 className="assistant-sub">접수를 뺀 모든 실행에 같이 들어가는 고정 기억</h3>
           {brief ? <pre className="assistant-brief">{brief}</pre> : <p className="tk-fieldset__help">기억 탭에서 핀을 꽂은 기억이 여기에 모여요.</p>}
+          <p className="tk-fieldset__help">전역 Claude Code·Codex 설정(~/.claude, ~/.codex)과는 따로예요. 에이전트는 이 지침을 고칠 수 없어요.</p>
         </>
       )}
     </section>
@@ -162,7 +153,7 @@ function RoleEditor({ role, label, placeholder }: { role: InstructionRole; label
       {q.isError && <ErrorState error={q.error} what="지침" onRetry={() => void q.refetch()} />}
       <textarea
         className="tk-textarea assistant-instructions"
-        rows={14}
+        rows={8}
         value={value}
         onChange={(e) => setText(e.target.value)}
         placeholder={placeholder}
