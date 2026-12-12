@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getPmsDashboard } from "../../api/client";
-import type { PmsGoalContext, PmsGoalRun } from "../../api/types";
+import type { PmsGoalContext, PmsGoalRun, PmsPlanSnapshot } from "../../api/types";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
 
 const goalLabels = { active: "목표 진행 중", blocked: "중단·문제", paused: "일시 중지", complete: "목표 완료 기록" } as const;
@@ -59,6 +59,20 @@ function Goal({ goal }: { goal: PmsGoalContext }) {
   </section>;
 }
 
+function PlanHealth({ plan }: { plan: PmsPlanSnapshot }) {
+  const review = plan.last_review;
+  const label = { unreviewed: "검토 기록 없음", reviewed: "검토한 계획과 일치", changed: "검토 이후 계획 변경" }[plan.health];
+  return <section className="pms-panel" aria-label="계획 검토 상태">
+    <header className="pms-panel__head"><h2>계획 검토 상태</h2><span className={plan.health === "changed" ? "pms-text-warning" : "pms-panel__count"}>{label}</span></header>
+    {review && <>
+      <p className="pms-lead">{review.reason}</p>
+      <p className="pms-hint">검토 기록 <time dateTime={review.reviewed_at}>{when(review.reviewed_at)}</time>{review.retired_ids.length > 0 ? ` · ${review.retired_ids.length}개 작업 제외` : ""}</p>
+      {review.evidence && <p className="project-goal__evidence">{review.evidence}</p>}
+    </>}
+    <p className="pms-hint">계획 내용과 마지막 검토 기록을 비교합니다. 코드 정합성이나 실행 가능성의 증명은 아니며 작업을 차단하지 않아요.</p>
+  </section>;
+}
+
 export function ProjectGoals({ projectId }: { projectId: string }) {
   const query = useQuery({
     queryKey: ["pms", "goal-context", projectId],
@@ -68,9 +82,11 @@ export function ProjectGoals({ projectId }: { projectId: string }) {
   if (query.isPending) return <ListSkeleton rows={2} label="연결된 기획을 불러오는 중" />;
   if (query.isError) return <ErrorState error={query.error} what="기획 맥락" onRetry={() => void query.refetch()} />;
   const context = query.data.context;
-  if (!context) return <section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section>;
-  if (!context.goals.length) return <section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section>;
+  const health = query.data.plan ? <PlanHealth plan={query.data.plan} /> : null;
+  if (!context) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">현재 서버가 프로젝트 맥락 조회를 지원하지 않아요.</p></section></>;
+  if (!context.goals.length) return <>{health}<section className="pms-panel"><h2>기획 맥락</h2><p className="pms-muted">이 프로젝트에 명시적으로 연결된 기획 목표가 없어요. 작업 기록을 실제 실행으로 추정하지 않습니다.</p></section></>;
   return <section className="project-goals" aria-label="연결된 기획과 실제 Run">
+    {health}
     <header className="pms-panel__head"><h2>연결된 기획 · {context.goal_total}개</h2><span className="pms-hint">조회 <time dateTime={context.observed_at}>{when(context.observed_at)}</time></span></header>
     <p className="pms-hint">Run은 서버에 기록된 상태입니다. 에이전트 프로세스의 생존이나 목표 성공을 별도로 보증하지 않아요.</p>
     {context.goals.map((goal) => <Goal key={goal.session_id} goal={goal} />)}
