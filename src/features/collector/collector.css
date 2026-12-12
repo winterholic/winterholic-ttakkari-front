@@ -111,10 +111,10 @@
 .mission-new > summary { font-weight: var(--tk-font-weight-semibold); }
 
 /* 책임 분리: 내역 / 새 수집 / 상세를 따로 보여 주고, 상세는 탭으로 나눈다. 긴 스크롤 대신 한 화면에 한 가지. */
-.mission-nav, .mission-tabs { display: flex; gap: var(--tk-space-2); flex-wrap: wrap; }
-.mission-nav button, .mission-tabs button, .mission-back { min-height: var(--tk-size-touch-target-min); padding-inline: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-default); color: var(--tk-color-text-primary); font: inherit; cursor: pointer; }
-.mission-nav button[aria-pressed="true"], .mission-tabs button[aria-pressed="true"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); font-weight: var(--tk-font-weight-semibold); }
-.mission-tabs { position: sticky; top: 0; z-index: var(--tk-z-index-raised); padding-block: var(--tk-space-2); background: var(--tk-color-surface-default); }
+.mission-panel { display: flex; flex-direction: column; min-width: 0; gap: var(--tk-space-4); }
+.mission-tablist { position: sticky; top: 0; z-index: var(--tk-z-index-raised); background: var(--tk-color-surface-default); }
+.mission-back { min-height: var(--tk-size-touch-target-min); padding-inline: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-default); color: var(--tk-color-text-primary); font: inherit; cursor: pointer; }
+.mission-back[aria-pressed="true"] { border-color: var(--tk-color-border-brand); background: var(--tk-color-surface-brand-subtle); font-weight: var(--tk-font-weight-semibold); }
 .mission-back { align-self: start; border-color: transparent; background: transparent; padding-inline: 0; color: var(--tk-color-text-secondary); }
 .mission-history { gap: var(--tk-space-3); }
 @media (min-width: 640px) { .collect-area-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -201,8 +201,8 @@
   .mission-table td::before { content: attr(data-label); display: block; margin-bottom: var(--tk-space-1); color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-xs); font-weight: var(--tk-font-weight-medium); }
 }
 @media (max-width: 420px) {
-  .mission-table tr { grid-template-columns: minmax(0, 1fr); }
-  .mission-table tr > :first-child { grid-column: 1; }
+  .mission-table td { padding-block: var(--tk-space-1); }
+  .mission-table td[data-label="문제 · 다음 행동"] { grid-column: 1 / -1; }
   .mission-history__heading > .tk-button { width: 100%; }
   .mission-quality-summary { grid-template-columns: minmax(0, 1fr); }
   .mission-quality-summary > ul { justify-content: space-between; }

@@ -4,16 +4,22 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { libSearchLab } from "../../api/client";
 import type { LibScope, LibSearchHit, LibSearchLab } from "../../api/client";
 import { Icon } from "../../ui/Icon";
-import { ScopeBadge, Section, categoryLabel, fileName, libErrorMessage, scopeLabel, when } from "./shared";
+import { KIND_LABEL, Section, categoryLabel, fileName, libErrorMessage, scopeLabel, when } from "./shared";
 
 const TYPE_LABEL: Record<LibSearchHit["type"], string> = { chunk: "문서 조각", memory: "기억", entity: "엔터티" };
-const VIA_LABEL: Record<LibSearchHit["via"], string> = { keyword: "키워드 일치", entity: "엔터티 연결로 포함", fuzzy: "유사도(부분 일치)" };
+const VIA_LABEL: Record<LibSearchHit["via"], string> = { keyword: "키워드 일치", entity: "엔터티 연결로 포함", fuzzy: "글자 유사도로 포함" };
 const VIA_HELP: Record<LibSearchHit["via"], string> = {
   keyword: "질의 단어가 실제로 들어 있어요.",
   entity: "질의에 든 엔터티 이름·별칭과 연결돼 가산점으로 올라왔어요. 본문에는 단어가 없을 수 있어요.",
-  fuzzy: "단어는 없지만 철자가 비슷해(trigram) 후보가 됐어요. 우연일 수 있어요.",
+  fuzzy: "단어는 없지만 글자 조각(trigram)이 비슷해 후보가 됐어요. 우연일 수 있어요.",
 };
-const SAMPLES = ["디자인 시스템 토큰", "따까리 구조", "회사 work-history", "홈서버 백업"];
+// 라벨은 한국어로, 실제 질의는 색인에 있는 원문 단어를 쓴다
+const SAMPLES: { label: string; q: string }[] = [
+  { label: "디자인 시스템 토큰", q: "디자인 시스템 토큰" },
+  { label: "따까리 구조", q: "따까리 구조" },
+  { label: "회사 작업 기록", q: "회사 work-history" },
+  { label: "홈서버 백업", q: "홈서버 백업" },
+];
 
 /** 본문에서 질의 단어를 <mark> 로 감싼다. 정규식 특수문자는 이스케이프한다. */
 export function markTerms(text: string, terms: string[]): (string | { mark: string })[] {
@@ -32,32 +38,35 @@ function Marked({ text, terms }: { text: string; terms: string[] }) {
   );
 }
 
+function hitTitle(hit: LibSearchHit): string {
+  if (hit.type === "entity") return hit.name ?? hit.text;
+  if (hit.type === "memory") return hit.kind ? `${KIND_LABEL[hit.kind] ?? hit.kind} 기억` : "기억";
+  return hit.heading || (hit.path ? fileName(hit.path) : "") || hit.text.slice(0, 40);
+}
+
+/** 결과 한 건: 제목, 출처, 발췌 2줄이 먼저고 점수·경로는 보조다. 키워드 일치는 기본이라 적지 않고 다른 경로로 올라온 것만 표시한다. */
 function Hit({ hit, terms, top, search, from }: { hit: LibSearchHit; terms: string[]; top: number; search: string; from: string }) {
-  const where = hit.type === "chunk"
+  const source = hit.type === "chunk"
     ? [hit.project, hit.category && categoryLabel(hit.category), hit.path && fileName(hit.path)]
-    : hit.type === "memory" ? [hit.kind, hit.entities?.join(", "), hit.source_ref ? "근거 있음" : "근거 경로 없음"] : [hit.entity_type, hit.name];
+    : hit.type === "memory" ? [hit.entities?.join(", "), hit.source_ref ? "근거 있음" : "근거 경로 없음"] : [hit.entity_type];
+  const when_ = hit.indexed_at ?? hit.updated_at;
+  const title = hitTitle(hit);
   return (
     <li className="cl-hit" data-via={hit.via}>
       <Link className="cl-hit__open" to={`/context-library/items/${hit.type}/${hit.id}${search}`} state={{ from }} aria-label={`${hit.text} 상세 보기`}>
-      <div className="cl-hit__head">
-        <span className="cl-hit__rank tk-mono">{hit.rank}</span>
-        <span className="tk-badge">{TYPE_LABEL[hit.type]}</span>
-        {hit.scope && <ScopeBadge scope={hit.scope} />}
-        <span className="cl-hit__score" title="점수는 정확도 확률이 아니에요. 같은 질의 안에서 순서를 정하는 값이에요.">
-          <span className="cl-hit__bar" aria-hidden><span style={{ width: `${top > 0 ? Math.max(4, (hit.score / top) * 100) : 4}%` }} /></span>
-          <span className="tk-mono">{hit.score.toFixed(3)}</span>
+        <span className="cl-hit__head">
+          <span className="cl-hit__rank tk-mono">{hit.rank}</span>
+          <span className="cl-hit__title">{title}</span>
+          <span className="cl-hit__score tk-mono" title="점수는 정확도 확률이 아니에요. 같은 질의 안에서 순서를 정하는 값이에요." data-top={top > 0 && hit.score >= top ? "" : undefined}>{hit.score.toFixed(3)}</span>
         </span>
-      </div>
-      <p className="cl-hit__where">{where.filter(Boolean).join(" · ")}{hit.heading ? ` › ${hit.heading}` : ""}</p>
-      <p className="cl-hit__text"><Marked text={hit.text} terms={terms} /></p>
-      <p className="cl-hit__why">
-        <span className="cl-via" data-via={hit.via} title={VIA_HELP[hit.via]}>{VIA_LABEL[hit.via]}</span>
-        {terms.length > 0 && <span>단어 {hit.matched_terms.length}/{terms.length}{hit.matched_terms.length ? ` (${hit.matched_terms.join(", ")})` : ""}</span>}
-        {hit.match_in.length > 0 && <span>걸린 곳: {hit.match_in.join("·")}</span>}
-        {(hit.indexed_at ?? hit.updated_at) && <span>{when(hit.indexed_at ?? hit.updated_at)}</span>}
-      </p>
-      {hit.path && <p className="cl-hit__path tk-mono">{hit.path.replace(/^\/Users\/[^/]+/, "~")}</p>}
-      <span className="cl-hit__openhint">전체 내용과 연결 정보 보기 →</span>
+        <span className="cl-hit__where">{[TYPE_LABEL[hit.type], hit.scope && scopeLabel(hit.scope), ...source].filter(Boolean).join(" · ")}</span>
+        <span className="cl-hit__text"><Marked text={hit.text} terms={terms} /></span>
+        <span className="cl-hit__why">
+          {hit.via !== "keyword" && <span className="cl-via" data-via={hit.via} title={VIA_HELP[hit.via]}>{VIA_LABEL[hit.via]}</span>}
+          {terms.length > 0 && <span>단어 {hit.matched_terms.length}/{terms.length}{hit.matched_terms.length ? ` (${hit.matched_terms.join(", ")})` : ""}</span>}
+          {hit.match_in.length > 0 && <span>걸린 곳 {hit.match_in.join("·")}</span>}
+          {when_ && <span>{when(when_)}</span>}
+        </span>
       </Link>
     </li>
   );
@@ -110,14 +119,15 @@ export function SearchLabTab({ scope }: { scope: LibScope }) {
   };
   return (
     <div className="cl-stack">
-      <Section id="cl-se-form" title="검색 실험실" hint={`따까리가 recall 할 때와 같은 검색을 ${scopeLabel(scope)} 범위로 돌려요. 임베딩 없이 키워드·부분 일치만 쓰므로, 걸린 단어를 같이 보여 줘요.`}>
+      <Section id="cl-se-form" title="검색 실험실" hint={`따까리가 기억을 불러올 때(recall)와 같은 검색을 ${scopeLabel(scope)} 범위로 돌려요. 임베딩 없이 키워드·부분 일치만 쓰므로, 걸린 단어를 같이 보여 줘요.`}>
         <form className="cl-searchform" onSubmit={(e) => { e.preventDefault(); run(query); }}>
           <input className="tk-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="예) 따까리 디자인 시스템" aria-label="질의" />
           <button className="tk-button tk-button--primary" type="submit" aria-busy={m.isFetching || undefined}><Icon name="search" />찾기</button>
         </form>
         <div className="cl-chips" aria-label="예시 질의">
+          <span className="cl-note">예시</span>
           {SAMPLES.map((s) => (
-            <button key={s} type="button" className="cl-signal" onClick={() => { setQuery(s); run(s); }}>{s}</button>
+            <button key={s.q} type="button" className="cl-signal" onClick={() => { setQuery(s.q); run(s.q); }} title={s.q !== s.label ? s.q : undefined}>{s.label}</button>
           ))}
         </div>
         {m.isError && <p className="tk-error" role="alert">{libErrorMessage(m.error)}</p>}

@@ -46,7 +46,7 @@ const ERROR_TEXT: Record<string, string> = {
 
 export function failure(e: unknown): string {
   if (isKbUnsupported(e)) return "이 서버는 아직 이 기능을 지원하지 않아요. 백엔드 지식 도서관 v3 가 연결되면 쓸 수 있어요.";
-  if (e instanceof KbContractError) return e.message;
+  if (e instanceof KbContractError) return "서버가 보낸 데이터 형식이 이 화면과 달라 이 영역을 표시하지 못했어요.";
   if (e instanceof ApiError) return ERROR_TEXT[e.message] ?? ERROR_TEXT[e.code] ?? (e.message || "불러오지 못했어요.");
   return e instanceof Error ? e.message : "불러오지 못했어요.";
 }
@@ -87,3 +87,6 @@ export function splitHighlights(text: string, ranges: [number, number][]): { tex
   if (cursor < chars.length) out.push({ text: chars.slice(cursor).join(""), hit: false });
   return out;
 }
+
+/** 사용자 문구로 바꾸면서 가린 서버 원문(내부 필드 경로)을 접어서 보이기 위해 꺼낸다. 계약 위반이 아니면 없다. */
+export const rawFailure = (e: unknown): string | null => (e instanceof KbContractError ? e.message : null);

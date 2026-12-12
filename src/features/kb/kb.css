@@ -15,7 +15,11 @@
 .kb-tabs { display: flex; flex-wrap: wrap; gap: var(--tk-space-1); padding: var(--tk-space-1); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-subtle); }
  .kb-tabs button { flex: 1 1 5rem; min-width: 0; padding-inline: var(--tk-space-2); border: 0; border-radius: var(--tk-radius-md); background: transparent; color: var(--tk-color-text-secondary); font: inherit; font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-medium); cursor: pointer; overflow-wrap: anywhere; }
 .kb-tabs button[aria-pressed="true"] { background: var(--tk-color-surface-default); color: var(--tk-color-text-brand); box-shadow: 0 0 0 var(--tk-border-width-hairline) var(--tk-color-border-default); }
-.kb-page[data-selected="true"] > .kb-tabs { display: none; }
+.kb-page[data-selected="true"] > .kb-tabs, .kb-page[data-selected="true"] > .kb-tablist { display: none; }
+.kb-panel { display: flex; flex-direction: column; gap: var(--tk-space-4); min-width: 0; }
+.kb-rawfail { color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); }
+.kb-rawfail[open] { display: grid; gap: var(--tk-space-1); }
+.kb-rawfail code { overflow-wrap: anywhere; }
 
 /* 검색창 */
 .kb-search { display: flex; align-items: center; gap: var(--tk-space-2); min-width: 0; padding-inline: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }

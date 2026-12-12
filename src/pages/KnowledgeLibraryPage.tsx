@@ -10,6 +10,7 @@ import { FilterBar } from "../features/kb/Filters";
 import { IngestModal } from "../features/kb/IngestModal";
 import { VIEWS, filtersOf, viewOf } from "../features/kb/kbState";
 import type { KbView } from "../features/kb/kbState";
+import { FailureDetail } from "../features/kb/FailureDetail";
 import { failure } from "../features/kb/labels";
 import { OntologyGraphTab } from "../features/kb/OntologyGraphTab";
 import { PipelineStatusDrawer } from "../features/kb/PipelineStatusDrawer";
@@ -17,6 +18,8 @@ import { SearchBox, SearchResults, modeOf } from "../features/kb/Search";
 import { PageHeader } from "../shell/PageHeader";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { StatItem, StatStrip } from "../ui/StatStrip";
+import { TabList } from "../ui/Tabs";
 import "../features/kb/kb.css";
 import "../features/kb/kb3.css";
 
@@ -116,46 +119,46 @@ export function KnowledgeLibraryPage() {
         onDrop={onDrop}>
         <div className="tk-container tk-container--lg kb-page" data-selected={Boolean(view === "docs" && doc)} data-dragging={dragging}>
           {dragging && <p className="kb3-dropnote" role="status">놓으면 자료 추가 창이 열려요</p>}
-          {summary.isError && <div className="kb-error"><p className="tk-error" role="alert">{failure(summary.error)}</p><Button variant="ghost" onClick={() => void summary.refetch()}>다시 시도</Button></div>}
+          {summary.isError && <div className="kb-error"><p className="tk-error" role="alert">{failure(summary.error)}</p><FailureDetail error={summary.error} /><Button variant="ghost" onClick={() => void summary.refetch()}>다시 시도</Button></div>}
           {summary.data && !v3 && <p className="kb-callout" role="status">
             이 서버는 아직 지식 도서관 v3 API 를 제공하지 않아요. 지금 보이는 목록은 개인 범위만일 수 있어서 회사 범위 자료가 빠졌을 수 있어요. 개념·충돌·처리 현황은 v3 가 연결되면 채워져요.
           </p>}
-          {metrics.length > 0 && <ul className="kb3-metrics" aria-label="도서관 현황">{metrics.map(([label, value]) => <li key={label}><span className="kb-note">{label}</span><strong>{n(value)}</strong></li>)}</ul>}
-          <nav className="kb-tabs" aria-label="보기 방식">
-            {VIEWS.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => goTab(v.id)}>{v.label}</button>)}
-          </nav>
+          <TabList label="보기 방식" items={VIEWS} value={view} idPrefix="kb-tab" panelId="kb-panel" className="kb-tablist" onChange={(id) => goTab(id as KbView)} />
 
-          {view === "explore" && <>
-            <SearchBox value={q} mode={mode} onSubmit={(next) => update({ q: next || null })} onMode={(m) => update({ mode: m === "hybrid" ? null : m })} />
-            <FilterBar filters={filters} update={update} />
-            {mode !== "lexical" && retrieval && retrieval.enabled === false && q &&
-              <p className="kb-note" role="status">이 서버는 의미 검색이 꺼져 있어요. 단어와 개념 관계로만 찾고{mode === "vector" ? ", 의미만 검색은 쓸 수 없어요." : "요."}</p>}
-            {mode !== "lexical" && retrieval && retrieval.enabled !== false && retrieval.total > retrieval.indexed && q &&
-              <p className="kb-note" role="status">의미 검색 준비: {n(retrieval.indexed)} / {n(retrieval.total)}개 패시지{retrieval.last_error ? " · 일부 자료를 처리하지 못했어요. 단어 검색은 계속 이용할 수 있어요." : ""}</p>}
-            {q
-              ? <SearchResults q={q} mode={mode} filters={filters} openDocument={openDocument} onConcept={(id, name) => update({ concept: id, cn: name })} onGraph={toGraph} onConflicts={toConflicts} />
-              : <ExploreHome filters={filters} summary={summary.data} openDocument={openDocument} openJobs={() => setJobsOpen(true)} onConcept={setConcept} onGraph={() => toGraph(null)} onDomain={(d) => update({ domain: d || null })} />}
-          </>}
+          <div role="tabpanel" id="kb-panel" aria-labelledby={`kb-tab-${view}`} className="kb-panel">
+            {view === "explore" && <>
+              <SearchBox value={q} mode={mode} onSubmit={(next) => update({ q: next || null })} onMode={(m) => update({ mode: m === "hybrid" ? null : m })} />
+              <FilterBar filters={filters} update={update} />
+              {mode !== "lexical" && retrieval && retrieval.enabled === false && q &&
+                <p className="kb-note" role="status">이 서버는 의미 검색이 꺼져 있어요. 단어와 개념 관계로만 찾고{mode === "vector" ? ", 의미만 검색은 쓸 수 없어요." : "요."}</p>}
+              {mode !== "lexical" && retrieval && retrieval.enabled !== false && retrieval.total > retrieval.indexed && q &&
+                <p className="kb-note" role="status">의미 검색 준비: {n(retrieval.indexed)} / {n(retrieval.total)}개 패시지{retrieval.last_error ? " · 일부 자료를 처리하지 못했어요. 단어 검색은 계속 이용할 수 있어요." : ""}</p>}
+              {!q && metrics.length > 0 && <StatStrip label="도서관 현황" columns={metrics.length}>{metrics.map(([label, value]) => <StatItem key={label} label={label} value={n(value)} />)}</StatStrip>}
+              {q
+                ? <SearchResults q={q} mode={mode} filters={filters} openDocument={openDocument} onConcept={(id, name) => update({ concept: id, cn: name })} onGraph={toGraph} onConflicts={toConflicts} />
+                : <ExploreHome filters={filters} summary={summary.data} openDocument={openDocument} openJobs={() => setJobsOpen(true)} onConcept={setConcept} onGraph={() => toGraph(null)} onDomain={(d) => update({ domain: d || null })} />}
+            </>}
 
-          {view === "graph" && <OntologyGraphTab filters={filters} selectedId={ent || null} onSelect={(id) => update({ ent: id })} openDocument={openDocument} onConflicts={(id) => toConflicts(id)}
-            candidates={candidates} onCandidates={(on) => update({ cand: on ? "1" : null })} />}
+            {view === "graph" && <OntologyGraphTab filters={filters} selectedId={ent || null} onSelect={(id) => update({ ent: id })} openDocument={openDocument} onConflicts={(id) => toConflicts(id)}
+              candidates={candidates} onCandidates={(on) => update({ cand: on ? "1" : null })} />}
 
-          {view === "docs" && <>
-            <div className="kb-top" data-selected={Boolean(doc)}>
-              <div className="kb3-docbar"><DocumentFilter value={dq} onSubmit={(next) => update({ dq: next || null, doc: null, rev: null })} />
-                <Link className="tk-button tk-button--sm" to="/collect">외부 자동 수집기 관리 →</Link></div>
-              <FilterBar filters={filters} update={update} withStatus resetKeys={["doc", "rev"]} />
-            </div>
-            <div className="kb-browser" data-selected={Boolean(doc)}>
-              <div className="kb-browser__list"><DocumentList q={dq} filters={filters} selected={doc} select={(id) => update({ doc: id, rev: null, ds: null })} /></div>
-              {doc
-                ? <DocumentDetail key={doc} id={doc} revisionId={rev} section={docSectionOf(params.get("ds"))} setSection={(s) => update({ ds: s === "overview" ? null : s })}
-                  selectRevision={(r) => update({ rev: r })} back={() => update({ doc: null, rev: null, ds: null })} openEvidenceOwner={openDocument} onEntity={toGraph} onConflicts={(status) => toConflicts(undefined, status)} />
-                : <div className="kb-placeholder"><p>문서를 고르면 요약, 처리 단계, 개념·주장, 버전 이력, 원문 위치가 여기에 보여요.</p></div>}
-            </div>
-          </>}
+            {view === "docs" && <>
+              <div className="kb-top" data-selected={Boolean(doc)}>
+                <div className="kb3-docbar"><DocumentFilter value={dq} onSubmit={(next) => update({ dq: next || null, doc: null, rev: null })} />
+                  <Link className="tk-button tk-button--sm" to="/collect">외부 자동 수집기 관리 →</Link></div>
+                <FilterBar filters={filters} update={update} withStatus resetKeys={["doc", "rev"]} />
+              </div>
+              <div className="kb-browser" data-selected={Boolean(doc)}>
+                <div className="kb-browser__list"><DocumentList q={dq} filters={filters} selected={doc} select={(id) => update({ doc: id, rev: null, ds: null })} /></div>
+                {doc
+                  ? <DocumentDetail key={doc} id={doc} revisionId={rev} section={docSectionOf(params.get("ds"))} setSection={(s) => update({ ds: s === "overview" ? null : s })}
+                    selectRevision={(r) => update({ rev: r })} back={() => update({ doc: null, rev: null, ds: null })} openEvidenceOwner={openDocument} onEntity={toGraph} onConflicts={(status) => toConflicts(undefined, status)} />
+                  : <div className="kb-placeholder"><p>문서를 고르면 요약, 처리 단계, 개념·주장, 버전 이력, 원문 위치가 여기에 보여요.</p></div>}
+              </div>
+            </>}
 
-          {view === "conflicts" && <ConflictsQualityTab summary={summary.data} entityId={ent} status={convStatus} setStatus={(s) => update({ cs: s === "all" ? "all" : null })} clearEntity={() => update({ ent: null })} openDocument={openDocument} />}
+            {view === "conflicts" && <ConflictsQualityTab summary={summary.data} entityId={ent} status={convStatus} setStatus={(s) => update({ cs: s === "all" ? "all" : null })} clearEntity={() => update({ ent: null })} openDocument={openDocument} />}
+          </div>
         </div>
       </div>
     </div>

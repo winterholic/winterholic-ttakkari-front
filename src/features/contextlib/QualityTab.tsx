@@ -5,6 +5,7 @@ import type { EntityType, LibChunkExample, LibFinding, LibQuality, LibScope } fr
 import { Icon } from "../../ui/Icon";
 import type { IconName } from "../../ui/Icon";
 import { ListSkeleton } from "../viewer/screenStates";
+import { StatStrip } from "../../ui/StatStrip";
 import { BarList, KIND_LABEL, LibError, MEMORY_SOURCE_LABEL, Section, Stat, TYPE_COLOR, TYPE_LABEL, n, shortPath } from "./shared";
 
 const LEVEL: Record<LibFinding["level"], { icon: IconName; label: string; badge: string; order: number }> = {
@@ -102,37 +103,37 @@ export function QualityTab({ scope }: { scope: LibScope }) {
     </Section>,
     <Section key="c" id="cl-q-chunks" title="조각 길이" hint="조각은 검색 결과의 단위예요. 너무 짧으면 맥락이 없고 너무 길면 점수가 흐려져요.">
       {s && (
-        <div className="cl-stats cl-stats--sm">
+        <StatStrip label="조각 길이 지표" columns={6}>
           <Stat label="조각" value={n(d.chunks.total)} />
           <Stat label="중앙값" value={`${n(s.median)}자`} />
           <Stat label="상위 10%" value={`${n(s.p90)}자`} />
           <Stat label="최대" value={`${n(s.max)}자`} />
           <Stat label="짧음" value={n(d.chunks.short)} hint={`<${d.chunks.short_limit}자`} tone={d.chunks.total && d.chunks.short / d.chunks.total >= 0.1 ? "warn" : undefined} />
           <Stat label="긺" value={n(d.chunks.long)} hint={`>${n(d.chunks.long_limit)}자`} tone={d.chunks.total && d.chunks.long / d.chunks.total >= 0.1 ? "warn" : undefined} />
-        </div>
+        </StatStrip>
       )}
       <Histogram q={d.chunks} />
       <Examples title="가장 짧은 조각" items={d.chunks.short_examples} empty="짧은 조각이 없어요." />
       <Examples title="가장 긴 조각" items={d.chunks.long_examples} empty="긴 조각이 없어요." />
     </Section>,
     <Section key="d" id="cl-q-dup" title="중복 조각" hint="내용이 완전히 같은 조각(md5 기준)이에요. 같은 문장이 결과 자리를 겹쳐 차지해요.">
-      <div className="cl-stats cl-stats--sm">
+      <StatStrip label="중복 조각 지표" columns={4}>
         <Stat label="중복 묶음" value={n(d.duplicates.groups)} />
         <Stat label="겹치는 조각" value={n(d.duplicates.extra_chunks)} hint="묶음마다 하나는 빼고" tone={d.duplicates.extra_chunks ? "warn" : undefined} />
         <Stat label="제목 없는 조각" value={n(d.chunks.no_heading)} />
         <Stat label="문서당 조각" value={d.documents.chunks_per_doc.mean} hint={`최대 ${n(d.documents.chunks_per_doc.max)}`} />
-      </div>
+      </StatStrip>
       <Examples title="많이 겹치는 조각" items={d.duplicates.examples} empty="중복이 없어요." />
     </Section>,
     <Section key="e" id="cl-q-ent" title="엔터티·관계" hint="온톨로지가 검색에 쓰이는 길은 이름·별칭 일치와 1단계 관계뿐이에요.">
-      <div className="cl-stats cl-stats--sm">
+      <StatStrip label="엔터티·관계 지표" columns={6}>
         <Stat label="엔터티" value={n(d.entities.total)} />
         <Stat label="별칭 없음" value={n(d.entities.no_alias)} tone={d.entities.no_alias ? "warn" : undefined} />
         <Stat label="관계 없음" value={n(d.entities.isolated)} tone={d.entities.isolated ? "warn" : undefined} />
         <Stat label="근거 없음" value={n(d.entities.no_evidence)} tone={d.entities.no_evidence ? "warn" : undefined} />
         <Stat label="중복 의심" value={n(d.entities.duplicate_pairs.length)} tone={d.entities.duplicate_pairs.length ? "warn" : undefined} />
         <Stat label="관계" value={n(d.relations.total)} />
-      </div>
+      </StatStrip>
       <Names label="별칭 없음" names={d.entities.no_alias_names} total={d.entities.no_alias} />
       <Names label="관계 없음" names={d.entities.isolated_names} total={d.entities.isolated} />
       <Names label="근거 없음" names={d.entities.no_evidence_names} total={d.entities.no_evidence} />
@@ -144,26 +145,26 @@ export function QualityTab({ scope }: { scope: LibScope }) {
       <BarList label="관계 술어" rows={rows(d.relations.predicates, (k) => k, () => "var(--tk-color-chart-axis)")} />
     </Section>,
     <Section key="m" id="cl-q-mem" title="기억" hint="엔터티에 묶이고 근거 경로가 있는 기억만 오래된 결정을 가려낼 수 있어요.">
-      <div className="cl-stats cl-stats--sm">
+      <StatStrip label="기억 지표" columns={6}>
         <Stat label="기억" value={n(d.memories.total)} />
         <Stat label="엔터티 미연결" value={n(d.memories.unlinked)} tone={d.memories.unlinked ? "warn" : undefined} />
         <Stat label="근거 경로 없음" value={n(d.memories.no_source_ref)} tone={d.memories.no_source_ref ? "warn" : undefined} />
         <Stat label="고정(pinned)" value={n(d.memories.pinned)} />
         <Stat label="내용 중복" value={n(d.memories.duplicate)} tone={d.memories.duplicate ? "warn" : undefined} />
         <Stat label="평균 길이" value={`${n(d.memories.length.mean)}자`} hint={`최대 ${n(d.memories.length.max)}`} />
-      </div>
+      </StatStrip>
       <BarList label="기억 종류" rows={rows(d.memories.by_kind, (k) => KIND_LABEL[k] ?? k, () => "var(--tk-color-chart-categorical-1)")} />
       <BarList label="기억 입력 경로" rows={rows(d.memories.by_source, (k) => MEMORY_SOURCE_LABEL[k] ?? k, () => "var(--tk-color-chart-categorical-2)")} />
     </Section>,
     <Section key="s" id="cl-q-src" title="출처·문서" hint="색인이 끊기거나 갱신이 멈춘 곳을 찾아요.">
-      <div className="cl-stats cl-stats--sm">
+      <StatStrip label="출처·문서 지표" columns={6}>
         <Stat label="출처" value={n(d.sources.total)} />
         <Stat label="오류" value={n(d.sources.errors)} tone={d.sources.errors ? "warn" : undefined} />
         <Stat label="미색인" value={n(d.sources.never_indexed)} tone={d.sources.never_indexed ? "warn" : undefined} />
         <Stat label="48시간 넘게 갱신 없음" value={n(d.sources.stale.length)} tone={d.sources.stale.length ? "warn" : undefined} />
         <Stat label="조각 없는 문서" value={n(d.documents.empty)} tone={d.documents.empty ? "warn" : undefined} />
         <Stat label="조각 수 불일치" value={n(d.documents.count_mismatch)} tone={d.documents.count_mismatch ? "warn" : undefined} />
-      </div>
+      </StatStrip>
       {d.documents.largest.length > 0 && (
         <details className="cl-details">
           <summary>조각이 가장 많은 문서</summary>

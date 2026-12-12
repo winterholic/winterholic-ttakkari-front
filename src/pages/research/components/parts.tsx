@@ -56,18 +56,7 @@ export function FactList({ data, empty = '기록된 정보가 없습니다.' }: 
   </div>;
 }
 
-/**
- * 현황 띠: 하나의 표면 안에서 구분선으로 나뉜 항목. 카드를 항목마다 반복하지 않는다.
- * hint 는 긴 설명이라 title 로만 둔다(본문은 한 줄).
- */
-export function StatStrip({ label, children, compact }: { label: string; children: ReactNode; compact?: boolean }) {
-  return <dl className={compact ? 'rs-stats rs-stats--compact' : 'rs-stats'} aria-label={label}>{children}</dl>;
-}
-export function StatItem({ label, value, sub, hint, tone }: { label: string; value: ReactNode; sub?: ReactNode; hint?: string; tone?: 'warning' | 'positive' | 'negative' }) {
-  return <div className="rs-stats__item" data-tone={tone} title={hint}>
-    <dt>{label}</dt><dd className="rs-stats__value">{value}</dd>{sub && <dd className="rs-stats__sub">{sub}</dd>}
-  </div>;
-}
+export { StatStrip, StatItem } from '../../../ui/StatStrip';
 
 /**
  * 연구소 목록 행. 제목·보조 줄·상태 배지·이동을 한 단위로 묶는다.

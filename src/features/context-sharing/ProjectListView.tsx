@@ -22,13 +22,15 @@ export function ProjectListView({ projects, loading, error, errorMessage, onRetr
       const postedAt = project.last_published_at ?? project.publication?.published_at;
       return <li key={project.entity_id}><Link to={`/context-sharing?project=${encodeURIComponent(project.entity_id)}`}>
         <strong>{project.name}</strong>
-        <span>{scopeLabel(project.scope)}</span>
-        <span>문서 {project.document_count}개</span>
-        <span>{project.publication?.status === "active" ? "게시 중" : project.publication?.status === "revoked" ? "철회됨" : "게시 전"}</span>
-        <span>{publication ? `스냅샷 ${publication.snapshot_id}` : "현재 스냅샷 없음"}</span>
-        <span>활성 키 {project.active_key_count}개</span>
-        <span>활성 링크 {project.active_link_count === undefined ? "확인 불가" : `${project.active_link_count}개`}</span>
-        <span>게시 시각 {postedAt ? date(postedAt) : "없음"}</span>
+        <span className="share-pstate" data-state={project.publication?.status ?? "none"}>{project.publication?.status === "active" ? "게시 중" : project.publication?.status === "revoked" ? "철회됨" : "게시 전"}</span>
+        <span className="share-pmeta">
+          <span>{scopeLabel(project.scope)}</span>
+          <span>문서 {project.document_count}개</span>
+          <span>활성 키 {project.active_key_count}개</span>
+          <span>활성 링크 {project.active_link_count === undefined ? "확인 불가" : `${project.active_link_count}개`}</span>
+          <span>{publication ? `스냅샷 ${publication.snapshot_id}` : "현재 스냅샷 없음"}</span>
+          <span>게시 시각 {postedAt ? date(postedAt) : "없음"}</span>
+        </span>
       </Link></li>;
     })}</ul>}
     {!loading && !error && projects.length === 0 && <><p>공유할 수 있는 프로젝트가 없습니다</p><p><Link to="/context-library" aria-label="맥락 도서관 열기">맥락 도서관에서 출처를 연결하세요.</Link></p></>}

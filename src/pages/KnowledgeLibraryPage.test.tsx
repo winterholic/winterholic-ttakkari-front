@@ -76,12 +76,11 @@ it("부가 기능에서 발견되고 개인 맥락 도서관과 다른 경로를
 
 it("개인/회사 선택 없이 네 탭과 서버가 준 현황 숫자를 보여 준다", async () => {
   mount();
-  expect(await screen.findByRole("list", { name: "도서관 현황" })).toBeTruthy();
-  const metrics = within(screen.getByRole("list", { name: "도서관 현황" }));
+  const metrics = within(await screen.findByLabelText("도서관 현황"));
   expect(metrics.getByText("열린 충돌").nextSibling?.textContent).toBe("2");
   expect(screen.queryByRole("button", { name: "개인" })).toBeNull();
   expect(screen.queryByRole("button", { name: "회사" })).toBeNull();
-  const tabs = within(screen.getByRole("navigation", { name: "보기 방식" })).getAllByRole("button").map((b) => b.textContent);
+  const tabs = within(screen.getByRole("tablist", { name: "보기 방식" })).getAllByRole("tab").map((b) => b.textContent);
   expect(tabs).toEqual(["지식 탐색", "개념 그래프", "문서·처리", "충돌·품질"]);
   expect(pipelineButton().textContent).toBe("처리 진행 1 · 실패 1 · 보류 1");
   expect(pipelineButton().getAttribute("aria-label")).toBe("처리 현황 열기: 진행 1건, 실패 1건, 보류 1건, 부분 완료 1건");
@@ -331,7 +330,7 @@ it("자료 추가: 서버가 v3 ingest 를 모르면 미지원을 알리고, 글
 
 it("페이지에 파일을 끌어다 놓으면 자료 추가 창이 열리고 그 파일이 담긴다", async () => {
   const { container } = mount();
-  await screen.findByRole("navigation", { name: "보기 방식" });
+  await screen.findByRole("tablist", { name: "보기 방식" });
   const file = new File(["x"], "spec.pdf", { type: "application/pdf" });
   fireEvent.drop(container.querySelector(".tk-screen__body")!, { dataTransfer: { files: [file], types: ["Files"] } });
   const dialog = await screen.findByRole("dialog", { name: "자료 추가" });
@@ -500,8 +499,8 @@ it("예전 주소: view=collect 는 수집 관리로, view=add·search 는 지�
   await waitFor(() => expect(where()).toBe("/collect?scope=work"));
   cleanup();
   mount("/knowledge-library?view=add&scope=work");
-  const tab = await screen.findByRole("button", { name: "지식 탐색" });
-  expect(tab.getAttribute("aria-pressed")).toBe("true");
+  const tab = await screen.findByRole("tab", { name: "지식 탐색" });
+  expect(tab.getAttribute("aria-selected")).toBe("true");
   await search("격리");
   await waitFor(() => expect(where()).toContain("q="));
   expect(where()).not.toContain("scope");

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { knowledgeAssertion, knowledgeAssertions, knowledgeCorrect, knowledgeRecall, knowledgeReview, knowledgeStatus } from '../../api/client';
 import type { LibScope } from '../../api/client';
 import { LibError, Section, Stat, when } from '../contextlib/shared';
+import { StatStrip } from '../../ui/StatStrip';
 import type { Assertion, SearchAssertion } from './types';
 import './knowledge.css';
 
@@ -68,7 +69,7 @@ export function KnowledgeTab({scope}:{scope:LibScope}){
  const refresh=()=>{void qc.invalidateQueries({queryKey:['knowledge']});};
  return <div className="kn-page">
   <Section id="kn-summary" title="원문에서 주장까지" hint="전체 지식 보존율은 아직 측정하지 않았습니다. 아래 숫자는 이 원장에 가져온 자료와 검토 상태만 뜻합니다.">
-   {status.isPending?<p role="status">집계 불러오는 중…</p>:status.error?<LibError error={status.error} what="근거 집계" onRetry={()=>void status.refetch()}/>:status.data&&<div className="cl-stats"><Stat label="원문 버전" value={status.data.counts.revisions}/><Stat label="원문 단위" value={status.data.counts.units}/><Stat label="검토 전" value={status.data.counts.assertion_states.candidate??0}/><Stat label="사용 중" value={status.data.counts.assertion_states.active??0}/></div>}
+   {status.isPending?<p role="status">집계 불러오는 중…</p>:status.error?<LibError error={status.error} what="근거 집계" onRetry={()=>void status.refetch()}/>:status.data&&<StatStrip label="근거 집계" columns={4}><Stat label="원문 버전" value={status.data.counts.revisions}/><Stat label="원문 단위" value={status.data.counts.units}/><Stat label="검토 전" value={status.data.counts.assertion_states.candidate??0}/><Stat label="사용 중" value={status.data.counts.assertion_states.active??0}/></StatStrip>}
   </Section>
   <Section id="kn-search" title="원문·관계 찾기" hint="검토 전 후보는 확정된 관계로 검색되지 않습니다. 원문은 별도로 찾아볼 수 있습니다.">
    <form className="kn-search" onSubmit={e=>{e.preventDefault();setQuery(text.trim());}}><label className="kn-search__field">검색어<input className="tk-input" value={text} onChange={e=>setText(e.target.value)} placeholder="프로젝트, 진로, 결정의 맥락"/></label><button className="tk-button" disabled={!text.trim()||search.isFetching}>찾기</button></form>

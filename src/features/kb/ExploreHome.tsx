@@ -5,6 +5,7 @@ import type { KbGraphNode, KbSummaryV3 } from "../../api/kbTypes";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { DomainBadge } from "./Documents";
+import { FailureDetail } from "./FailureDetail";
 import { hasClientFilter, matchDocument } from "./kbState";
 import type { KbFilters } from "./kbState";
 import { KIND_LABEL, failure, formatTime } from "./labels";
@@ -22,6 +23,7 @@ function Panel({ title, note, state, children }: {
     {state.isPending && <p className="kb-note" role="status">읽는 중</p>}
     {state.isError && <div className="kb-error">
       <p className={isKbUnsupported(state.error) ? "kb-note" : "tk-error"} role={isKbUnsupported(state.error) ? "status" : "alert"}>{failure(state.error)}</p>
+      {!isKbUnsupported(state.error) && <FailureDetail error={state.error} />}
       {!isKbUnsupported(state.error) && <Button size="sm" variant="ghost" onClick={() => void state.refetch()}>다시 시도</Button>}
     </div>}
     {!state.isPending && !state.isError && children}
@@ -76,7 +78,7 @@ export function ExploreHome({ filters, summary, openDocument, openJobs, onConcep
     <section className="kb3-panel kb3-panel--status" aria-label="처리 현황">
       <h2 className="kb3-panel__title">처리 현황</h2>
       {running === undefined && failed === undefined
-        ? <p className="kb-note">이 서버는 처리 현황 숫자를 아직 주지 않아요. 자세한 작업은 처리 현황에서 볼 수 있어요.</p>
+        ? <p className="kb-note">이 서버는 처리 현황 숫자를 아직 주지 않아요. 자세한 작업은 위쪽 처리 현황 버튼에서 볼 수 있어요.</p>
         : <p className="kb3-status-line">
           <Badge tone={running ? "info" : undefined}>{`진행 중 ${running ?? 0}건`}</Badge>
           <Badge tone={failed ? "danger" : undefined}>{`실패 ${failed ?? 0}건`}</Badge>
@@ -84,7 +86,6 @@ export function ExploreHome({ filters, summary, openDocument, openJobs, onConcep
           {pipe && <Badge>{`부분 완료 ${pipe.degraded}건`}</Badge>}
         </p>}
       {pipe && pipe.degraded > 0 && <p className="kb-note">부분 완료는 AI 심층 추출만 빠지고 규칙·사전 기반 개념까지는 처리된 문서예요. 검색은 그대로 쓸 수 있어요.</p>}
-      <Button size="sm" onClick={openJobs}>처리 현황 열기</Button>
     </section>
 
     <Panel title="처리 오류와 보류" state={attention} note="실패하거나 보류된 작업이에요. 원인을 보고 다시 시도할 수 있어요.">

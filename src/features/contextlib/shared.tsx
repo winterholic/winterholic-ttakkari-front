@@ -4,6 +4,7 @@ import { ApiError, CATEGORY_LABEL, SCOPE_LABEL } from "../../api/client";
 import type { ContextScope, EntityType, LibScope } from "../../api/client";
 import { errorText } from "../viewer/api";
 import { ErrorState } from "../viewer/screenStates";
+import { StatItem } from "../../ui/StatStrip";
 
 /** 종류(category)마다 색을 하나로 고정한다. 필터·정렬로 개수가 바뀌어도 같은 종류는 같은 색이다(디자인 토큰 chart-categorical). */
 export const CATEGORY_COLOR: Record<string, string> = {
@@ -63,13 +64,7 @@ export function Swatch({ color }: { color: string }) {
 }
 
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "warn" }) {
-  return (
-    <div className="cl-stat" data-tone={tone}>
-      <span className="cl-stat__label">{label}</span>
-      <span className="cl-stat__value">{value}</span>
-      {hint && <span className="cl-stat__hint">{hint}</span>}
-    </div>
-  );
+  return <StatItem label={label} value={value} sub={hint} tone={tone === "warn" ? "warning" : undefined} />;
 }
 
 export interface BarRow { key: string; label: string; value: number; color: string; note?: ReactNode }

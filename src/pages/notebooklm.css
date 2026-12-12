@@ -49,8 +49,9 @@
 .nlm-notice .tk-callout__body { display: grid; gap: var(--tk-space-2); justify-items: start; min-width: 0; }
 .nlm-notice p { margin: 0; overflow-wrap: anywhere; }
 
-.nlm-nblist { display: grid; gap: var(--tk-space-2); margin: 0; padding: 0; list-style: none; }
-.nlm-nb { display: flex; align-items: stretch; gap: var(--tk-space-1); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }
+.nlm-nblist { display: grid; margin: 0; padding: 0; list-style: none; border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); overflow: hidden; }
+.nlm-nb { display: flex; align-items: stretch; gap: var(--tk-space-1); }
+.nlm-nb + .nlm-nb { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
 .nlm-nb__open { display: flex; flex: 1; align-items: center; gap: var(--tk-space-3); min-width: 0; min-height: var(--tk-size-touch-target-min); padding: var(--tk-space-3) var(--tk-space-4); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--tk-radius-lg); }
 .nlm-nb__open:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: -2px; }
 .nlm-nb__icon { flex: none; color: var(--tk-color-text-brand); }

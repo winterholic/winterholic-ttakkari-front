@@ -11,8 +11,11 @@ import { toast } from "../../ui/toastStore";
 import { GoogleLoginPanel, SessionFact } from "../google-account/GoogleLoginPanel";
 import type { LoginActions } from "../google-account/GoogleLoginPanel";
 import { ErrorNotice } from "./ErrorNotice";
-import { STATE_LABEL, STATE_SENTENCE, capabilityLabel, describeError, formatRemaining, when } from "./labels";
+import { capabilityLabel, stateLabel, stateSentence, describeError, formatRemaining, when } from "./labels";
 import { nlmKeys, useCountdown } from "./queries";
+
+const NO_LOGIN = { state: "idle", message: null, active: false, started_at: null, finished_at: null } as const;
+const NO_SESSION = { stored: false, cookie_names: [] as string[], permissions_ok: null, encrypted: false };
 
 /** 로그인은 Google 계정 공통 패널이 하고, NotebookLM 은 기존 호환 경로(/api/notebooklm/auth/*)로 같은 동작을 건다. */
 const NLM_LOGIN: LoginActions = {
@@ -22,8 +25,9 @@ const NLM_LOGIN: LoginActions = {
 };
 
 function Capabilities({ status }: { status: NlmAuthStatus }) {
-  const off = status.capabilities.filter((c) => !c.available);
-  const on = status.capabilities.filter((c) => c.available);
+  const caps = status.capabilities ?? [];
+  const off = caps.filter((c) => !c.available);
+  const on = caps.filter((c) => c.available);
   return (
     <section className="nlm-caps" aria-label="지원 기능">
       <h3 className="nlm-subtitle">지원 기능</h3>
@@ -48,18 +52,20 @@ function Capabilities({ status }: { status: NlmAuthStatus }) {
 }
 
 function Metrics({ status }: { status: NlmAuthStatus }) {
-  const counters = Object.entries(status.metrics.counters);
-  const latency = Object.entries(status.metrics.latency);
+  const counters = Object.entries(status.metrics?.counters ?? {});
+  const latency = Object.entries(status.metrics?.latency ?? {});
   const l = status.limits;
   return (
     <details className="nlm-metrics">
       <summary>사용 지표·제한</summary>
-      <dl className="nlm-facts nlm-facts--small">
-        <div className="nlm-fact"><dt>동시 요청 한도</dt><dd>{l.concurrency}</dd></div>
-        <div className="nlm-fact"><dt>읽기 재시도</dt><dd>최대 {l.read_retry_max}회</dd></div>
-        <div className="nlm-fact"><dt>요청 제한시간</dt><dd>{l.request_timeout_seconds}초</dd></div>
-        <div className="nlm-fact"><dt>질의 제한시간</dt><dd>{l.query_timeout_seconds}초</dd></div>
-      </dl>
+      {l && (
+        <dl className="nlm-facts nlm-facts--small">
+          <div className="nlm-fact"><dt>동시 요청 한도</dt><dd>{l.concurrency}</dd></div>
+          <div className="nlm-fact"><dt>읽기 재시도</dt><dd>최대 {l.read_retry_max}회</dd></div>
+          <div className="nlm-fact"><dt>요청 제한시간</dt><dd>{l.request_timeout_seconds}초</dd></div>
+          <div className="nlm-fact"><dt>질의 제한시간</dt><dd>{l.query_timeout_seconds}초</dd></div>
+        </dl>
+      )}
       <p className="nlm-note">서버가 켜진 뒤의 수치예요(재시작하면 0부터).</p>
       {counters.length === 0 && latency.length === 0 && <p className="nlm-note">아직 쌓인 지표가 없어요.</p>}
       {counters.length > 0 && (
@@ -102,7 +108,7 @@ export function AuthStatusCard({ status }: { status: NlmAuthStatus }) {
   });
 
   const left = useCountdown(status.state === "cooldown" ? status.cooldown_until : null, () => void refresh());
-  const label = STATE_LABEL[status.state];
+  const label = stateLabel(status.state);
   const busy = verify.isPending || resume.isPending;
 
   return (
@@ -112,7 +118,7 @@ export function AuthStatusCard({ status }: { status: NlmAuthStatus }) {
         <Badge tone={label.tone}>{label.label}</Badge>
       </div>
 
-      <p className="nlm-sentence">{STATE_SENTENCE[status.state]}</p>
+      <p className="nlm-sentence">{stateSentence(status.state)}</p>
       {status.message && ["cooldown", "blocked", "reauth_required"].includes(status.state) && <p className="nlm-note">서버 메시지: {status.message}</p>}
 
       {status.state === "cooldown" && (
@@ -124,8 +130,8 @@ export function AuthStatusCard({ status }: { status: NlmAuthStatus }) {
 
       <GoogleLoginPanel
         state={status.state}
-        login={status.login}
-        browserAvailable={status.browser_available}
+        login={status.login ?? NO_LOGIN}
+        browserAvailable={status.browser_available ?? false}
         actions={NLM_LOGIN}
         onChanged={() => void refresh()}
         disabled={busy}
@@ -162,10 +168,10 @@ export function AuthStatusCard({ status }: { status: NlmAuthStatus }) {
       <dl className="nlm-facts">
         <div className="nlm-fact"><dt>마지막 성공</dt><dd>{when(status.last_ok_at)}</dd></div>
         <div className="nlm-fact"><dt>마지막 확인</dt><dd>{when(status.last_checked_at)}</dd></div>
-        <SessionFact session={status.session} />
+        <SessionFact session={status.session ?? NO_SESSION} />
         {status.last_error_code && <div className="nlm-fact"><dt>마지막 오류 코드</dt><dd className="tk-mono">{status.last_error_code}</dd></div>}
       </dl>
-      <p className="nlm-note nlm-note--protect">{status.session.protection}</p>
+      {status.session?.protection && <p className="nlm-note nlm-note--protect">{status.session.protection}</p>}
 
       <Capabilities status={status} />
       <Metrics status={status} />

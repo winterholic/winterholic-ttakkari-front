@@ -79,21 +79,21 @@ it("첫 화면은 자연어 임무 입력이고 범위 토글이나 출처 설�
   expect(await screen.findByLabelText("무엇을 수집하고 싶으세요?")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "회사" })).toBeNull();
   expect(screen.queryByText("운영 현황")).toBeNull();
-  expect(screen.getByRole("button", { name: "수집 프로젝트" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "주제" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "실행 내역" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "새 연구 계획" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("tab", { name: "수집 프로젝트" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "주제" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "실행 내역" })).toBeTruthy();
+  expect(screen.queryByRole("tab", { name: "새 연구 계획" })).toBeNull(); // 진입점은 목록의 주 버튼 하나뿐이다
 });
 
 it("최상위 프로젝트·검토·운영 선택은 화면과 URL에 반영되고 뒤로가기로 복구된다", async () => {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={["/collect"]}><CollectPage /><HistoryControls /></MemoryRouter></QueryClientProvider>);
   expect(await screen.findByLabelText("무엇을 수집하고 싶으세요?")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "자료·품질 검토" }));
+  fireEvent.click(screen.getByRole("tab", { name: "자료·품질 검토" }));
   expect(await screen.findByText("검토")).toBeTruthy();
   expect(screen.queryByLabelText("무엇을 수집하고 싶으세요?")).toBeNull();
   expect(screen.getByText("review").textContent).toBe("review");
-  fireEvent.click(screen.getByRole("button", { name: "운영·진단" }));
-  expect(await screen.findByRole("button", { name: "운영 현황" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "운영·진단" }));
+  expect(await screen.findByRole("tab", { name: "운영 현황" })).toBeTruthy();
   expect(screen.getByText("overview").textContent).toBe("overview");
   fireEvent.click(screen.getByRole("button", { name: "뒤로 테스트" }));
   expect(await screen.findByText("검토")).toBeTruthy();
@@ -106,14 +106,14 @@ it.each([
   mount(`/collect?view=${view}`);
   expect(await screen.findByText(target, { selector: "p" })).toBeTruthy();
   expect(screen.queryByLabelText("무엇을 수집하고 싶으세요?")).toBeNull();
-  expect(screen.getByRole("button", { name: "프로젝트·자료" }).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByRole("tab", { name: "프로젝트·자료" }).getAttribute("aria-selected")).toBe("false");
 });
 
 it("view=review 직접 URL은 프로젝트 목록 대신 검토 대기 화면을 연다", async () => {
   mount("/collect?view=review");
   expect(await screen.findByText("검토")).toBeTruthy();
   expect(screen.queryByLabelText("무엇을 수집하고 싶으세요?")).toBeNull();
-  expect(screen.getByRole("button", { name: "자료·품질 검토" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("tab", { name: "자료·품질 검토" }).getAttribute("aria-selected")).toBe("true");
 });
 
 it("trace 문서 목록과 적재 처리 수를 서로 다른 모수와 응답 범위로 표시한다", async () => {
@@ -138,7 +138,7 @@ it("사용자 맥락과 목적을 한 번에 제출하고 실제 적재 결과�
   // 시작하면 곧바로 그 임무의 상세 화면(개요 탭)으로 넘어간다.
   expect(await screen.findByText("원문 적재와 의미·관계 처리는 별도로 진행됩니다.")).toBeTruthy();
   expect(screen.queryByLabelText("무엇을 수집하고 싶으세요?")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "자료·품질" }));
+  fireEvent.click(screen.getByRole("tab", { name: "자료·품질" }));
   expect(await screen.findByText("설계 원전")).toBeTruthy();
   expect(within(screen.getByRole("region", { name: "수집 결과" })).getByRole("link", { name: "도서관에서 보기" }).getAttribute("href")).toContain("doc=d1");
 });
@@ -217,7 +217,7 @@ it("임무 목록 오류에는 재시도 경로가 있고 운영 설정은 접�
   mount();
   expect(await screen.findByText(/연결을 확인/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "다시 불러오기" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "운영·진단" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "운영·진단" })).toBeTruthy();
 });
 
 it("진행 중인 임무는 일시정지와 취소를 지원하고 상태에 맞는 버튼을 제공한다", async () => {
@@ -425,7 +425,7 @@ it("연구 블록이 없는 응답은 자율 조사 영역 없이 기존 품질�
   mount("/collect?mission=m1&tab=docs");
   expect(await screen.findByText(/마지막 갱신 회차: 2회차/)).toBeTruthy();
   expect(screen.queryByLabelText("자율 조사")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "요약·진행" }));
+  fireEvent.click(screen.getByRole("tab", { name: "요약·진행" }));
   expect(await screen.findByLabelText("처리 단계")).toBeTruthy();
 });
 
@@ -440,14 +440,14 @@ it("연구 응답은 요약만 기본으로 보이고 계획 범위와 남은 �
   });
   mount("/collect?mission=m1&tab=docs");
   await screen.findByText("설계 원전");
-  fireEvent.click(screen.getByRole("button", { name: "요약·진행" }));
+  fireEvent.click(screen.getByRole("tab", { name: "요약·진행" }));
   const gaps = screen.getByRole("region", { name: "문제와 해결 행동" });
   expect(gaps.textContent).toContain("다음 행동");
   expect(screen.getByText(/실패한 검색 2건 · 원인: 응답 시간 초과/)).toBeTruthy();
   expect(screen.getByText(/검색은 성공했지만 수집할 출처를 찾지 못했습니다\(검색 실패와 다름\)/)).toBeTruthy();
   expect(await screen.findByLabelText("자율 조사")).toBeTruthy();
   expect(screen.getByLabelText("조사 종료 사유").textContent).toContain("검색 예산을 모두 써서");
-  fireEvent.click(screen.getByRole("button", { name: "조사 지시문·계획" }));
+  fireEvent.click(screen.getByRole("tab", { name: "조사 지시문·계획" }));
   fireEvent.click(await screen.findByText("계획과 조사 범위"));
   const plan = screen.getByLabelText("수집 계획");
   expect(plan.textContent).toContain("후보 없음");
@@ -463,16 +463,16 @@ it("임무 화면은 탭마다 한 가지씩 보여준다: 요약(단계·실패
   expect(alert.textContent).toContain("missions.py:10 prepare");
   expect(screen.getByLabelText("요청한 내용")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "확보 분야" }));
+  fireEvent.click(screen.getByRole("tab", { name: "확보 분야" }));
   const requirements = await screen.findByLabelText("요구한 대상과 분야");
   expect(requirements.querySelector('[data-status="met"]')?.textContent).toContain("IBM Carbon");
   expect(requirements.querySelector('[data-status="blocked"]')?.textContent).toContain("Apple Human Interface Guidelines");
   expect(screen.queryByLabelText("처리 단계")).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "자료·품질" }));
+  fireEvent.click(screen.getByRole("tab", { name: "자료·품질" }));
   expect((await screen.findByLabelText("버려지거나 보류된 자료")).textContent).toContain("low_information_density");
 
-  fireEvent.click(screen.getByRole("button", { name: "조사 지시문·계획" }));
+  fireEvent.click(screen.getByRole("tab", { name: "조사 지시문·계획" }));
   expect((await screen.findByLabelText("요청한 내용")).textContent).toContain("IBM Carbon, Material Design 과 Apple HIG");
 });
 

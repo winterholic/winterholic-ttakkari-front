@@ -10,6 +10,7 @@ import { QualityPanel } from "../features/kb/Quality";
 import { PageHeader } from "../shell/PageHeader";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import { useQuery } from "@tanstack/react-query";
 import { collectBudgets } from "../api/collector";
 import { CollectionErrorNotice } from "../features/collector/CollectionErrorNotice";
@@ -56,23 +57,23 @@ export function CollectPage() {
       <button type="button" className="tk-icon-button" aria-label="다시 읽기" onClick={() => void queryClient.invalidateQueries({ predicate: (qy) => /^(kb-collect|collection-mission)/.test(String(qy.queryKey[0])) })}><Icon name="retry" /></button>
     } />
     <div className="tk-screen__body"><div className="tk-container tk-container--lg kb-page collect-page">
-      <nav className="collect-area-nav" aria-label="수집 관리 영역">
-        <button type="button" aria-pressed={area === "projects"} onClick={() => update({ view: null })}>프로젝트·자료</button>
-        <button type="button" aria-pressed={area === "review"} onClick={() => update({ view: "review" })}>자료·품질 검토</button>
-        <button type="button" aria-pressed={area === "operations"} onClick={() => update({ view: area === "operations" ? view : "overview" })}>운영·진단</button>
-      </nav>
+      <TabList label="수집 관리 영역" idPrefix="collect-area" panelId="collect-panel" value={area}
+        items={[{ id: "projects", label: "프로젝트·자료" }, { id: "review", label: "자료·품질 검토" }, { id: "operations", label: "운영·진단" }]}
+        onChange={(id) => update({ view: id === "projects" ? null : id === "review" ? "review" : area === "operations" ? view : "overview" })} />
+      <div role="tabpanel" id="collect-panel" aria-labelledby={`collect-area-${area}`} className="mission-panel">
       {area === "projects" && <Missions />}
       {area === "review" && <Review />}
       {area === "operations" && <section className="mission-operations" aria-label="운영과 진단">
         <p className="kb-note">자동 수집, 출처, 실행·전달, 품질 기준과 한도를 관리합니다.</p>
-        <nav className="kb-tabs" aria-label="운영·진단 화면">
-          {OPERATIONS_VIEWS.map((v) => <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => update({ view: v.id })}>{v.label}</button>)}
-        </nav>
+        <TabList label="운영·진단 화면" idPrefix="collect-ops" panelId="collect-ops-panel" value={view} items={OPERATIONS_VIEWS} onChange={(id) => update({ view: id })} />
+        <div role="tabpanel" id="collect-ops-panel" aria-labelledby={`collect-ops-${view}`} className="mission-panel">
         {view === "overview" && <Overview />}
         {view === "sources" && <SourcesPanel />}
         {view === "runs" && <><RunsPanel /><Deliveries /></>}
         {view === "quality" && <QualityAndLimits />}
+        </div>
       </section>}
+      </div>
     </div></div>
   </div>;
 }
