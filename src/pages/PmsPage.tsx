@@ -6,6 +6,7 @@ import { Board } from "../features/pms/Board";
 import { Dashboard } from "../features/pms/Dashboard";
 import { Notes } from "../features/pms/Notes";
 import { ProjectFrame } from "../features/pms/ProjectFrame";
+import { ProjectGoals } from "../features/pms/ProjectGoals";
 import { ProjectList } from "../features/pms/ProjectList";
 import { KEYS, StatusPill } from "../features/pms/shared";
 import { ErrorState, ListSkeleton } from "../features/viewer/screenStates";
@@ -62,8 +63,9 @@ export function ProjectOverview({ project }: { project: PmsProject }) {
       <section className="pms-panel">
         <header className="pms-panel__head"><h2>프로젝트 목적</h2></header>
         <p className="pms-lead">{project.description || "등록된 프로젝트 설명이 없어요."}</p>
-        <p className="pms-hint">계획 기록을 보여주는 화면입니다. 실제 실행 상태와 요구 충족 증거는 아직 연결되지 않았어요.</p>
+        <p className="pms-hint">아래 기획 목표 및 Run 기록과 별도로 유지되는 프로젝트 설명입니다.</p>
       </section>
+      <ProjectGoals projectId={project.id} />
       <section className="pms-panel">
         <header className="pms-panel__head"><h2>현재 계획의 주요 범위</h2><Link className="tk-link" to={`/wbs/${project.id}/table`}>전체 계획</Link></header>
         <p className="pms-lead">완료로 기록된 주요 범위 {roots.filter((task) => task.status === "done").length} / {roots.length}</p>
