@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { listArtcraftOutputs, listArtcraftTasks } from "../../../api/client";
 import type { ArtcraftCategory } from "../../../api/artcraftTypes";
@@ -19,12 +20,18 @@ function CategoryCard({ category }: { category: ArtcraftCategory }) {
         <CategoryGlyph category={category} />
         <span className="acw-card__text">
           <span className="acw-card__title">{category.title}</span>
-          <span className="acw-card__tag">{category.tagline}</span>
+          {!category.tagline.startsWith(category.title) && <span className="acw-card__tag">{category.tagline}</span>}
           {exception && <span className="acw-card__foot"><MaturityBadge category={category} /></span>}
         </span>
       </Link>
     </li>
   );
+}
+
+/** 4장까지는 한 줄(한두 장짜리 그룹이 전체 폭으로 늘어나지 않게 최소 3칸 폭), 그 이상은 마지막 줄에 한 장만 남지 않게 줄 수를 먼저 정하고 나눈다. */
+function columnsFor(count: number): number {
+  if (count <= 4) return Math.max(count, 3);
+  return Math.ceil(count / Math.ceil(count / 4));
 }
 
 /** ArtCraft 허브: 진행 중 작업 → 범주 카드(이미지·영상·소리·문서·도면) → 최근 작업물·작업. */
@@ -68,7 +75,7 @@ export function HubScreen() {
                   : sections.map((section) => (
                     <section className="acw-section" key={section.id} aria-label={section.title}>
                       <h2 className="acw-section__title">{section.title}</h2>
-                      <ul className="acw-cards">
+                      <ul className="acw-cards" style={{ "--acw-cols": columnsFor(Array.isArray(section.categories) ? section.categories.length : 0) } as CSSProperties}>
                         {(Array.isArray(section.categories) ? section.categories : []).map((id) => {
                           const category = findCategory(data, id);
                           return category ? <CategoryCard key={id} category={category} /> : null;

@@ -327,3 +327,7 @@ th[data-changed="true"], td[data-changed="true"] { background: var(--tk-color-st
 .rs-row__sub[data-full] { display: block; -webkit-line-clamp: unset; }
 .rs-row__sub[data-full] > span { display: block; }
 .rs-row__action { grid-column: 3; align-self: center; }
+
+/* 설정 식별자가 한 줄 말줄임으로 잘려 #3~#6 을 구분할 수 없었다. 쉼표 뒤 공백에서 두 줄로 접고, 첫 열은 읽을 만한 폭을 확보한다. */
+.rs-analysis .tk-datatable :is(th, td).tk-datatable__clip { white-space: normal; overflow: visible; text-overflow: clip; min-width: calc(var(--tk-space-24) * 2); overflow-wrap: break-word; }
+.rs-analysis .tk-datatable__scroll[data-fade~="end"] { -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - var(--tk-space-8)), transparent); mask-image: linear-gradient(to right, currentColor calc(100% - var(--tk-space-8)), transparent); }

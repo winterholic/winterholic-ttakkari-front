@@ -40,3 +40,12 @@
 .stocks-runs li small { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
 .stocks-muted { color: var(--tk-color-text-tertiary); }
 .stocks-state { display: grid; gap: var(--tk-space-2); justify-items: start; }
+.stocks-panel { margin-block-start: var(--tk-space-4); padding: var(--tk-space-4); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); }
+.stocks-panel__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--tk-space-3); }
+.stocks-panel__title { margin: 0; font-size: var(--tk-font-size-md); font-weight: var(--tk-font-weight-semibold); }
+.stocks-panel .stocks-grid { margin-block-start: var(--tk-space-2); }
+.stocks-panel .stocks-card:last-child { border-bottom: 0; }
+.stocks-card__meta { flex: none; color: var(--tk-color-text-tertiary); font-size: var(--tk-font-size-xs); font-variant-numeric: tabular-nums; }
+.stocks-scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--tk-space-4); margin-block-start: var(--tk-space-3); }
+.stocks-scope h3 { margin: 0 0 var(--tk-space-2); color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); font-weight: var(--tk-font-weight-semibold); }
+.stocks-scope ul { display: grid; gap: var(--tk-space-1); margin: 0; padding-left: 1.2rem; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }

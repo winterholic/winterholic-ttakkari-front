@@ -590,7 +590,7 @@ export function Missions() {
               const topics = mission.plan.coverage?.map(entry => entry.topic).filter(Boolean).slice(0, 3) ?? [];
               const detail = topics.length ? topics.join(" · ") : mission.goal.split(/\n|[.!?]/, 1)[0];
               return <tr key={mission.id}>
-                <th scope="row" data-label="프로젝트 / 세부 주제"><button className="mission-table__open" type="button" onClick={() => select(mission.id)} aria-label={`상세 보기: ${mission.title}`}><strong>{mission.title}</strong><span>{detail || "세부 주제 미지정"}</span></button></th>
+                <th scope="row" data-label="프로젝트 / 세부 주제"><button className="mission-table__open" type="button" onClick={() => select(mission.id)} aria-label={`상세 보기: ${mission.title}`}><strong title={mission.title}>{mission.title}</strong><span>{detail || "세부 주제 미지정"}</span></button></th>
                 <td data-label="상태"><span className="mission-status-badge" data-status={mission.status}>{STATUS[mission.status] ?? "상태 확인 필요"}</span></td>
                 <td data-label="마지막 활동">{formatTime(needs.lastActivity)}</td>
                 <td data-label="도서관 누적 적재"><strong>{needs.imported.toLocaleString("ko-KR")}</strong>건 <small>미션 전체</small></td>

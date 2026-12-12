@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../ui/Button';
 import { Badge } from '../../../ui/Badge';
 import { Select } from '../../../ui/Select';
 import { Dialog } from '../../../ui/Dialog';
+import { useScrollFade } from '../../../ui/useScrollFade';
 import { addNode, analyzeExperiment, errorText, getCompareSeries, getExperiment } from '../api';
 import { ArtifactList } from '../components/ArtifactList';
 import { BestResultPanel } from '../components/BestResultPanel';
@@ -22,6 +24,13 @@ import { comparabilityCaveats, deriveSeries, failedRuns, localParetoReason, metr
 import type { Configuration, Strategy } from '../types';
 
 /** 결과 비교·분석: baseline 대비 개선·퇴보, 다지표, 반복 분포, trade-off, 설정 차이, 비교 불가 경고, 실패 실행, 채택까지. 원본 JSON 은 기본 화면에 없다. */
+// 표가 가로로 잘리면 오른쪽 가장자리를 흐려 옆에 더 있다는 단서를 준다. 첫 열은 sticky 라 왼쪽은 흐리지 않는다.
+function FadeScroll({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useScrollFade(ref, null, label);
+  return <div ref={ref} className="tk-datatable__scroll" role="region" aria-label={label} tabIndex={0}>{children}</div>;
+}
+
 export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
   const cache = useQueryClient();
   const snap = useSnapshot(ctx.studyId);
@@ -194,7 +203,7 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
       {!usable.length ? <Callout kind="warning" title="비교할 측정값이 없습니다">성공한 실행의 측정이 없어 차트를 그리지 않았습니다. {bad.length ? '실패·취소한 실행은 아래에 있습니다.' : '실행을 마친 뒤 다시 확인하세요.'}</Callout> : <>
         <Section title="설정별 결과" hint="평균은 성공한 실행만 센 값입니다. ★ 는 그 지표 하나에서의 최고이며 전면 최적이 아닙니다.">
           <div className="tk-datatable tk-datatable--sticky-col">
-            <div className="tk-datatable__scroll" role="region" aria-label="설정별 결과 표 (가로로 스크롤)" tabIndex={0}>
+            <FadeScroll label="설정별 결과 표 (가로로 스크롤)">
               <table><thead><tr><th scope="col">설정</th><th scope="col">성공 n</th>{metrics.map(m => <th key={m.key} scope="col" className="tk-datatable__num" title={DIRECTION_TEXT[m.direction]}>{m.label}{m.unit ? ` (${m.unit})` : ''}{m.is_proxy ? ' · 간접' : ''} <span className="rs-dir" aria-hidden="true">{m.direction === 'higher_is_better' ? '↑' : '↓'}</span></th>)}<th scope="col">후속 조치</th></tr></thead>
                 <tbody>{detail.configurations.map(c => {
                   const n = detail.runs.filter(r => r.configuration_id === c.id && r.status === 'succeeded').length;
@@ -218,7 +227,7 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
                       <Button size="xs" variant="ghost" onClick={() => openReuseModal(c)}>이 설정으로 후속 실험</Button>
                     </td></tr>;
                 })}</tbody></table>
-            </div></div>
+            </FadeScroll></div>
         </Section>
         {notice}{summaryNode}
 
@@ -268,11 +277,11 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
         </Section>}
 
         {series.config_diff_table && <Section title="설정 차이" hint="설정마다 달라진 값만 강조합니다. 같은 값은 흐리게 보입니다.">
-          <div className="tk-datatable tk-datatable--sticky-col tk-datatable--compact"><div className="tk-datatable__scroll" role="region" aria-label="설정 차이 표 (가로로 스크롤)" tabIndex={0}>
+          <div className="tk-datatable tk-datatable--sticky-col tk-datatable--compact"><FadeScroll label="설정 차이 표 (가로로 스크롤)">
             <table><thead><tr><th scope="col">설정</th>{series.config_diff_table.keys.map(k => <th key={k} scope="col" data-changed={series.config_diff_table?.changed_keys?.includes(k) ? 'true' : undefined}>{k}</th>)}</tr></thead>
               <tbody>{series.config_diff_table.rows.map(r => <tr key={r.configuration_id}><th scope="row" className="tk-datatable__clip" title={r.label}>{r.label}</th>
                 {series.config_diff_table?.keys.map(k => <td key={k} data-changed={series.config_diff_table?.changed_keys?.includes(k) ? 'true' : undefined}>{stringify(r.values?.[k])}</td>)}</tr>)}</tbody></table>
-          </div></div>
+          </FadeScroll></div>
         </Section>}
       </>}
       </> : compareQ.isPending ? <Skeleton rows={4} /> : null}
@@ -298,7 +307,7 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
       </Section>
 
       <Section title="실패·취소한 실행" hint="결과에서 숨기지 않습니다. 실패 원인도 연구 자산입니다.">
-        {bad.length ? <div className="tk-datatable tk-datatable--sticky-col"><div className="tk-datatable__scroll" role="region" aria-label="실패·취소 목록 (가로로 스크롤)" tabIndex={0}>
+        {bad.length ? <div className="tk-datatable tk-datatable--sticky-col"><FadeScroll label="실패·취소 목록 (가로로 스크롤)">
           <table><thead><tr><th scope="col">설정</th><th scope="col">상태</th><th scope="col" className="tk-datatable__num">반복</th><th scope="col">원인</th><th scope="col"><span className="tk-sr-only">작업</span></th></tr></thead>
             <tbody>{bad.map(r => <tr key={r.id}>
               <th scope="row" className="tk-datatable__clip" title={cfgLabel(r.configuration_id)}><span className="rs-cfg">{cfgLabel(r.configuration_id)}</span></th>
@@ -312,7 +321,7 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
                   if (cfg) openReuseModal(cfg, r.id);
                 }}>이 실행 설정으로 후속 실험</Button>
                 <Button size="xs" variant="ghost" onClick={() => openInterpModal('failure', r.id, r.configuration_id)}>실패 원인 해석 남기기</Button>
-              </div></td></tr>)}</tbody></table></div></div> : <p className="rs-muted">실패하거나 취소된 실행이 없습니다.</p>}
+              </div></td></tr>)}</tbody></table></FadeScroll></div> : <p className="rs-muted">실패하거나 취소된 실행이 없습니다.</p>}
       </Section>
 
       {detail.artifacts.length > 0 && <Section title="결과물" hint="음성 샘플은 설정별로 직접 들어 보고 비교하세요. 자동 지표가 청취 품질을 대신하지 않습니다.">

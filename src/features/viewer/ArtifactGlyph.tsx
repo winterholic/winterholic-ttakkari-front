@@ -33,9 +33,12 @@ export function ArtifactGlyph({ a }: { a: Pick<ArtifactOut, "id" | "kind" | "exp
   const seen = useSeen(ref);
   const wantThumb = a.kind === "image" && a.export_policy === "allow" && a.size_bytes <= THUMB_MAX_BYTES;
   const { url } = useBlobUrl(a.id, "original", wantThumb && seen);
+  // 받은 바이트가 이미지가 아니면(손상·형식 불일치) 깨진 그림 대신 종류 아이콘으로 돌린다.
+  const [broken, setBroken] = useState<string | null>(null);
+  const shown = url && broken !== url ? url : null;
   return (
-    <span ref={ref} className="tk-glyph artifact-glyph" data-type={g.type} data-thumb={url ? "" : undefined}>
-      {url ? <img src={url} alt="" decoding="async" draggable={false} /> : <Icon name={icon} />}
+    <span ref={ref} className="tk-glyph artifact-glyph" data-type={g.type} data-thumb={shown ? "" : undefined}>
+      {shown ? <img src={shown} alt="" decoding="async" draggable={false} onError={() => setBroken(shown)} /> : <Icon name={icon} />}
     </span>
   );
 }

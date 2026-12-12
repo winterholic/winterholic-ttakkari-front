@@ -99,7 +99,8 @@
   .acw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .acw-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 그룹마다 카드 수가 달라 3열 고정이면 4번째 카드가 혼자 남는다. 열 수를 그룹 크기에 맞춘다. */
+  .acw-cards { grid-template-columns: repeat(var(--acw-cols, 3), minmax(0, 1fr)); }
   .acw-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

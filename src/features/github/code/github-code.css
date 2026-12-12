@@ -28,4 +28,13 @@
 .gh-md { min-width: 0; }
 .gh-md__blocked { text-decoration: underline dotted; text-underline-offset: 0.2em; cursor: help; }
 .gh-md__image { display: inline-block; max-width: 100%; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
-.gh-md pre { overflow-x: auto; }
+.gh-md pre { overflow-x: auto; max-width: 100%;
+  /* 가로로 잘린 쪽에만 옅은 그림자가 보여 옆에 더 있다는 단서가 된다(local 배경이 끝에서 그림자를 덮는다) */
+  background:
+    linear-gradient(to right, var(--tk-component-code-block-bg) 30%, transparent) left center / var(--tk-space-8) 100% no-repeat local,
+    linear-gradient(to left, var(--tk-component-code-block-bg) 30%, transparent) right center / var(--tk-space-8) 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--tk-color-ink-text) 28%, transparent), transparent) left center / var(--tk-space-4) 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--tk-color-ink-text) 28%, transparent), transparent) right center / var(--tk-space-4) 100% no-repeat scroll,
+    var(--tk-component-code-block-bg); }
+/* .tk-prose table 이 display:block 이라 안쪽 표가 내용 폭으로 줄어 머리 배경이 중간에서 끊겼다. 표는 table 로 두고 상자(.tk-table-wrap)가 가로 스크롤한다. */
+.gh-md .tk-table-wrap > table { display: table; width: 100%; }
