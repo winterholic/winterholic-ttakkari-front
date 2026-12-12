@@ -46,7 +46,7 @@ function Goal({ goal }: { goal: PmsGoalContext }) {
     {goal.next_action && <><h3 className="pms-sub">다음 행동</h3><p className="pms-lead">{goal.next_action}</p></>}
     {goal.blocker && <><h3 className="pms-sub pms-text-warning">기록된 중단·대기 사유</h3><p className="pms-lead">{goal.blocker}</p></>}
     {goal.replan_reason && <><h3 className="pms-sub">최근 재계획 이유</h3><p className="pms-lead">{goal.replan_reason}</p></>}
-    <h3 className="pms-sub">실제 Run 기록 · 대기 및 실행</h3>
+    <h3 className="pms-sub">연결 세션의 Run · 대기 및 실행</h3>
     {active.length ? <ul className="pms-rows">{active.map((run) => <RunRow key={run.id} run={run} />)}</ul> : <p className="pms-muted">조회된 대기·실행 Run이 없어요.</p>}
     <details className="project-goal__detail" open={goal.status === "blocked" || undefined}>
       <summary>요구사항과 완료 증거 ({done}/{goal.requirements.length})</summary>
@@ -66,7 +66,7 @@ function Goal({ goal }: { goal: PmsGoalContext }) {
       {goal.decisions.length > 0 && <><h3 className="pms-sub">결정</h3><ul>{goal.decisions.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
       {goal.validation.length > 0 && <><h3 className="pms-sub">검증</h3><ul>{goal.validation.map((v, i) => <li key={i}>{v}</li>)}</ul></>}
     </details>}
-    {recent.length > 0 && <details className="project-goal__detail"><summary>최근 종료된 Run</summary><ul className="pms-rows">{recent.map((run) => <RunRow key={run.id} run={run} />)}</ul></details>}
+    {recent.length > 0 && <details className="project-goal__detail"><summary>연결 세션의 최근 종료 Run</summary><ul className="pms-rows">{recent.map((run) => <RunRow key={run.id} run={run} />)}</ul></details>}
     {goal.runs_truncated && <p className="pms-hint">최근 Run 일부만 표시합니다. 대기·실행 기록을 우선 표시해요.</p>}
   </section>;
 }
@@ -180,7 +180,7 @@ export function ProjectGoals({ projectId, view = "overview" }: { projectId: stri
     return <div className="project-goals"><section className="pms-panel" aria-label="최근 실행 기록">
       <header className="pms-panel__head"><h2>최근 실행 기록</h2><span className="pms-hint">조회된 Run {runs.length}건</span></header>
       {runs.length ? <ul className="pms-rows">{runs.map(run => <RunRow key={run.id} run={{ ...run, title: `${run.goal} / ${run.title}` }} />)}</ul> : <p className="pms-muted">연결된 실행 기록이 없어요.</p>}
-      <p className="pms-hint">연결된 기획의 최근 Run만 표시하며 상태 갱신 시각 기준입니다. 전체 이벤트 원장은 아니에요.</p>
+      <p className="pms-hint">연결된 기획·직속 작업자의 최근 Run을 표시합니다. 세션을 재사용하면 이전 목표의 실행도 포함될 수 있으며 전체 이벤트 원장은 아니에요.</p>
     </section>{query.data.plan_history && <PlanHistory history={query.data.plan_history} />}</div>;
   }
   const health = query.data.plan ? <PlanHealth plan={query.data.plan} /> : null;
@@ -189,7 +189,7 @@ export function ProjectGoals({ projectId, view = "overview" }: { projectId: stri
   return <section className="project-goals" aria-label="연결된 기획과 실제 Run">
     {health}
     <header className="pms-panel__head"><h2>연결된 기획 · {context.goal_total}개</h2><span className="pms-hint">조회 <time dateTime={context.observed_at}>{when(context.observed_at)}</time></span></header>
-    <p className="pms-hint">Run은 서버에 기록된 상태입니다. 에이전트 프로세스의 생존이나 목표 성공을 별도로 보증하지 않아요.</p>
+    <p className="pms-hint">Run은 연결된 세션의 서버 기록이며 이전 목표의 실행이 포함될 수 있습니다. 현재 목표의 실행 귀속이나 프로세스 생존을 별도로 보증하지 않아요.</p>
     {context.goals.map((goal) => <Goal key={goal.session_id} goal={goal} />)}
     {context.goals_truncated && <p className="pms-hint">최근 갱신된 12개 기획만 표시합니다.</p>}
   </section>;
