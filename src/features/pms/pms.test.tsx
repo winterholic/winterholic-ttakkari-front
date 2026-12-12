@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { PmsMilestone, PmsProject, PmsTask } from "../../api/types";
-import { FEATURES, moreFeatures } from "../../shell/features";
+import { FEATURES, featureAt, moreFeatures } from "../../shell/features";
 import { addDays, diffDays, dueText, rangeText, shortDate, todayStr } from "./dates";
 import { toCsv, taskRows, EXPORT_HEADER } from "./export";
 import { DAY_W, barOf, chartRange, dayMarks, dragDates, monthMarks, snapDays } from "./ganttMath";
@@ -72,10 +72,12 @@ const wrap = (ui: React.ReactNode, at = "/pms") => {
 };
 
 describe("진입점", () => {
-  it("PMS·WBS 가 기능 목록과 모바일 더보기에 모두 있다", () => {
+  it("Projects가 단일 진입점이며 기존 WBS 주소는 같은 기능으로 인식된다", () => {
     expect(FEATURES.find((f) => f.root === "pms")?.to).toBe("/pms");
-    expect(FEATURES.find((f) => f.root === "wbs")?.to).toBe("/wbs");
-    expect(moreFeatures().map((f) => f.root)).toEqual(expect.arrayContaining(["pms", "wbs"]));
+    expect(FEATURES.find((f) => f.root === "wbs")).toBeUndefined();
+    expect(featureAt("/wbs/p1/table")?.to).toBe("/pms");
+    expect(featureAt("/pms/p1/plan")?.label).toBe("Projects");
+    expect(moreFeatures().map((f) => f.root)).toEqual(expect.arrayContaining(["pms"]));
   });
 });
 
@@ -195,7 +197,7 @@ describe("프로젝트 목록 화면", () => {
     wrap(<ProjectList base="pms" />);
     const link = await screen.findByRole("link", { name: /웹 리뉴얼/ });
     expect(link.getAttribute("href")).toBe("/pms/p1");
-    expect(within(link).getByText("40%")).toBeTruthy();
+    expect(within(link).getByText("계획 40%")).toBeTruthy();
     expect(within(link).getByText("지연 1")).toBeTruthy();
     expect(within(link).getByText("이슈 2")).toBeTruthy();
     fireEvent.click(link);
@@ -205,7 +207,7 @@ describe("프로젝트 목록 화면", () => {
     h.listPmsProjects.mockResolvedValue({ projects: [] });
     wrap(<ProjectList base="wbs" />);
     expect(await screen.findByText("아직 프로젝트가 없어요")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "WBS" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "WBS · 상세 계획" })).toBeTruthy();
   });
   it("새 프로젝트: 이름이 없으면 막고, 기본 단계와 함께 만든다", async () => {
     h.listPmsProjects.mockResolvedValue({ projects: [] });
