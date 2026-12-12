@@ -598,7 +598,7 @@ export function Missions() {
                 <td data-label="문제 · 다음 행동"><span>{needs.issue || "현재 보고된 문제 없음"}</span><strong>{needs.nextAction}</strong></td>
               </tr>;
             })}</tbody></table></div>}
-        <p className="kb-note mission-list-scope">목록의 도서관 적재는 `counts.imported` 미션 누계입니다. 마지막 회차 수치와 섞지 않습니다.</p>
+        <p className="kb-note mission-list-scope">도서관 누적 적재는 미션 전체 기간의 합계예요. 마지막 회차 수치와는 따로 셉니다.</p>
         {list.hasNextPage && <Button busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>이전 수집 더 불러오기</Button>}
       </>}
     </section>}
