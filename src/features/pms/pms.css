@@ -409,3 +409,12 @@
 .pms-board__tabs .tk-tab[aria-selected="true"] .pms-board__tabcount { color: var(--tk-color-text-primary); }
 .pms-cols[data-compact] { display: block; overflow: visible; scroll-snap-type: none; padding-bottom: 0; }
 .pms-cols[data-compact] > .pms-col { flex: none; }
+
+/* AI-native project context: readable in the existing responsive overview. */
+.project-goals { display: grid; gap: var(--tk-space-3); min-width: 0; }
+.project-goal { min-width: 0; overflow-wrap: anywhere; }
+.project-goal .pms-lead { white-space: pre-wrap; }
+.project-goal__detail { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-default); padding-block: var(--tk-space-3); }
+.project-goal__detail > summary { cursor: pointer; font-weight: var(--tk-font-weight-medium); font-size: var(--tk-font-size-sm); }
+.project-goal__detail[open] > summary { margin-bottom: var(--tk-space-3); }
+.project-goal__evidence { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
