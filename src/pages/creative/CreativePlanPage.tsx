@@ -1074,21 +1074,24 @@ export function CreativePlanNewPage() {
   const projects = useQuery({ queryKey: ["creative"], queryFn: creativeList });
   return (
     <div className="tk-screen">
-      <PageHeader title="제작 워크스페이스" />
+      <PageHeader
+        title="제작 워크스페이스"
+        actions={(
+          <nav className="cw-nav" aria-label="바로 가기">
+            <Link className="tk-button tk-button--ghost tk-button--sm" to="/creative/records">제작 기록</Link>
+            <Link className="tk-button tk-button--ghost tk-button--sm" to="/creative/legacy">기존 편집기</Link>
+          </nav>
+        )}
+      />
       <div className="tk-screen__body"><div className="tk-container creative-plan">
-        <nav className="cw-nav" aria-label="바로 가기">
-          <Link className="tk-button" to="/creative/records">제작 기록</Link>
-          <Link className="tk-button" to="/creative/legacy">기존 프로젝트 편집기</Link>
-        </nav>
-
         <IntentWorkspace />
 
         <section aria-labelledby="my-plans-title">
           <div className="creative-section-heading"><h2 id="my-plans-title">제작 계획</h2><span>장면 검토부터 렌더·결과 검사까지</span></div>
           {plans.isPending && <p role="status">계획을 불러오는 중</p>}
           {plans.isError && <p className="tk-error" role="alert">{errorLine(plans.error)} <Button onClick={() => void plans.refetch()}>다시 불러오기</Button></p>}
-          {plans.data?.length === 0 && <div className="tk-empty tk-empty--boxed"><h3>아직 계획이 없어요</h3><p>의도를 입력하고 계획을 만들면 여기에 나타나요.</p></div>}
-          <div className="creative-projects">{plans.data?.map((plan) => <Link key={plan.id} className="creative-project" to={`/creative/plan/${plan.id}`}>
+          {plans.data?.length === 0 && <p className="creative-hint">아직 계획이 없어요. 의도를 입력하고 계획을 만들면 여기에 나타나요.</p>}
+          <div className="creative-projects creative-projects--rows">{plans.data?.map((plan) => <Link key={plan.id} className="creative-project" to={`/creative/plan/${plan.id}`}>
             <div><strong>{plan.name}</strong><span>{plan.duration.planned_seconds == null ? "길이 확인 필요" : formatSeconds(plan.duration_check?.total_seconds ?? plan.duration.planned_seconds)} · 장면 {plan.scenes.length}개 · {plan.approval?.revision === plan.revision ? "승인됨" : "검토 중"}</span></div>
           </Link>)}</div>
         </section>
@@ -1098,7 +1101,7 @@ export function CreativePlanNewPage() {
           {projects.isPending && <p role="status">프로젝트를 불러오는 중</p>}
           {projects.isError && <p className="tk-error" role="alert">{errorLine(projects.error)} <Button onClick={() => void projects.refetch()}>다시 불러오기</Button></p>}
           {projects.data?.length === 0 && <p className="creative-hint">기존 편집기 프로젝트가 없습니다.</p>}
-          <div className="creative-projects">{projects.data?.map((project: CreativeProject) => <Link key={project.id} className="creative-project" to={`/creative/${project.id}`}>
+          <div className="creative-projects creative-projects--rows">{projects.data?.map((project: CreativeProject) => <Link key={project.id} className="creative-project" to={`/creative/${project.id}`}>
             <div><strong>{project.name}</strong><span>{clock(project.duration)} · 장면 {project.scenes.length}개 · {project.render_jobs.some((job) => job.status === "succeeded") ? "완성 영상 있음" : "제작 중"}</span></div>
           </Link>)}</div>
         </section>

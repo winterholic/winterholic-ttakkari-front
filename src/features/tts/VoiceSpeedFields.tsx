@@ -7,7 +7,8 @@ import { pickVoice } from "./useTtsAvailability";
 const voiceLabel = (v: TtsVoice) => [v.name, v.gender === "female" ? "여성" : v.gender === "male" ? "남성" : null].filter(Boolean).join(" · ");
 
 /** 음성 종류와 속도. TTS 페이지와 설정 화면이 같은 저장값(ttsPrefs)을 읽고 쓴다. */
-export function VoiceSpeedFields({ voices, disabled }: { voices: TtsVoice[]; disabled?: boolean }) {
+/** inline 이면 속도 선택이 칸 폭 대신 내용 폭이라 한 줄 조작 행에 놓을 수 있다(TTS 화면). 설정 화면은 기본(전체 폭)을 쓴다. */
+export function VoiceSpeedFields({ voices, disabled, inline }: { voices: TtsVoice[]; disabled?: boolean; inline?: boolean }) {
   const id = useId();
   const prefs = useTtsPrefs();
   const voice = pickVoice(voices, prefs.voice) ?? voices[0]?.id ?? "";
@@ -28,7 +29,7 @@ export function VoiceSpeedFields({ voices, disabled }: { voices: TtsVoice[]; dis
       </div>
       <div className="tk-field">
         <span className="tk-label" id={`${id}-speed`}>속도</span>
-        <div className="tk-segmented tk-segmented--block" role="radiogroup" aria-labelledby={`${id}-speed`}>
+        <div className={inline ? "tk-segmented" : "tk-segmented tk-segmented--block"} role="radiogroup" aria-labelledby={`${id}-speed`}>
           {SPEED_OPTIONS.map((s) => (
             <label key={s}>
               <input type="radio" name={`${id}-speed-radio`} checked={speed === s} disabled={disabled} onChange={() => setTtsPrefs({ speed: s })} />

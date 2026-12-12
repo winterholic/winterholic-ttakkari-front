@@ -40,7 +40,7 @@ export function TtsPage() {
               title={a.reason === "disabled" ? "음성 기능이 꺼져 있어요" : PREPARING_TITLE}
               actions={<button className="tk-button" type="button" disabled={q.isFetching} onClick={() => void q.refetch()}><Icon name="retry" />다시 확인</button>}
             >
-              {a.reason === "disabled" ? reasonText("disabled") : NOT_DEPLOYED_TEXT}
+              {a.reason === "disabled" ? "서버 설정에서 음성 기능을 켜면 이 화면에서 바로 쓸 수 있어요." : NOT_DEPLOYED_TEXT}
             </EmptyState>
           )}
           {a?.state === "preparing" && (
@@ -144,13 +144,13 @@ function TtsWorkspace({ voices, status }: { voices: TtsVoice[]; status?: TtsStat
   const g = gen.state;
   return (
     <>
-      <form className="tk-section" onSubmit={onSubmit} aria-label="음성 만들기">
+      <form className="tk-section tts-compose" onSubmit={onSubmit} aria-label="음성 만들기">
         <div className="tk-field">
           <label className="tk-label" htmlFor={`${id}-text`}>읽을 글</label>
           <textarea
             id={`${id}-text`}
             className="tk-textarea tts-text"
-            rows={6}
+            rows={5}
             value={text}
             maxLength={maxTextChars}
             placeholder="음성으로 만들 글을 붙여 넣거나 적어 주세요."
@@ -158,15 +158,20 @@ function TtsWorkspace({ voices, status }: { voices: TtsVoice[]; status?: TtsStat
             onChange={(e) => setText(e.target.value)}
             aria-describedby={`${id}-count`}
           />
-          <p className="tk-help tts-count" id={`${id}-count`}>{text.length.toLocaleString("ko-KR")} / {maxTextChars.toLocaleString("ko-KR")}자</p>
+          <p className="tk-help tts-count" id={`${id}-count`}>
+            {!trimmed && <span className="tts-count__need">글을 적으면 음성을 만들 수 있어요</span>}
+            <span>{text.length.toLocaleString("ko-KR")} / {maxTextChars.toLocaleString("ko-KR")}자</span>
+          </p>
         </div>
-        <VoiceSpeedFields voices={voices} disabled={busy} />
-        <div className="tk-button-group">
-          {busy ? (
-            <button className="tk-button" type="button" onClick={gen.cancel}><Icon name="x" />취소</button>
-          ) : (
-            <button className="tk-button tk-button--primary" type="submit" aria-disabled={!trimmed || undefined}><Icon name="volume" />음성 만들기</button>
-          )}
+        <div className="tts-controls">
+          <VoiceSpeedFields voices={voices} disabled={busy} inline />
+          <div className="tts-controls__go">
+            {busy ? (
+              <button className="tk-button" type="button" onClick={gen.cancel}><Icon name="x" />취소</button>
+            ) : (
+              <button className="tk-button tk-button--primary" type="submit" aria-disabled={!trimmed || undefined}><Icon name="volume" />음성 만들기</button>
+            )}
+          </div>
         </div>
 
         {g.phase === "submitting" && (
@@ -192,17 +197,17 @@ function TtsWorkspace({ voices, status }: { voices: TtsVoice[]; status?: TtsStat
           <div className="tk-section__head"><h2 className="tk-section__title">재생</h2></div>
           <div className="tts-player" data-phase={player.phase}>
             <div className="tts-player__controls">
-              {player.phase === "playing" && <button className="tk-button" type="button" onClick={() => ttsPlayer.pause()}><Icon name="pause" />일시정지</button>}
-              {player.phase === "paused" && <button className="tk-button" type="button" onClick={() => ttsPlayer.resume()}><Icon name="play" />이어서 듣기</button>}
+              {player.phase === "playing" && <button className="tk-button tk-button--primary" type="button" onClick={() => ttsPlayer.pause()}><Icon name="pause" />일시정지</button>}
+              {player.phase === "paused" && <button className="tk-button tk-button--primary" type="button" onClick={() => ttsPlayer.resume()}><Icon name="play" />이어서 듣기</button>}
               {player.phase === "blocked" && <button className="tk-button tk-button--primary" type="button" onClick={() => ttsPlayer.resume()}><Icon name="play" />다음 문장 듣기 (터치)</button>}
               {(player.phase === "idle" || player.phase === "error") && (
-                <button className="tk-button" type="button" onClick={() => { ttsPlayer.unlock(); playJob(job); }}><Icon name="play" />{player.phase === "error" ? "다시 듣기" : "처음부터 듣기"}</button>
+                <button className="tk-button tk-button--primary" type="button" onClick={() => { ttsPlayer.unlock(); playJob(job); }}><Icon name="play" />{player.phase === "error" ? "다시 듣기" : "처음부터 듣기"}</button>
               )}
               {player.phase === "loading" && <span className="tk-status tk-status--agent" role="status"><span className="tk-spinner tk-spinner--xs" aria-hidden />소리를 불러오는 중이에요.</span>}
               {(player.phase === "playing" || player.phase === "paused" || player.phase === "blocked") && (
-                <button className="tk-button" type="button" onClick={() => ttsPlayer.stop(OWNER)}><Icon name="stop" />중지</button>
+                <button className="tk-button tk-button--ghost" type="button" onClick={() => ttsPlayer.stop(OWNER)}><Icon name="stop" />중지</button>
               )}
-              <button className="tk-button" type="button" disabled={!job.audio_full_url || downloading} aria-busy={downloading || undefined} onClick={() => void download()}>
+              <button className="tk-button tk-button--ghost" type="button" disabled={!job.audio_full_url || downloading} aria-busy={downloading || undefined} onClick={() => void download()}>
                 <Icon name="download" />다운로드
               </button>
             </div>
@@ -250,8 +255,8 @@ function TtsWorkspace({ voices, status }: { voices: TtsVoice[]; status?: TtsStat
                       </span>
                     </span>
                     <span className="tk-list__end">
-                      <button className="tk-icon-button tk-icon-button--sm" type="button" aria-label={`${r.text.slice(0, 20)} 다시 듣기`} disabled={busy} onClick={() => reuse(r)}>
-                        <Icon name="play" />
+                      <button className="tk-button tk-button--sm" type="button" aria-label={`${r.text.slice(0, 20)} 다시 듣기`} disabled={busy} onClick={() => reuse(r)}>
+                        <Icon name="play" /><span>다시 듣기</span>
                       </button>
                       <button className="tk-icon-button tk-icon-button--sm" type="button" aria-label={`${r.text.slice(0, 20)} 목록에서 지우기`} onClick={() => removeRecent(r.jobId)}>
                         <Icon name="trash" />

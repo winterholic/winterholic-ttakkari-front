@@ -385,7 +385,14 @@ function AppCard({ app, locked, onStart, onStop, onSmoke, onUpdate, onGoto }: {
 
 type Confirm = { kind: "stop"; app: ArtcraftApp } | { kind: "smoke-full" } | null;
 
-export function AppsTab({ data, onGoto }: { data: ArtcraftOverview; onGoto: (tab: "bugs" | "agent", key: string) => void }) {
+export function AppsTab({ data: raw, onGoto }: { data: ArtcraftOverview; onGoto: (tab: "bugs" | "agent", key: string) => void }) {
+  // 응답에서 목록·확인 정보가 빠져도(부분 응답) 화면이 죽지 않게 빈 값으로 채운다.
+  const data: ArtcraftOverview = {
+    ...raw,
+    apps: Array.isArray(raw?.apps) ? raw.apps : [],
+    jobs: Array.isArray(raw?.jobs) ? raw.jobs : [],
+    remote: raw?.remote ?? { checked_at: null, attempted_at: null, error: null, checking: false },
+  };
   const qc = useQueryClient();
   const [jobId, setJobId] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);

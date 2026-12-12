@@ -13,7 +13,7 @@ export function GamePage() {
     <div className="tk-screen">
       <PageHeader title={game.data?.name ?? "게임"} meta={game.data ? `${engineLabel(game.data.engine_id)} · ${game.data.slug}` : undefined} />
       <div className="tk-screen__body">
-        <div className="tk-container tk-container--md">
+        <div className="tk-container">
           <GameCockpit gameId={id} />
         </div>
       </div>

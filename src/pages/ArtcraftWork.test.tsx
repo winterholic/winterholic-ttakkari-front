@@ -98,16 +98,29 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-it("허브: 묶음 아래 범주 카드, 성숙도, 담당 앱, 관리 링크를 보인다", async () => {
+it("허브: 묶음 아래 범주 타일, 예외 성숙도만 배지, 담당 앱은 title, 관리 링크를 보인다", async () => {
   mount("/artcraft");
   expect(await screen.findByRole("heading", { name: "이미지" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "문서" })).toBeTruthy();
   const pdf = screen.getByRole("link", { name: /PDF 편집/ });
   expect(pdf.getAttribute("href")).toBe("/artcraft/c/pdf");
-  expect(within(pdf).getByText("기본 작업 가능")).toBeTruthy();
-  expect(within(pdf).getByText("PdfCraft")).toBeTruthy();
+  // 바로 쓸 수 있는 범주는 배지를 생략하고(예외만 표시), 담당 앱은 범주 화면에 있다.
+  expect(within(pdf).queryByText("기본 작업 가능")).toBeNull();
+  expect(pdf.getAttribute("title")).toBe("PdfCraft");
   expect(within(screen.getByRole("link", { name: /사진 편집/ })).getByText("제한적")).toBeTruthy();
   expect(screen.getByRole("link", { name: /관리/ }).getAttribute("href")).toBe("/artcraft/manage");
+});
+
+it("허브: 응답에서 배열 필드가 빠져도 크래시 없이 그린다(부분 응답)", async () => {
+  h.tasks.mockResolvedValue({});
+  h.outputs.mockResolvedValue({ has_more: false });
+  h.catalog.mockResolvedValue({ ...catalog(), sections: [{ id: "doc", title: "문서" }], categories: [{ ...category({ id: "pdf", title: "PDF 편집" }), apps: undefined, maturity: undefined }] });
+  mount("/artcraft");
+  expect(await screen.findByRole("heading", { name: "문서" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "최근 작업물" })).toBeNull();
+  h.catalog.mockResolvedValue({ ...catalog(), sections: undefined });
+  mount("/artcraft");
+  expect((await screen.findAllByRole("link", { name: /관리/ })).length).toBeGreaterThan(0);
 });
 
 it("허브: 진행 중 작업과 최근 작업물을 띄운다", async () => {

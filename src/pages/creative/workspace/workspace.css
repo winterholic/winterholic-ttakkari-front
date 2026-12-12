@@ -6,6 +6,8 @@
   .cw__side { position: sticky; top: var(--tk-space-4); }
 }
 .cw-step { display: flex; flex-direction: column; gap: var(--tk-space-4); }
+.cw-step--flat { gap: var(--tk-space-3); }
+.cw-next__actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--tk-space-1); }
 .cw-step__head, .cw-group__head, .cw-proposal__head { display: flex; align-items: center; gap: var(--tk-space-2); flex-wrap: wrap; }
 .cw-step__head h2, .cw-group__head h3, .cw-proposal__head h3, .cw-output > h3, .cw-next > h3 { margin: 0; font-size: var(--tk-font-size-lg); }
 .cw-proposal__head { justify-content: space-between; }
@@ -13,14 +15,22 @@
 .cw-hint { margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); line-height: var(--tk-font-line-height-normal); overflow-wrap: anywhere; }
 .cw-hint > .tk-icon { vertical-align: text-bottom; }
 
-/* 조건 선택 */
+/* 조건 선택: 카드 안 카드 대신 라벨-값 행. 행 사이는 가는 선, 값은 오른쪽(좁으면 아래)에 둔다 */
 .cw-picker { display: flex; flex-direction: column; gap: var(--tk-space-3); }
-.cw-dim { display: flex; flex-direction: column; gap: var(--tk-space-2); padding: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-default); border-radius: var(--tk-radius-md); }
-.cw-dim__head { display: flex; align-items: center; gap: var(--tk-space-2); flex-wrap: wrap; }
-.cw-dim__head > .tk-button { margin-left: auto; }
-.cw-dim__hint, .cw-dim__empty { margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.cw-picker > .cw-dim:first-child { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
+.cw-dim { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--tk-space-3); row-gap: var(--tk-space-2); align-items: center; padding-block: var(--tk-space-2); border-bottom: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
+.cw-dim__head { display: contents; }
+.cw-dim__title { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--tk-space-2); min-width: 0; }
+.cw-dim__hint { margin: 0; color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.cw-dim__selected, .cw-dim__options { grid-column: 1 / -1; }
+@container creative-content (min-width: 40rem) {
+  .cw-dim { grid-template-columns: 14rem minmax(0, 1fr) auto; }
+  .cw-dim__title { flex-direction: column; row-gap: 0; }
+  .cw-dim__head > .tk-button { grid-column: 3; grid-row: 1; }
+  .cw-dim__selected { grid-column: 2; grid-row: 1; }
+  .cw-dim__options { grid-column: 1 / -1; grid-row: 2; }
+}
 .cw-dim__selected { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); }
-.cw-dim__options { padding-top: var(--tk-space-1); border-top: var(--tk-border-width-hairline) dashed var(--tk-color-border-default); }
 /* 출처: 확정은 실선·채움, 문장에서 읽음은 점선, AI 추론은 점선과 에이전트 색 */
 .cw-cond { height: auto; min-height: var(--tk-component-chip-height); flex-wrap: wrap; row-gap: var(--tk-space-0-5); padding-block: var(--tk-space-1); }
 .cw-cond[data-origin="user_confirmed"] { background: var(--tk-color-surface-brand-subtle); border: var(--tk-border-width-hairline) solid var(--tk-color-border-strong); }
@@ -95,6 +105,5 @@
   .cw-proposal__list > li > span { text-align: start; }
   .cw-field-free { flex-wrap: wrap; }
   .cw-field-free > .tk-input { flex-basis: 100%; }
-  .cw-nav > .tk-button { flex: 1 1 auto; }
 }
 @media (pointer: coarse) { .cw-cond__action { min-height: var(--tk-size-touch-target-min); } }

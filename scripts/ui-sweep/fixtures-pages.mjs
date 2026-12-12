@@ -87,8 +87,9 @@ const CATS = [
   ['cad', '도면·3D', '도면', 'experimental', ['FreeCAD']],
 ];
 const SECTIONS = ['이미지', '영상·소리', '문서', '도면'];
+const CAT_ICON = { photo: 'image', vector: 'pen-tool', ui: 'smartphone', layout: 'layout', video: 'film', motion: 'sparkles', audio: 'music', pdf: 'file-pdf', doc: 'file-text', slides: 'presentation', sheet: 'sheet', cad: 'ruler' };
 const category = ([id, title, section, level, apps]) => ({
-  id, section, title, tagline: `${title} 작업을 말로 시켜요`, icon: 'image', maturity: { level, label: level === 'ready' ? '바로 쓸 수 있어요' : level === 'limited' ? '일부 제한' : '실험 중', summary: '검증된 범위 안에서 동작해요.' },
+  id, section, title, tagline: `${title} 작업을 말로 시켜요`, icon: CAT_ICON[id] ?? 'image', maturity: { level, label: level === 'ready' ? '바로 쓸 수 있어요' : level === 'limited' ? '일부 제한' : '실험 중', summary: '검증된 범위 안에서 동작해요.' },
   apps: apps.map((a) => ({ app: a.toLowerCase(), title: a, role: '주 작업 앱', installed: a !== 'Blender' })), can: ['파일을 올리면 결과 파일을 돌려줘요', '여러 번 고쳐 달라고 할 수 있어요'], cannot: ['원본을 직접 덮어쓰지 않아요'],
   accepts: ['png', 'jpg', 'pdf'], outputs: ['png', 'pdf'], templates: [{ id: `${id}-t1`, title: '기본 정리', prompt: '올린 파일을 깔끔하게 정리해 줘', example: '배경을 지우고 크기를 맞춰 줘', min_files: 1, apps: apps.map((a) => a.toLowerCase()), options: [{ id: 'size', label: '크기', default: 'm', choices: [{ value: 's', label: '작게' }, { value: 'm', label: '보통' }] }] }],
 });
@@ -102,7 +103,17 @@ const acOut = (i) => ({
   id: `aco${i}`, workspace_id: 'fixture', session_id: 'acs3', run_id: 'acr3', filename: i === 2 ? `${LONG_KO}_${LONG_ID}.png` : `결과물-${i}.png`, mime_type: 'image/png', kind: 'image', source: 'agent', area: 'files', rel_path: `out/result-${i}.png`, storage_mode: 'copy', size_bytes: 120000 * i,
   sha256: '0', preview_status: 'not_required', preview_mime: null, preview_error: null, export_policy: 'allow', downloadable: true, retention_until: null, created_at: ago(30 * i),
 });
+const acApp = (app, title, over = {}) => ({
+  app, title, domain: `${app}.example.test`, site_status: 'ok', installed: { release: '1.4.0', cli_ok: true, cli_version: `${app} 1.4.0`, bundle_installed: true, source_build: null }, latest: { tag: 'v1.4.0', update_available: false, checked_at: ago(30) },
+  smoke: { ts: ago(60), source: 'ttakkari', error: null, passed: 12, total: 12, failed: [], mcp: { ok: true, tools: 24 }, mcp_flow: { ok: true, calls: 6 }, gui: { started: true, inspect: true, screenshot: true } },
+  mcp: { ok: true, tool_count: 24, ms: 120, error: null }, gui: { running: false, listening: false, port: null, transport: 'none' }, auth: { mode: 'none', label: '인증 없음', protected: false }, healthy: true, known_bugs: [], ...over,
+});
 function artcraft(p, method, q) {
+  if (p === 'artcraft/apps') return { generated_at: ago(2), stale: false, error: null, apps: [acApp('krita', 'Krita', { gui: { running: true, listening: true, port: 7701, transport: 'tcp' } }), acApp('inkscape', 'Inkscape'), acApp('kdenlive', 'Kdenlive', { healthy: false, latest: { tag: 'v1.5.0', update_available: true, checked_at: ago(30) } }), acApp('audacity', 'Audacity')], remote: { checked_at: ago(10), attempted_at: ago(10), error: null, checking: false }, jobs: [] };
+  if (p === 'artcraft/bugs') return { bugs: [], summary: {}, updated_at: ago(5) };
+  if (p === 'artcraft/agent-config') return { servers: [], config: '', paths: [] };
+  const am = p.match(/^artifacts\/((?:aco|acin)\d+)$/);
+  if (am) return { ...acOut(Number(am[1].replace(/\D/g, '')) || 1), id: am[1] };
   if (p === 'artcraft/catalog') return catalog;
   if (p === 'artcraft/tasks') { const c = q.get('category'); const items = acTasks.filter((t) => !c || t.category === c); return { items: q.get('state') === 'active' ? items.filter((t) => ['queued', 'running'].includes(t.state)) : items }; }
   const t = p.match(/^artcraft\/tasks\/([^/]+)$/);
@@ -345,6 +356,7 @@ const games = [
 function gamesFx(p) {
   if (p === 'games') return games;
   let m = p.match(/^games\/([^/]+)$/); if (m) return games.find((g) => g.id === m[1]) ?? games[0];
+  m = p.match(/^games\/([^/]+)\/play$/); if (m) return { url: `http://127.0.0.1:5409/__game/${m[1]}.html`, origin: 'http://127.0.0.1:5409', expires_at: ago(-30), build_id: 'b1', build_seq: 7, bundle_sha256: 'b'.repeat(64), frame_ancestors: [], sandbox: 'allow-scripts' };
   m = p.match(/^games\/([^/]+)\/builds$/); if (m) return [gameBuild('b1', 7, 'succeeded'), gameBuild('b0', 6, 'failed')];
   m = p.match(/^games\/([^/]+)\/(versions|requests)$/); if (m) return [];
   return undefined;

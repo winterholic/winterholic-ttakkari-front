@@ -1,5 +1,6 @@
 // Populated, synthetic reverse and creative-list states for layout checks.
 // No real repository, account, media or network is needed.
+import { creative } from './fixtures-creative.mjs';
 const now = '2026-12-01T00:00:00Z';
 const long = '좁은 화면에서 긴 경로와 비교 증거를 검증합니다. ';
 const path = 'src/features/very-long-directory-name-without-spaces/very-long-implementation-file-name.ts';
@@ -9,7 +10,7 @@ const detail = { ...base, stages: [{ key: 'request', label: '요청 접수', sta
 export function reverseCreative(pathname) {
   if (pathname === 'reverse') return { items: [base] };
   if (pathname === 'reverse/fixture-reverse') return detail;
-  if (pathname === 'creative/v2/plans') return [];
-  if (pathname === 'creative/records') return { items: [], total: 0, counts: { g0: 0, v1: 0, lab: 0 }, kinds: [], engines: [], lab: { configured: false, available: false, skipped: [] }, skipped: [] };
+  const cr = creative(pathname);
+  if (cr !== undefined) return cr;
   return undefined;
 }
