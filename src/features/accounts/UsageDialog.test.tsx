@@ -50,7 +50,12 @@ function renderUsage(value: AccountUsage = account) {
 
 it("Codex 카드에 주간 자동 활성화 예약과 제어를 표시한다", async () => {
   renderUsage({ ...account, id: "cx", engine: "codex", name: "내 Codex" });
+  const details = await screen.findByRole("button", { name: "내 Codex 자동 관리 상세" });
+  expect(details.getAttribute("aria-expanded")).toBe("false");
+  expect(api.subscriptionState).not.toHaveBeenCalled();
+  fireEvent.click(details);
   expect(await screen.findByRole("switch", { name: "내 Codex 주간 자동 활성화" })).toBeTruthy();
+  expect(details.getAttribute("aria-expanded")).toBe("true");
   expect(screen.getByRole("button", { name: "지금 활성화" })).toBeTruthy();
 });
 
@@ -461,6 +466,7 @@ describe("UsageDialog Copilot 계정 잔여량", () => {
 it("Antigravity 카드에서 Gemini 주간 활성화를 제어한다", async () => {
   api.subscriptionState.mockResolvedValue({ provider: "antigravity", auto_enabled: false });
   renderUsage();
+  fireEvent.click(await screen.findByRole("button", { name: "Antigravity 자동 관리 상세" }));
   const toggle = await screen.findByRole("switch", { name: "Antigravity 주간 자동 활성화" });
   expect((toggle as HTMLInputElement).checked).toBe(false);
   expect(screen.getByText("Gemini 모델 그룹에 적용돼요.")).toBeTruthy();
@@ -472,5 +478,25 @@ it("Antigravity 예약을 지원하지 않는 서버에서도 사용량 카드�
   api.subscriptionState.mockRejectedValue(new ApiError(400, { code: "http_error", message: "Unsupported" }));
   renderUsage();
   expect(await screen.findByText("AI 크레딧 잔액: 0 크레딧")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Antigravity 자동 관리 상세" }));
+  await waitFor(() => expect(api.subscriptionState).toHaveBeenCalledWith("agy"));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Antigravity 주간 자동 활성화 관리" })).toBeNull());
+});
+
+
+it("자동 관리 상세는 선택한 계정만 마운트하고 다른 계정을 열면 이전 상세를 닫는다", async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mockAccounts([{ ...account, id: "cx", engine: "codex", name: "내 Codex" }, account]);
+  render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  const codex = await screen.findByRole("button", { name: "내 Codex 자동 관리 상세" });
+  const agy = await screen.findByRole("button", { name: "Antigravity 자동 관리 상세" });
+  expect(api.subscriptionState).not.toHaveBeenCalled();
+  fireEvent.click(codex);
+  await screen.findByRole("switch", { name: "내 Codex 주간 자동 활성화" });
+  expect(api.subscriptionState).toHaveBeenCalledWith("cx");
+  expect(api.subscriptionState).not.toHaveBeenCalledWith("agy");
+  fireEvent.click(agy);
+  await screen.findByRole("switch", { name: "Antigravity 주간 자동 활성화" });
+  expect(codex.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("switch", { name: "내 Codex 주간 자동 활성화" })).toBeNull();
 });

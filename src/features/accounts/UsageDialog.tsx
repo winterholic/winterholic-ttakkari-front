@@ -118,8 +118,9 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     queryKey: ["accounts", "usage", "list"],
     queryFn: accountUsageCached,
     enabled: open,
-    refetchInterval: open ? 120_000 : false,
+    refetchInterval: open && tab === "accounts" ? 120_000 : false,
   });
+  const [expandedSettings, setExpandedSettings] = useState<string | null>(null);
   const forceIds = useRef(new Set<string>());
   const qc = useQueryClient();
   const [subscriptionRefreshing, setSubscriptionRefreshing] = useState(new Set<string>());
@@ -130,7 +131,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       queryFn: () => accountUsageOne(id, forceIds.current.delete(id)),
       enabled: open,
       // 서버가 아직 읽는 중이라고 하면(시간 초과로 마지막 값을 받은 경우) 곧 다시 본다.
-      refetchInterval: (query: { state: { data?: AccountUsage } }) => (open ? (query.state.data?.refreshing ? 5_000 : 120_000) : false),
+      refetchInterval: (query: { state: { data?: AccountUsage } }) => (open && tab === "accounts" ? (query.state.data?.refreshing ? 5_000 : 120_000) : false),
     })),
   });
   const liveById = new Map(accountIds.map((id, i) => [id, live[i]]));
@@ -139,12 +140,15 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     queryKey: ["accounts", "qwen-usage"],
     queryFn: qwenUsage,
     enabled: open,
-    refetchInterval: open ? 120_000 : false,
+    refetchInterval: open && tab === "intake" ? 120_000 : false,
   });
   // 남은 시간 글자를 1분마다 다시 그린다.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setExpandedSettings(null);
+      return;
+    }
     const t = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(t);
   }, [open]);
@@ -301,6 +305,8 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                     const lq = liveById.get(a.id);
                     const loading = !!lq && !lq.data && lq.isFetching;
                     const failed = !!lq && lq.isError && !lq.isFetching;
+                    const settingsKey = `${g.pool}:${a.id}`;
+                    const settingsOpen = expandedSettings === settingsKey;
                     return (
                       <li key={a.id} aria-label={`${a.name} 사용량`} className="usage-card" data-engine={a.engine} data-off={!on || undefined} data-active={activeId === a.id || undefined}>
                         <div className="usage-card__head">
@@ -359,8 +365,19 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                           <p className="usage__note">AI 크레딧 잔액: {a.credits_balance == null ? (a.credits_error ?? (a.error ? "조회 실패" : "미측정")) : `${a.credits_balance} 크레딧`}</p>
                         )}
                         {a.engine === "codex" && a.reset_credits && <ResetRow account={a} now={now} onDone={() => refreshAccount(a.id)} />}
-                        {(a.engine === "codex" || a.engine === "antigravity") && <SubscriptionRow engine={a.engine} accountId={a.id} accountName={a.name} accountEnabled={on} active={open}
-                          onUpdated={() => { void lq?.refetch(); }} />}
+                        {(a.engine === "codex" || a.engine === "antigravity") && (
+                          <div className="usage-card__settings">
+                            <button type="button" className="tk-button tk-button--secondary tk-button--sm usage-card__settings-toggle"
+                              aria-expanded={settingsOpen} aria-label={`${a.name} 자동 관리 상세`}
+                              onClick={() => setExpandedSettings(settingsOpen ? null : settingsKey)}>
+                              <span aria-hidden="true">{settingsOpen ? "▾" : "▸"}</span> 자동 관리 상세
+                            </button>
+                            {settingsOpen && open && tab === "accounts" && (
+                              <SubscriptionRow engine={a.engine} accountId={a.id} accountName={a.name} accountEnabled={on} active
+                                onUpdated={() => { void lq?.refetch(); }} />
+                            )}
+                          </div>
+                        )}
                         {measured(a) && (
                           <p className="usage-card__foot">
                             {a.source ? (a.source === "api" ? (a.engine === "codex" ? "ChatGPT 사용량 기준" : "Claude 구독 사용량 기준") : SOURCE[a.source]) : ""}

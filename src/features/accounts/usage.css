@@ -122,3 +122,10 @@
   .qwen-usage__numbers--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (pointer: coarse) { .usage-card__refresh, .usage__bar > .tk-icon-button { min-width: var(--tk-size-touch-target-min); min-height: var(--tk-size-touch-target-min); } }
+
+
+/* Usage V2: keep the list compact; mount subscription settings only on demand. */
+.usage-card { gap: var(--tk-space-2); padding-block: var(--tk-space-2); }
+.usage-card__settings { display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; }
+.usage-card__settings-toggle { align-self: flex-start; min-width: 0; }
+.usage-card__settings-toggle > span { display: inline-block; margin-inline-end: var(--tk-space-1); }
