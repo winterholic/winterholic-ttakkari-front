@@ -335,7 +335,14 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
           {q.isError && <p className="tk-error" role="alert">{errorText(q.error).message}</p>}
           {q.data && !legacy && !queueEnabled && <p className="usage__note">자동 수집기가 꺼져 있어 마지막 관측값만 표시해요.</p>}
 
-          {groups.map((g) => {
+          {!legacy && q.data && open && tab === "accounts" && (
+            <CompactUsageAccounts rows={rows} now={now} queueEnabled={queueEnabled}
+              busyIds={subscriptionRefreshing} onRefresh={refreshAccount}
+              onUpdated={() => { void q.refetch(); }}
+              activeIds={{ personal: groups.find((g) => g.pool === "personal")?.rows.find((a) => usable(a, "personal"))?.id,
+                work: groups.find((g) => g.pool === "work")?.rows.find((a) => usable(a, "work"))?.id }} />
+          )}
+          {legacy && groups.map((g) => {
             const activeId = g.rows.find((a) => usable(a, g.pool))?.id;
             return (
               <section key={g.pool} className="usage__group" aria-label={g.title}>
@@ -479,6 +486,200 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       </div>
     </Dialog>
   );
+}
+
+
+const PROVIDERS: { id: AccountUsage["engine"]; label: string }[] = [
+  { id: "codex", label: "Codex" }, { id: "claude", label: "Claude" },
+  { id: "antigravity", label: "Antigravity" }, { id: "muse", label: "Muse Code" },
+  { id: "opencode", label: "OpenCode" }, { id: "copilot", label: "Copilot" },
+];
+
+type ViewStatus = "ready" | "limited" | "attention" | "off";
+const isOn = (a: AccountUsage, pool: AccountPool) => pool === "work" ? a.work_enabled : a.enabled;
+const viewRank = (a: AccountUsage, pool: AccountPool) => pool === "work" ? a.work_rank ?? a.rank : a.rank;
+const relevantWindows = (a: AccountUsage) => a.engine === "antigravity"
+  ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_")) : a.windows;
+function viewStatus(a: AccountUsage, pool: AccountPool, now: number): ViewStatus {
+  if (!isOn(a, pool)) return "off";
+  if (a.login === "expired" || a.login === "missing" || a.error || a.stale || a.execution_enabled === false ||
+      !measured(a) || (a.engine === "claude" && a.login !== "ok")) return "attention";
+  const valid = relevantWindows(a).filter((w) => w.state !== "unavailable" && (!w.resets_at || w.resets_at * 1000 > now));
+  if (a.cooldown_seconds > 0 || a.remaining_to_limit_percent === 0 || valid.some((w) => w.percent >= 100)) return "limited";
+  if (!valid.length && !Object.keys(a.quota_unlimited ?? {}).length) return "attention";
+  return "ready";
+}
+function pressure(a: AccountUsage, now: number): number {
+  const values = relevantWindows(a).filter((w) => w.state !== "unavailable" && (!w.resets_at || w.resets_at * 1000 > now)).map((w) => w.percent);
+  return a.stale || a.error || !values.length ? Infinity : Math.max(...values);
+}
+function nextReset(a: AccountUsage, now: number): number {
+  return Math.min(Infinity, ...a.windows.filter((w) => w.state !== "unavailable" && w.resets_at != null && w.resets_at * 1000 > now).map((w) => w.resets_at!));
+}
+function compactWindows(a: AccountUsage): UsageWindow[] {
+  const preferred = relevantWindows(a);
+  return preferred.length ? preferred.slice(0, 2) : a.windows.slice(0, 2);
+}
+
+function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onUpdated, activeIds }: {
+  rows: AccountUsage[]; now: number; queueEnabled: boolean; busyIds: Set<string>;
+  onRefresh: (id: string) => void; onUpdated: () => void; activeIds: Partial<Record<AccountPool, string>>;
+}) {
+  const [pool, setPool] = useState<AccountPool>("personal");
+  const [provider, setProvider] = useState("all");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("rank");
+  const [showOff, setShowOff] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const detailRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const inPool = rows.filter((a) => pool === "personal" || a.work_rank != null);
+  const counts = { ready: 0, limited: 0, attention: 0, off: 0 };
+  inPool.forEach((a) => { counts[viewStatus(a, pool, now)]++; });
+  const term = search.trim().toLocaleLowerCase();
+  const visible = inPool.filter((a) => {
+    const state = viewStatus(a, pool, now);
+    return (provider === "all" || a.engine === provider) &&
+      (!term || [a.name, a.plan ?? "", a.engine].some((x) => x.toLocaleLowerCase().includes(term))) &&
+      (status === "all" || state === status) && (showOff || status === "off" || state !== "off");
+  });
+  const compare = (a: AccountUsage, b: AccountUsage) => {
+    const diff = sort === "remaining" ? pressure(a, now) - pressure(b, now)
+      : sort === "reset" ? nextReset(a, now) - nextReset(b, now) : 0;
+    return diff || viewRank(a, pool) - viewRank(b, pool);
+  };
+  const selected = visible.find((a) => a.id === selectedId);
+  const closeDetail = () => {
+    setSelectedId(null);
+    setSettingsOpen(false);
+    openerRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!selectedId) return;
+    if (detailRef.current) {
+      detailRef.current.focus({ preventScroll: true });
+      detailRef.current.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [selectedId]);
+  const changePool = (value: AccountPool) => {
+    setPool(value); setSelectedId(null); setSettingsOpen(false);
+  };
+  return <div className="usage-compact">
+    <div className="usage-compact__scope" role="group" aria-label="계정 모드">
+      {(["personal", "work"] as const).map((mode) => <button key={mode} type="button"
+        className="tk-button tk-button--secondary tk-button--sm" aria-pressed={pool === mode}
+        onClick={() => changePool(mode)}>{mode === "personal" ? "개인" : "회사"} 계정 ({mode === "personal" ? rows.length : rows.filter((a) => a.work_rank != null).length})</button>)}
+    </div>
+    <div className="usage-compact__summary" role="group" aria-label="계정 상태 요약">
+      {([{ key: "ready", label: "사용 가능" }, { key: "limited", label: "한도 대기" },
+        { key: "attention", label: "확인 필요" }, { key: "off", label: "꺼짐" }] as const).map((item) =>
+        <button key={item.key} className="usage-compact__metric" type="button" aria-pressed={status === item.key}
+          onClick={() => { setStatus(status === item.key ? "all" : item.key); setSelectedId(null); setSettingsOpen(false); }}>
+          <span>{item.label}</span><strong>{counts[item.key]}</strong>
+        </button>)}
+    </div>
+    <div className="usage-compact__filters">
+      <label>계정 검색<input className="tk-input" type="search" value={search} placeholder="계정 이름, 요금제" onChange={(e) => setSearch(e.target.value)} /></label>
+      <label>공급자<select className="tk-input" value={provider} onChange={(e) => setProvider(e.target.value)}>
+        <option value="all">전체 공급자</option>{PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+      </select></label>
+      <label>보기 정렬<select className="tk-input" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <option value="rank">배정 우선순위</option><option value="remaining">잔여량 많은 순</option><option value="reset">초기화 임박순</option>
+      </select></label>
+    </div>
+    <div className="usage-compact__scope">
+      <label className="usage-compact__checkbox"><input type="checkbox" checked={showOff || status === "off"}
+        onChange={(e) => { setShowOff(e.target.checked); if (!e.target.checked && status === "off") setStatus("all"); }} /> 비활성 계정 표시</label>
+      <span className="usage__note">{visible.length} / {inPool.length}개 · 보기 정렬은 배정 순서를 바꾸지 않아요.</span>
+      {status !== "all" && <button className="tk-button tk-button--secondary tk-button--sm" type="button" onClick={() => setStatus("all")}>상태 필터 해제</button>}
+    </div>
+    {!visible.length && <p className="usage__note" role="status">조건에 맞는 계정이 없어요.</p>}
+    <div className="usage-compact__layout" data-detail={!!selected || undefined}>
+      <div className="usage-compact__groups">
+        {PROVIDERS.map((p) => {
+          const accounts = visible.filter((a) => a.engine === p.id).sort(compare);
+          if (!accounts.length) return null;
+          return <section className="usage__group" key={p.id} aria-label={p.label + " 계정"}>
+            <h3 className="usage__group-title">{p.label} <span className="usage__note">{accounts.length}개</span></h3>
+            <ol className="usage-compact__list" aria-label={p.label + " 사용량"}>
+              {accounts.map((a) => {
+                const state = viewStatus(a, pool, now);
+                const st = statusOf(a, activeIds[pool] === a.id, pool);
+                const text = state === "attention" && (a.login === "expired" || a.login === "missing") ? "로그인 필요"
+                  : state === "attention" && (st.tone === "success" || st.tone === "info") ? "확인 필요" : st.text;
+                const busy = !!a.refreshing || busyIds.has(a.id);
+                const windows = compactWindows(a);
+                return <li key={a.id} className="usage-compact__row" aria-label={a.name + " 사용량"} data-selected={selected?.id === a.id || undefined}>
+                  <div className="usage-compact__head">
+                    <span className="usage-card__rank" aria-label={viewRank(a, pool) + "순위"}>{viewRank(a, pool)}</span>
+                    <div className="usage-card__title"><span className="usage-card__name">{a.name}</span>
+                      <span className="usage-card__sub">{a.plan || p.label}{a.work_rank != null && pool === "personal" ? " · 회사 겸용" : ""}</span></div>
+                    <span className={"tk-badge" + (state === "attention" || state === "limited" ? " tk-badge--warning" : state === "ready" ? " tk-badge--success" : "")}>{busy ? "갱신 중" : text}</span>
+                    <button className="tk-icon-button tk-icon-button--sm usage-card__refresh" type="button"
+                      aria-label={a.name + " 사용량 새로고침"} disabled={!queueEnabled || busy} aria-busy={busy || undefined}
+                      onClick={() => onRefresh(a.id)}><Icon name="retry" /></button>
+                    <button className="tk-button tk-button--secondary tk-button--sm" type="button"
+                      aria-label={a.name + " 사용량 상세"} aria-expanded={selected?.id === a.id}
+                      onClick={(e) => { if (selected?.id === a.id) closeDetail(); else {
+                        openerRef.current = e.currentTarget; setSelectedId(a.id); setSettingsOpen(false);
+                      } }}>상세</button>
+                  </div>
+                  <div className="usage-compact__windows">
+                    {windows.map((w) => <CompactWindow key={w.key} w={w} now={now} stale={a.stale || !!a.error}
+                      remaining={a.engine === "antigravity" || a.source === "copilot_sdk"} />)}
+                    {!windows.length && <span className="usage__note">{Object.keys(a.quota_unlimited ?? {}).length ? "무제한 한도 있음" : "사용량 미관측"}</span>}
+                  </div>
+                  <div className="usage-compact__foot"><span>{a.updated_at ? "관측 " + ago(a.updated_at, now) : "관측 없음"}</span>
+                    {a.windows.length > windows.length && <span>외 {a.windows.length - windows.length}개 한도</span>}
+                    {state === "attention" && <span>상세에서 확인</span>}</div>
+                </li>;
+              })}
+            </ol>
+          </section>;
+        })}
+      </div>
+      {selected && <aside ref={detailRef} tabIndex={-1} className="usage-compact__detail" aria-label={selected.name + " 상세 정보"}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDetail(); } }}>
+        <div className="usage-compact__head"><strong className="usage-card__name">{selected.name}</strong>
+          <button className="tk-icon-button tk-icon-button--sm" type="button" aria-label="계정 상세 닫기" onClick={closeDetail}><Icon name="x" /></button></div>
+        <p className="usage__note">{selected.plan || selected.engine} · {pool === "personal" ? "개인" : "회사"} {viewRank(selected, pool)}순위</p>
+        <p className="usage__note">인증: {selected.login === "ok" ? "정상" : selected.login === "expired" || selected.login === "missing" ? "로그인 필요" : "미확인"} · 계정 상한 {selected.max_used_percent}%</p>
+        {selected.execution_enabled === false && <p className="usage__note">실행 검증 전</p>}
+        <p className="usage__note">{selected.updated_at ? "마지막 관측 " + ago(selected.updated_at, now) : "관측 없음"}{selected.stale ? " · 오래된 값" : ""}</p>
+        {selected.error && <p className="usage__note usage__note--error" role="alert">{selected.error}</p>}
+        {selected.source && <p className="usage__note">{SOURCE[selected.source] ?? selected.source}</p>}
+        <div className="usage-card__windows">{selected.windows.map((w) => <WindowRow key={w.key}
+          w={w.resets_at && w.resets_at * 1000 <= now ? { ...w, state: "unavailable" } : (selected.stale || selected.error) && w.state !== "unavailable" ? { ...w, state: "stale" } : w}
+          now={now} observedAt={selected.updated_at} remaining={selected.engine === "antigravity" || selected.source === "copilot_sdk"} />)}</div>
+        {Object.entries(selected.quota_unlimited ?? {}).map(([key, label]) => <p className="usage__note" key={key}>{label} · 무제한{selected.stale ? " · 마지막 관측값" : ""}</p>)}
+        {selected.engine === "antigravity" && <p className="usage__note">AI 크레딧 잔액: {selected.credits_balance == null ? selected.credits_error ?? "미측정" : selected.credits_balance + " 크레딧"}</p>}
+        {selected.engine === "codex" && selected.reset_credits && <ResetRow account={selected} now={now} onDone={() => onRefresh(selected.id)} />}
+        {(selected.engine === "codex" || selected.engine === "antigravity") && <>
+          <button type="button" className="tk-button tk-button--secondary tk-button--sm" aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen(!settingsOpen)}>자동 관리 상세</button>
+          {settingsOpen && <SubscriptionRow key={selected.id} accountId={selected.id} accountName={selected.name}
+            engine={selected.engine} accountEnabled={selected.enabled || selected.work_enabled} onUpdated={onUpdated} />}
+        </>}
+        <Link to="/accounts#accounts">계정 및 인증 설정</Link>
+      </aside>}
+    </div>
+  </div>;
+}
+
+function CompactWindow({ w, now, stale, remaining }: { w: UsageWindow; now: number; stale: boolean; remaining: boolean }) {
+  const unavailable = w.state === "unavailable" || (w.resets_at != null && w.resets_at * 1000 <= now);
+  const old = stale || w.state === "stale";
+  const percent = Math.max(0, Math.min(100, w.percent));
+  return <div className="usage-compact__window" data-stale={old || undefined}>
+    <div className="usage-compact__window-label"><span>{w.label}</span>
+      <strong>{unavailable ? "미확인" : remaining ? (w.remaining_percent?.toFixed(1) ?? 100 - percent) + "% 남음" : percent + "%"}</strong></div>
+    {!unavailable && <span className={"tk-progress" + (level(percent) === "danger" ? " tk-progress--danger" : level(percent) === "warn" ? " tk-progress--warning" : "")}
+      role="progressbar" aria-label={w.label + " 사용량" + (old ? " (과거 관측)" : "")} aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={Math.round(percent)} style={{ "--tk-progress": percent / 100 } as React.CSSProperties} />}
+    {old && !unavailable && <span className="usage__note">과거 관측</span>}
+  </div>;
 }
 
 function QwenPeriod({ title, period, now, hasHistory }: { title: string; period: QwenUsagePeriod; now: number; hasHistory: boolean }) {

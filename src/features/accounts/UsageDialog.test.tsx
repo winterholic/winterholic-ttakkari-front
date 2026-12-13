@@ -535,3 +535,66 @@ describe("V2 snapshot and durable refresh", () => {
     expect(api.accountUsageOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe("V2 compact account management", () => {
+  const fresh = (id: string, name: string, overrides: Partial<AccountUsage> = {}): AccountUsage => ({
+    ...account, id, name, engine: "codex", login: "ok", stale: false, updated_at: Date.now() / 1000,
+    windows: [{ key: "five_hour", label: "5시간", percent: 20, resets_at: null }],
+    ...overrides,
+  });
+  function renderCompact(rows: AccountUsage[]) {
+    api.accountUsageSnapshot.mockResolvedValue({ accounts: rows, queue_enabled: true });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  }
+
+  it("filters providers and names, hides disabled accounts and avoids duplicate work rows", async () => {
+    renderCompact([fresh("cx", "개인 Codex", { work_rank: 1 }), fresh("cl", "Claude 업무", { engine: "claude" }),
+      fresh("off", "꺼진 Codex", { enabled: false, work_enabled: false })]);
+    expect(await screen.findAllByRole("listitem", { name: "개인 Codex 사용량" })).toHaveLength(1);
+    expect(screen.queryByRole("listitem", { name: "꺼진 Codex 사용량" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("공급자"), { target: { value: "claude" } });
+    expect(screen.getByRole("listitem", { name: "Claude 업무 사용량" })).toBeTruthy();
+    expect(screen.queryByRole("listitem", { name: "개인 Codex 사용량" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("공급자"), { target: { value: "all" } });
+    fireEvent.change(screen.getByLabelText("계정 검색"), { target: { value: "꺼진" } });
+    fireEvent.click(screen.getByLabelText("비활성 계정 표시"));
+    expect(screen.getByRole("listitem", { name: "꺼진 Codex 사용량" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("계정 검색"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "회사 계정 (1)" }));
+    expect(screen.getAllByRole("listitem", { name: "개인 Codex 사용량" })).toHaveLength(1);
+    expect(screen.queryByRole("listitem", { name: "Claude 업무 사용량" })).toBeNull();
+  });
+
+  it("sorts the view without rewriting rank and lazily opens a single detail", async () => {
+    renderCompact([fresh("high", "High", { rank: 1, windows: [{ key: "five_hour", label: "5시간", percent: 90, resets_at: null }] }),
+      fresh("low", "Low", { rank: 2, reset_credits: { available: 1, next_expires_at: null } })]);
+    const high = await screen.findByRole("listitem", { name: "High 사용량" });
+    expect(api.subscriptionState).not.toHaveBeenCalled();
+    expect(screen.queryByText("ChatGPT 재설정 크레딧 1개")).toBeNull();
+    fireEvent.change(screen.getByLabelText("보기 정렬"), { target: { value: "remaining" } });
+    const list = screen.getByRole("list", { name: "Codex 사용량" });
+    expect(within(list).getAllByRole("listitem")[0].getAttribute("aria-label")).toBe("Low 사용량");
+    expect(within(high).getByLabelText("1순위")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Low 사용량 상세" }));
+    expect(screen.getByRole("complementary", { name: "Low 상세 정보" })).toBeTruthy();
+    expect(screen.getByText("ChatGPT 재설정 크레딧 1개")).toBeTruthy();
+    expect(api.subscriptionState).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "자동 관리 상세" }));
+    await screen.findByRole("switch", { name: "Low 주간 자동 활성화" });
+    expect(api.subscriptionState).toHaveBeenCalledExactlyOnceWith("low");
+    fireEvent.click(screen.getByRole("button", { name: "High 사용량 상세" }));
+    expect(screen.queryByRole("complementary", { name: "Low 상세 정보" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "High 상세 정보" })).toBeTruthy();
+    expect(api.subscriptionState).not.toHaveBeenCalledWith("high");
+  });
+
+  it("does not invent quota or classify expired authentication as ready", async () => {
+    renderCompact([fresh("missing", "Missing", { login: "expired", windows: [{ key: "five_hour", label: "5시간", percent: 0, resets_at: null, state: "unavailable" }] })]);
+    const row = await screen.findByRole("listitem", { name: "Missing 사용량" });
+    expect(within(row).getByText("로그인 필요")).toBeTruthy();
+    expect(within(row).getByText("미확인")).toBeTruthy();
+    expect(within(row).queryByRole("progressbar")).toBeNull();
+  });
+});
