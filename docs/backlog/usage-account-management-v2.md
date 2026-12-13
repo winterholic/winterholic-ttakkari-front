@@ -13,3 +13,5 @@ F01은 실행 검증 전. 나머지 단계에서 자동 사용량 수집을 확�
 2026-12-13 F02: modern snapshot GET does not initiate external reads; accepted request is marked pending, not a measurement. Selected manual refresh and bulk refresh both enqueue; legacy Codex refresh behavior remains only for old servers. V2 account availability summary excludes stale, error and missing observations. Test execution pending. Snapshot API is on the companion backend branch; no main merge or deployment yet.
 
 2026-12-13 F03/F04: V2 snapshot servers use the compact view; legacy server UI remains unchanged during migration. All account controls retained in detail; explicit reset-credit/activation unchanged. Status counts are per selected pool; work accounts not duplicated. Sort only within provider groups. Browser/mobile validation and full CI pending.
+
+CI follow-up: d43df8e typecheck/build and 201 test files passed (2 skipped), lint failed on synchronous setState in close effect. Removed that state effect and reset via explicit dialog close; new compact UI verification pending. Detail navigation closes dialog and narrow containers place detail above list.

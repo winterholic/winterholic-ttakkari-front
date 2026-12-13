@@ -157,10 +157,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
   // 남은 시간 글자를 1분마다 다시 그린다.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!open) {
-      setExpandedSettings(null);
-      return;
-    }
+    if (!open) return;
     const t = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(t);
   }, [open]);
@@ -249,7 +246,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Dialog size="lg" open={open} onClose={onClose} title="사용량" id="account-usage">
+    <Dialog size="lg" open={open} onClose={() => { setExpandedSettings(null); onClose(); }} title="사용량" id="account-usage">
       <div className="usage">
         <div className="usage__tabs-wrap">
           <div className="tk-tablist usage__tabs" role="tablist" aria-label="사용량 부문">
@@ -338,7 +335,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
           {!legacy && q.data && open && tab === "accounts" && (
             <CompactUsageAccounts rows={rows} now={now} queueEnabled={queueEnabled}
               busyIds={subscriptionRefreshing} onRefresh={refreshAccount}
-              onUpdated={() => { void q.refetch(); }}
+              onUpdated={() => { void q.refetch(); }} onNavigate={onClose}
               activeIds={{ personal: groups.find((g) => g.pool === "personal")?.rows.find((a) => usable(a, "personal"))?.id,
                 work: groups.find((g) => g.pool === "work")?.rows.find((a) => usable(a, "work"))?.id }} />
           )}
@@ -521,9 +518,9 @@ function compactWindows(a: AccountUsage): UsageWindow[] {
   return preferred.length ? preferred.slice(0, 2) : a.windows.slice(0, 2);
 }
 
-function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onUpdated, activeIds }: {
+function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onUpdated, onNavigate, activeIds }: {
   rows: AccountUsage[]; now: number; queueEnabled: boolean; busyIds: Set<string>;
-  onRefresh: (id: string) => void; onUpdated: () => void; activeIds: Partial<Record<AccountPool, string>>;
+  onRefresh: (id: string) => void; onUpdated: () => void; onNavigate: () => void; activeIds: Partial<Record<AccountPool, string | undefined>>;
 }) {
   const [pool, setPool] = useState<AccountPool>("personal");
   const [provider, setProvider] = useState("all");
@@ -548,7 +545,7 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
   const compare = (a: AccountUsage, b: AccountUsage) => {
     const diff = sort === "remaining" ? pressure(a, now) - pressure(b, now)
       : sort === "reset" ? nextReset(a, now) - nextReset(b, now) : 0;
-    return diff || viewRank(a, pool) - viewRank(b, pool);
+    return (Number.isNaN(diff) ? 0 : diff) || viewRank(a, pool) - viewRank(b, pool);
   };
   const selected = visible.find((a) => a.id === selectedId);
   const closeDetail = () => {
@@ -581,8 +578,8 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
         </button>)}
     </div>
     <div className="usage-compact__filters">
-      <label>계정 검색<input className="tk-input" type="search" value={search} placeholder="계정 이름, 요금제" onChange={(e) => setSearch(e.target.value)} /></label>
-      <label>공급자<select className="tk-input" value={provider} onChange={(e) => setProvider(e.target.value)}>
+      <label>계정 검색<input className="tk-input" type="search" value={search} placeholder="계정 이름, 요금제" onChange={(e) => { setSearch(e.target.value); setSelectedId(null); setSettingsOpen(false); }} /></label>
+      <label>공급자<select className="tk-input" value={provider} onChange={(e) => { setProvider(e.target.value); setSelectedId(null); setSettingsOpen(false); }}>
         <option value="all">전체 공급자</option>{PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
       </select></label>
       <label>보기 정렬<select className="tk-input" value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -662,7 +659,7 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
           {settingsOpen && <SubscriptionRow key={selected.id} accountId={selected.id} accountName={selected.name}
             engine={selected.engine} accountEnabled={selected.enabled || selected.work_enabled} onUpdated={onUpdated} />}
         </>}
-        <Link to="/accounts#accounts">계정 및 인증 설정</Link>
+        <Link to="/accounts#accounts" onClick={onNavigate}>계정 및 인증 설정</Link>
       </aside>}
     </div>
   </div>;
