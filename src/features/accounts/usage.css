@@ -160,12 +160,13 @@
 .usage-compact__foot { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); font-size: var(--tk-font-size-xs); color: var(--tk-color-text-tertiary); }
 .usage-compact__detail { padding: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); overflow-wrap: anywhere; }
 .usage-compact__detail a { color: var(--tk-color-text-brand); font-size: var(--tk-font-size-sm); }
-@container usage-content (min-width: 45rem) {
+/* The lg dialog is 720px including padding; 45rem was unreachable. */
+@container usage-content (min-width: 38rem) {
   .usage-compact__layout[data-detail] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .usage-compact__detail { position: sticky; top: 0; }
   .usage-compact__detail .usage-card__windows { grid-template-columns: minmax(0, 1fr); }
 }
-@container usage-content (max-width: 44.999rem) {
+@container usage-content (max-width: 37.999rem) {
   .usage-compact__layout[data-detail] .usage-compact__detail { grid-row: 1; }
 }
 @container usage-content (max-width: 28rem) {

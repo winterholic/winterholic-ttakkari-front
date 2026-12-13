@@ -68,6 +68,9 @@ jobs:
           node "$PW/cli.js" install --with-deps "${{ matrix.engine }}"
           echo "PLAYWRIGHT_CORE=$PW/index.mjs" >> "$GITHUB_ENV"
           mkdir -p browser-evidence
+      - name: Usage V2 account modal smoke
+        if: steps.browser.outcome == 'success' && !cancelled()
+        run: node scripts/ui-sweep/usage-v2-smoke.mjs ${{ matrix.engine }}
       - name: Chat scroll regression
         if: steps.browser.outcome == 'success' && !cancelled()
         run: node scripts/e2e/chat-scroll/chat-scroll.e2e.mjs --browser=${{ matrix.engine }} --chromium-mobile --json=browser-evidence/scroll.json

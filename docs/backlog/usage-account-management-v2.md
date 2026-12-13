@@ -19,3 +19,5 @@ CI follow-up: d43df8e typecheck/build and 201 test files passed (2 skipped), lin
 2026-12-13 F05: diagnostic section is collapsed by default; no new provider calls or per-account queries. Latest backend health payload is optional. CI and device/soak verification pending.
 
 CI follow-up: e0a22db build/typecheck and 201 test files passed (2 skipped); React refs lint flagged refreshAccount passed through the compact view. Removed parent mutable refresh refs; use explicit per-account query fetch on legacy servers and state/server coalescing on V2. Verification of this correction pending.
+
+2026-12-13 verification: 00fd76d frontend quality passed and Chromium passed; prior WebKit chat S3 failed outside usage modal (retry pending). Added dedicated synthetic 20-account browser smoke at 320/390/1440 widths, initial display time/request counters, filters, detail lazy request, overflow and console error checks, in both browser jobs. Changed desktop split breakpoint to 38rem because lg dialog content cannot reach 45rem. Unit fixture now uses 20 accounts. Browser timings are development fixture timings, not production API p95. Results pending.

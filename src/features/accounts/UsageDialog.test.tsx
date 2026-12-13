@@ -505,13 +505,13 @@ it("자동 관리 상세는 선택한 계정만 마운트하고 다른 계정을
 
 describe("V2 snapshot and durable refresh", () => {
   it("renders many accounts from one snapshot without per-account or subscription requests", async () => {
-    const rows = Array.from({ length: 12 }, (_, i) => ({
+    const rows = Array.from({ length: 20 }, (_, i) => ({
       ...account, id: `v2-${i}`, name: `V2 계정 ${i}`, rank: i + 1,
     }));
     api.accountUsageSnapshot.mockResolvedValue({ accounts: rows, queue_enabled: true });
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
-    expect(await screen.findByRole("listitem", { name: "V2 계정 11 사용량" })).toBeTruthy();
+    expect(await screen.findByRole("listitem", { name: "V2 계정 19 사용량" })).toBeTruthy();
     expect(api.accountUsageSnapshot).toHaveBeenCalledTimes(1);
     expect(api.accountUsageOne).not.toHaveBeenCalled();
     expect(api.accountUsageCached).not.toHaveBeenCalled();
