@@ -131,15 +131,13 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
   const legacy = q.data?.legacy === true;
   const queueEnabled = q.data?.queue_enabled === true;
   const [expandedSettings, setExpandedSettings] = useState<string | null>(null);
-  const forceIds = useRef(new Set<string>());
   const qc = useQueryClient();
   const [subscriptionRefreshing, setSubscriptionRefreshing] = useState(new Set<string>());
   const accountIds = (q.data?.accounts ?? []).map((a) => a.id);
-  const enqueueing = useRef(new Set<string>());
   const live = useQueries({
     queries: (legacy ? accountIds : []).map((id) => ({
       queryKey: ["accounts", "usage", "account", id],
-      queryFn: () => accountUsageOne(id, forceIds.current.delete(id)),
+      queryFn: () => accountUsageOne(id, false),
       enabled: open && tab === "accounts",
       // 서버가 아직 읽는 중이라고 하면(시간 초과로 마지막 값을 받은 경우) 곧 다시 본다.
       refetchInterval: (query: { state: { data?: AccountUsage } }) => (open && tab === "accounts" ? (query.state.data?.refreshing ? 5_000 : 120_000) : false),
@@ -163,9 +161,9 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
   }, [open]);
   const rows = (q.data?.accounts ?? []).map((a) => mergeUsage(a, liveById.get(a.id)?.data));
   const enqueue = async (ids: string[]) => {
-    const requested = ids.filter((id) => !enqueueing.current.has(id) && !rows.find((row) => row.id === id)?.refreshing);
+    const requested = [...new Set(ids)].filter((id) => !subscriptionRefreshing.has(id) && !rows.find((row) => row.id === id)?.refreshing);
     if (!queueEnabled || !requested.length) return;
-    requested.forEach((id) => enqueueing.current.add(id));
+    // The server coalesces concurrent requests; UI state disables repeated clicks.
     setSubscriptionRefreshing((prior) => new Set([...prior, ...requested]));
     try {
       const result = await requestUsageRefresh(requested);
@@ -177,7 +175,6 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     } catch (error) {
       toast({ message: errorText(error).message, tone: "danger" });
     } finally {
-      requested.forEach((id) => enqueueing.current.delete(id));
       setSubscriptionRefreshing((prior) => new Set([...prior].filter((id) => !requested.includes(id))));
     }
   };
@@ -200,8 +197,19 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       }
       return;
     }
-    forceIds.current.add(id);
-    void liveById.get(id)?.refetch();
+    // Force only this legacy account; keep the normal observer read-only
+    // and avoid mutable ref flags that can leak into the next poll.
+    if (liveById.get(id)?.isFetching) return;
+    try {
+      await qc.fetchQuery({
+        queryKey: ["accounts", "usage", "account", id],
+        queryFn: () => accountUsageOne(id, true),
+        staleTime: 0,
+        retry: false,
+      });
+    } catch {
+      // Query state already carries the per-account error and retry control.
+    }
   };
   const usageWindows = (a: AccountUsage) => a.engine === "antigravity"
     ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_"))

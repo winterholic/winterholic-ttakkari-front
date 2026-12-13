@@ -17,3 +17,5 @@ F01은 실행 검증 전. 나머지 단계에서 자동 사용량 수집을 확�
 CI follow-up: d43df8e typecheck/build and 201 test files passed (2 skipped), lint failed on synchronous setState in close effect. Removed that state effect and reset via explicit dialog close; new compact UI verification pending. Detail navigation closes dialog and narrow containers place detail above list.
 
 2026-12-13 F05: diagnostic section is collapsed by default; no new provider calls or per-account queries. Latest backend health payload is optional. CI and device/soak verification pending.
+
+CI follow-up: e0a22db build/typecheck and 201 test files passed (2 skipped); React refs lint flagged refreshAccount passed through the compact view. Removed parent mutable refresh refs; use explicit per-account query fetch on legacy servers and state/server coalescing on V2. Verification of this correction pending.
