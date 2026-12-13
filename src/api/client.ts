@@ -887,7 +887,7 @@ export interface AccountUsage {
   /** 회사 모드 켜기·순위. 회사에 안 들어온 계정은 work_rank 가 null */
   work_enabled: boolean;
   work_rank: number | null;
-  login: "ok" | "unknown" | "missing";
+  login: "ok" | "unknown" | "missing" | "expired";
   cooldown_seconds: number;
   windows: UsageWindow[];
   quota_unlimited?: Record<string, string>;
@@ -990,6 +990,22 @@ export const accountUsageOne = async (id: string, refresh = false): Promise<Acco
     return row;
   }
 };
+/** V2: no provider I/O on list reads; 404 alone selects the legacy path. */
+export interface UsageSnapshot {
+  accounts: AccountUsage[];
+  queue_enabled: boolean;
+}
+export const accountUsageSnapshot = async (): Promise<UsageSnapshot | null> => {
+  try {
+    return await json<UsageSnapshot>("/api/accounts/usage/snapshot");
+  } catch (e) {
+    if (notFound(e)) return null;
+    throw e;
+  }
+};
+export const requestUsageRefresh = (ids?: string[]): Promise<{ accepted: string[] }> =>
+  json("/api/accounts/usage/requests", { method: "POST", json: ids === undefined ? {} : { ids } });
+
 export const qwenUsage = ():Promise<QwenUsageSummary> => json("/api/accounts/qwen-usage");
 
 /** 전용 HOME 으로 로그인한 Antigravity 추가 계정을 확인한다. confirm 이면 사용자가 입력한 Google 계정으로 격리 확인을 기록한다. */

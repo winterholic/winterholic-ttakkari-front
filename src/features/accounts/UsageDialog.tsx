@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { accountUsageCached, accountUsageOne, codexReset, qwenUsage, subscriptionAction } from "../../api/client";
+import { accountUsageCached, accountUsageOne, accountUsageSnapshot, codexReset, qwenUsage, requestUsageRefresh, subscriptionAction } from "../../api/client";
 import type { AccountUsage, QwenUsagePeriod, UsageWindow } from "../../api/client";
 import type { AccountPool } from "../../api/types";
 import { Art } from "../../ui/Art";
@@ -113,33 +113,45 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     }
   };
 
-  // 목록은 캐시 값만 읽어 바로 오고, 사용량은 카드마다 따로 읽는다. 느린 계정이 다른 카드를 붙잡지 않는다.
+  // Modern servers expose a single cached snapshot and durable refresh queue.
+  // Keep the old per-card reads only for servers without the V2 endpoint.
+  const snapshotKey = ["accounts", "usage", "snapshot"] as const;
   const q = useQuery({
-    queryKey: ["accounts", "usage", "list"],
-    queryFn: accountUsageCached,
-    enabled: open,
-    refetchInterval: open && tab === "accounts" ? 120_000 : false,
+    queryKey: snapshotKey,
+    queryFn: async () => {
+      const snapshot = await accountUsageSnapshot();
+      return snapshot ? { ...snapshot, legacy: false }
+        : { accounts: await accountUsageCached(), queue_enabled: false, legacy: true };
+    },
+    enabled: open && tab === "accounts",
+    refetchInterval: (query) => !open || tab !== "accounts" ? false
+      : query.state.data?.legacy ? 120_000
+      : query.state.data?.accounts.some((a) => a.refreshing) ? 5_000 : 30_000,
   });
+  const legacy = q.data?.legacy === true;
+  const queueEnabled = q.data?.queue_enabled === true;
   const [expandedSettings, setExpandedSettings] = useState<string | null>(null);
   const forceIds = useRef(new Set<string>());
   const qc = useQueryClient();
   const [subscriptionRefreshing, setSubscriptionRefreshing] = useState(new Set<string>());
-  const accountIds = (q.data ?? []).map((a) => a.id);
+  const accountIds = (q.data?.accounts ?? []).map((a) => a.id);
+  const enqueueing = useRef(new Set<string>());
   const live = useQueries({
-    queries: accountIds.map((id) => ({
+    queries: (legacy ? accountIds : []).map((id) => ({
       queryKey: ["accounts", "usage", "account", id],
       queryFn: () => accountUsageOne(id, forceIds.current.delete(id)),
-      enabled: open,
+      enabled: open && tab === "accounts",
       // 서버가 아직 읽는 중이라고 하면(시간 초과로 마지막 값을 받은 경우) 곧 다시 본다.
       refetchInterval: (query: { state: { data?: AccountUsage } }) => (open && tab === "accounts" ? (query.state.data?.refreshing ? 5_000 : 120_000) : false),
     })),
   });
-  const liveById = new Map(accountIds.map((id, i) => [id, live[i]]));
+  const liveById = new Map((legacy ? accountIds : []).map((id, i) => [id, live[i]]));
   const anyFetching = q.isFetching || live.some((l) => l.isFetching) || subscriptionRefreshing.size > 0;
+  const pending = !legacy && (q.data?.accounts.some((a) => a.refreshing) ?? false);
   const qwen = useQuery({
     queryKey: ["accounts", "qwen-usage"],
     queryFn: qwenUsage,
-    enabled: open,
+    enabled: open && tab === "intake",
     refetchInterval: open && tab === "intake" ? 120_000 : false,
   });
   // 남은 시간 글자를 1분마다 다시 그린다.
@@ -152,8 +164,31 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     const t = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(t);
   }, [open]);
-  const rows = (q.data ?? []).map((a) => mergeUsage(a, liveById.get(a.id)?.data));
+  const rows = (q.data?.accounts ?? []).map((a) => mergeUsage(a, liveById.get(a.id)?.data));
+  const enqueue = async (ids: string[]) => {
+    const requested = ids.filter((id) => !enqueueing.current.has(id) && !rows.find((row) => row.id === id)?.refreshing);
+    if (!queueEnabled || !requested.length) return;
+    requested.forEach((id) => enqueueing.current.add(id));
+    setSubscriptionRefreshing((prior) => new Set([...prior, ...requested]));
+    try {
+      const result = await requestUsageRefresh(requested);
+      await qc.cancelQueries({ queryKey: snapshotKey });
+      qc.setQueryData<typeof q.data>(snapshotKey, (prior) => prior && ({
+        ...prior, accounts: prior.accounts.map((a) => result.accepted.includes(a.id) ? { ...a, refreshing: true } : a),
+      }));
+      await q.refetch();
+    } catch (error) {
+      toast({ message: errorText(error).message, tone: "danger" });
+    } finally {
+      requested.forEach((id) => enqueueing.current.delete(id));
+      setSubscriptionRefreshing((prior) => new Set([...prior].filter((id) => !requested.includes(id))));
+    }
+  };
   const refreshAccount = async (id: string) => {
+    if (!legacy) {
+      await enqueue([id]);
+      return;
+    }
     if (rows.find((row) => row.id === id)?.engine === "codex") {
       if (subscriptionRefreshing.has(id)) return;
       setSubscriptionRefreshing((prior) => new Set(prior).add(id));
@@ -175,6 +210,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_"))
     : a.windows;
   const usable = (a: AccountUsage, pool: AccountPool) =>
+    (legacy || (!a.stale && !a.error && measured(a) && a.login !== "missing" && a.login !== "expired")) &&
     !(a.updated_at == null && liveById.get(a.id)?.isFetching) && a.execution_enabled !== false && (pool === "work" ? a.work_enabled : a.enabled) && a.cooldown_seconds === 0 &&
     (a.stale || a.remaining_to_limit_percent !== 0) && !usageWindows(a).some((w) => w.percent >= 100) && (a.login === "ok" || a.engine === "codex" || a.engine === "antigravity" || (a.engine === "muse" && measured(a) && !a.stale));
   // 개인·회사 모드가 켜기·순서를 따로 가지므로 지금 쓰는 계정도 모드마다 따로 있다.
@@ -236,17 +272,22 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
           </div>
           <div className="usage__bar">
             <p className="usage__meta">
-              {anyFetching || qwen.isFetching ? "불러오는 중" : q.dataUpdatedAt ? `${ago(Math.round(Math.max(q.dataUpdatedAt, ...live.map((l) => l.dataUpdatedAt)) / 1000), now)} 갱신` : ""}
+              {tab === "intake" ? (qwen.isFetching ? "불러오는 중" : "") : pending ? "사용량 갱신 중" : anyFetching ? "불러오는 중" : q.dataUpdatedAt ? `${ago(Math.round(Math.max(q.dataUpdatedAt, ...live.map((l) => l.dataUpdatedAt)) / 1000), now)} 목록 조회` : ""}
             </p>
             <button
               className="tk-icon-button tk-icon-button--sm"
               type="button"
               aria-label="새로 고침"
-              aria-busy={anyFetching || qwen.isFetching || undefined}
+              aria-busy={(tab === "intake" ? qwen.isFetching : anyFetching || pending) || undefined}
+              disabled={tab === "accounts" && !q.data}
               onClick={() => {
-                void q.refetch();
-                accountIds.forEach(refreshAccount);
-                void qwen.refetch();
+                if (tab === "intake") { void qwen.refetch(); return; }
+                if (legacy) {
+                  void q.refetch();
+                  accountIds.forEach(refreshAccount);
+                } else if (queueEnabled) {
+                  void enqueue(rows.filter((a) => a.enabled || a.work_enabled).map((a) => a.id));
+                } else { void q.refetch(); }
               }}
             >
               <Icon name="retry" />
@@ -292,6 +333,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
 
           {q.isPending && <p className="usage__note">사용량을 불러오는 중이에요.</p>}
           {q.isError && <p className="tk-error" role="alert">{errorText(q.error).message}</p>}
+          {q.data && !legacy && !queueEnabled && <p className="usage__note">자동 수집기가 꺼져 있어 마지막 관측값만 표시해요.</p>}
 
           {groups.map((g) => {
             const activeId = g.rows.find((a) => usable(a, g.pool))?.id;
@@ -303,7 +345,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                     const on = g.pool === "work" ? a.work_enabled : a.enabled;
                     const st = statusOf(a, activeId === a.id, g.pool);
                     const lq = liveById.get(a.id);
-                    const loading = !!lq && !lq.data && lq.isFetching;
+                    const loading = (!!lq && !lq.data && lq.isFetching) || (!legacy && !!a.refreshing && !measured(a));
                     const failed = !!lq && lq.isError && !lq.isFetching;
                     const settingsKey = `${g.pool}:${a.id}`;
                     const settingsOpen = expandedSettings === settingsKey;
@@ -321,8 +363,8 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                               className="tk-icon-button tk-icon-button--sm usage-card__refresh"
                               aria-label={`${a.name} 사용량 새로고침`}
                               title={`${a.name} 사용량 다시 측정`}
-                              aria-busy={lq?.isFetching || subscriptionRefreshing.has(a.id) || undefined}
-                              disabled={lq?.isFetching || subscriptionRefreshing.has(a.id)}
+                              aria-busy={lq?.isFetching || a.refreshing || subscriptionRefreshing.has(a.id) || undefined}
+                              disabled={lq?.isFetching || (!legacy && (!queueEnabled || a.refreshing)) || subscriptionRefreshing.has(a.id)}
                               onClick={() => refreshAccount(a.id)}
                             >
                               <Icon name="retry" />
@@ -374,7 +416,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                             </button>
                             {settingsOpen && open && tab === "accounts" && (
                               <SubscriptionRow engine={a.engine} accountId={a.id} accountName={a.name} accountEnabled={on} active
-                                onUpdated={() => { void lq?.refetch(); }} />
+                                onUpdated={() => { if (legacy) void lq?.refetch(); else void q.refetch(); }} />
                             )}
                           </div>
                         )}
