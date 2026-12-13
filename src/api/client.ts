@@ -871,6 +871,15 @@ export interface UsageWindow {
   /** Muse·Antigravity 가 보낸다. unavailable 은 자리표시자(percent 무의미), stale 은 최신 조회가 아닌 마지막 관측값. */
   state?: "current" | "stale" | "unavailable";
 }
+export interface UsageCollectionHealth {
+  last_attempt_at: number | null;
+  last_success_at: number | null;
+  next_due_at: number | null;
+  retry_not_before: number;
+  consecutive_failures: number;
+  duration_ms: number | null;
+  outcome: "ok" | "auth" | "rate_limit" | "timeout" | "unobserved" | "error" | null;
+}
 export interface AccountUsage {
   id: string;
   name: string;
@@ -902,6 +911,8 @@ export interface AccountUsage {
   updated_at: number | null;
   /** 새 값을 읽는 조회가 아직 진행 중. 지금 값은 마지막 관측값일 수 있다. */
   refreshing?: boolean;
+  collection?: UsageCollectionHealth | null;
+  freshness?: "recent" | "delayed" | "critical" | "unknown" | "off" | null;
 }
 export interface SubscriptionObservation {
   windows: { key: string; percent: number; resets_at: number | null }[];

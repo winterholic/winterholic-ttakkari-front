@@ -598,3 +598,24 @@ describe("V2 compact account management", () => {
     expect(within(row).queryByRole("progressbar")).toBeNull();
   });
 });
+
+
+it("V2 surfaces delayed observations and durable rate-limit diagnostics without live requests", async () => {
+  const now = Date.now() / 1000;
+  const row: AccountUsage = { ...account, id: "late", name: "Late", stale: true, updated_at: now - 90000,
+    freshness: "critical", refreshing: true, collection: { last_attempt_at: now - 30, last_success_at: now - 90000,
+      next_due_at: now + 120, retry_not_before: now + 120, consecutive_failures: 3, duration_ms: 200, outcome: "rate_limit" } };
+  api.accountUsageSnapshot.mockResolvedValue({ accounts: [row], queue_enabled: true });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  expect(await screen.findByText(/갱신 지연 1개/)).toBeTruthy();
+  const item = screen.getByRole("listitem", { name: "Late 사용량" });
+  expect(within(item).getByText("재시도 대기")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "문제 계정 보기" }));
+  fireEvent.click(screen.getByRole("button", { name: "Late 사용량 상세" }));
+  const details = screen.getByRole("complementary", { name: "Late 상세 정보" });
+  expect(within(details).getByText("수집 진단 · 공급자 요청 제한")).toBeTruthy();
+  expect(within(details).getByText("3회")).toBeTruthy();
+  expect(api.accountUsageOne).not.toHaveBeenCalled();
+  expect(api.subscriptionState).not.toHaveBeenCalled();
+});

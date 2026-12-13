@@ -6,7 +6,7 @@
 - [x] F02 코드/테스트 작성: V2 cached snapshot API + async refresh 예약. V2에서는 자동 live GET fanout 제거, 단일 30초/갱신 중 5초 조회, 전체 수동 갱신 1개 POST, 구버전 404 폴백 유지. 숨은 탭 자동 조회 중지.
 - [x] F03 코드/테스트 작성: V2 공급자 그룹·검색·개인/회사 모드·상태 요약 필터, 비활성 기본 숨김, 우선순위/잔여량/초기화 정렬은 보기 전용.
 - [x] F04 코드/테스트 작성: V2 compact rows, 한 계정 선택 상세 패널 (넓은 화면 우측, 좁은 화면 목록 위), 상세 모델 한도/크레딧/설정 지연 마운트. 기존 Dialog 정책상 nested drawer/sheet 미도입. 미관측·stale·인증 실패 구분.
-- [ ] F05: 관측 시각/마지막 시도/다음 예정과 일괄 수집 상태, 오류 계정 모아보기.
+- [x] F05 코드/테스트 작성: 수집 상태 진단, 마지막 시도/성공/다음 예정/연속 실패/소요 시간/재시도 제한, 2h/24h 갱신 지연 요약 및 문제 계정 필터. 진단 값은 실제 관측과 분리. 구버전 필드 누락 호환.
 - [ ] F06: 렌더 횟수·API 요청 수·초기 표시 p95 비교, 20계정 fixture, 개인/업무 중복 및 모바일 접근성, Qwen 탭·기존 제어 회귀.
 F01은 실행 검증 전. 나머지 단계에서 자동 사용량 수집을 확인하기 전 live account query 자체는 제거하지 않는다. 기존 상태 및 설정을 삭제하지 않는다.
 
@@ -15,3 +15,5 @@ F01은 실행 검증 전. 나머지 단계에서 자동 사용량 수집을 확�
 2026-12-13 F03/F04: V2 snapshot servers use the compact view; legacy server UI remains unchanged during migration. All account controls retained in detail; explicit reset-credit/activation unchanged. Status counts are per selected pool; work accounts not duplicated. Sort only within provider groups. Browser/mobile validation and full CI pending.
 
 CI follow-up: d43df8e typecheck/build and 201 test files passed (2 skipped), lint failed on synchronous setState in close effect. Removed that state effect and reset via explicit dialog close; new compact UI verification pending. Detail navigation closes dialog and narrow containers place detail above list.
+
+2026-12-13 F05: diagnostic section is collapsed by default; no new provider calls or per-account queries. Latest backend health payload is optional. CI and device/soak verification pending.

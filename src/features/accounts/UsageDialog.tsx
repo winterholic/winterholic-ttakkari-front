@@ -499,7 +499,7 @@ const relevantWindows = (a: AccountUsage) => a.engine === "antigravity"
   ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_")) : a.windows;
 function viewStatus(a: AccountUsage, pool: AccountPool, now: number): ViewStatus {
   if (!isOn(a, pool)) return "off";
-  if (a.login === "expired" || a.login === "missing" || a.error || a.stale || a.execution_enabled === false ||
+  if (a.login === "expired" || a.login === "missing" || a.error || a.stale || a.freshness === "critical" || a.freshness === "delayed" || a.execution_enabled === false ||
       !measured(a) || (a.engine === "claude" && a.login !== "ok")) return "attention";
   const valid = relevantWindows(a).filter((w) => w.state !== "unavailable" && (!w.resets_at || w.resets_at * 1000 > now));
   if (a.cooldown_seconds > 0 || a.remaining_to_limit_percent === 0 || valid.some((w) => w.percent >= 100)) return "limited";
@@ -535,6 +535,9 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
   const inPool = rows.filter((a) => pool === "personal" || a.work_rank != null);
   const counts = { ready: 0, limited: 0, attention: 0, off: 0 };
   inPool.forEach((a) => { counts[viewStatus(a, pool, now)]++; });
+  const delayed = inPool.filter((a) => isOn(a, pool) && (a.freshness === "delayed" || a.freshness === "critical")).length;
+  const critical = inPool.filter((a) => isOn(a, pool) && a.freshness === "critical").length;
+  const waitingRetry = inPool.filter((a) => isOn(a, pool) && (a.collection?.retry_not_before ?? 0) > now / 1000).length;
   const term = search.trim().toLocaleLowerCase();
   const visible = inPool.filter((a) => {
     const state = viewStatus(a, pool, now);
@@ -577,6 +580,10 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
           <span>{item.label}</span><strong>{counts[item.key]}</strong>
         </button>)}
     </div>
+    {(delayed > 0 || waitingRetry > 0) && <div className="usage-compact__health" role="status">
+      <span>{delayed > 0 ? `갱신 지연 ${delayed}개${critical ? ` (24시간 이상 ${critical}개)` : ""}` : ""}{delayed && waitingRetry ? " · " : ""}{waitingRetry > 0 ? `공급자 재시도 대기 ${waitingRetry}개` : ""}</span>
+      <button type="button" className="tk-button tk-button--secondary tk-button--sm" onClick={() => { setStatus("attention"); setProvider("all"); setSearch(""); setSelectedId(null); setSettingsOpen(false); }}>문제 계정 보기</button>
+    </div>}
     <div className="usage-compact__filters">
       <label>계정 검색<input className="tk-input" type="search" value={search} placeholder="계정 이름, 요금제" onChange={(e) => { setSearch(e.target.value); setSelectedId(null); setSettingsOpen(false); }} /></label>
       <label>공급자<select className="tk-input" value={provider} onChange={(e) => { setProvider(e.target.value); setSelectedId(null); setSettingsOpen(false); }}>
@@ -607,13 +614,14 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
                 const text = state === "attention" && (a.login === "expired" || a.login === "missing") ? "로그인 필요"
                   : state === "attention" && (st.tone === "success" || st.tone === "info") ? "확인 필요" : st.text;
                 const busy = !!a.refreshing || busyIds.has(a.id);
+                const retrying = (a.collection?.retry_not_before ?? 0) > now / 1000;
                 const windows = compactWindows(a);
                 return <li key={a.id} className="usage-compact__row" aria-label={a.name + " 사용량"} data-selected={selected?.id === a.id || undefined}>
                   <div className="usage-compact__head">
                     <span className="usage-card__rank" aria-label={viewRank(a, pool) + "순위"}>{viewRank(a, pool)}</span>
                     <div className="usage-card__title"><span className="usage-card__name">{a.name}</span>
                       <span className="usage-card__sub">{a.plan || p.label}{a.work_rank != null && pool === "personal" ? " · 회사 겸용" : ""}</span></div>
-                    <span className={"tk-badge" + (state === "attention" || state === "limited" ? " tk-badge--warning" : state === "ready" ? " tk-badge--success" : "")}>{busy ? "갱신 중" : text}</span>
+                    <span className={"tk-badge" + (state === "attention" || state === "limited" ? " tk-badge--warning" : state === "ready" ? " tk-badge--success" : "")}>{retrying ? "재시도 대기" : busy ? "갱신 중" : text}</span>
                     <button className="tk-icon-button tk-icon-button--sm usage-card__refresh" type="button"
                       aria-label={a.name + " 사용량 새로고침"} disabled={!queueEnabled || busy} aria-busy={busy || undefined}
                       onClick={() => onRefresh(a.id)}><Icon name="retry" /></button>
@@ -630,6 +638,9 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
                   </div>
                   <div className="usage-compact__foot"><span>{a.updated_at ? "관측 " + ago(a.updated_at, now) : "관측 없음"}</span>
                     {a.windows.length > windows.length && <span>외 {a.windows.length - windows.length}개 한도</span>}
+                    {a.freshness === "critical" && <span className="usage-compact__critical">24시간 이상 미갱신</span>}
+                    {a.freshness === "delayed" && <span>2시간 이상 미갱신</span>}
+                    {retrying && <span>공급자 제한 적용 중</span>}
                     {state === "attention" && <span>상세에서 확인</span>}</div>
                 </li>;
               })}
@@ -647,6 +658,7 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
         <p className="usage__note">{selected.updated_at ? "마지막 관측 " + ago(selected.updated_at, now) : "관측 없음"}{selected.stale ? " · 오래된 값" : ""}</p>
         {selected.error && <p className="usage__note usage__note--error" role="alert">{selected.error}</p>}
         {selected.source && <p className="usage__note">{SOURCE[selected.source] ?? selected.source}</p>}
+        <CollectionDiagnostics account={selected} now={now} />
         <div className="usage-card__windows">{selected.windows.map((w) => <WindowRow key={w.key}
           w={w.resets_at && w.resets_at * 1000 <= now ? { ...w, state: "unavailable" } : (selected.stale || selected.error) && w.state !== "unavailable" ? { ...w, state: "stale" } : w}
           now={now} observedAt={selected.updated_at} remaining={selected.engine === "antigravity" || selected.source === "copilot_sdk"} />)}</div>
@@ -663,6 +675,26 @@ function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onU
       </aside>}
     </div>
   </div>;
+}
+
+
+const HEALTH_LABELS: Record<string, string> = { ok: "정상 수집", auth: "인증 확인 필요", rate_limit: "공급자 요청 제한", timeout: "시간 초과", unobserved: "미관측", error: "수집 실패" };
+function CollectionDiagnostics({ account, now }: { account: AccountUsage; now: number }) {
+  const h = account.collection;
+  if (!h) return <p className="usage__note">수집 진단 기록 없음</p>;
+  const stamp = (value: number | null) => value ? new Date(value * 1000).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " KST" : "미정";
+  return <details className="usage-compact__diagnostics">
+    <summary>수집 진단 · {h.outcome ? HEALTH_LABELS[h.outcome] ?? "확인 필요" : "미확인"}</summary>
+    <dl className="subscription__dates">
+      <div><dt>마지막 수집 시도</dt><dd>{stamp(h.last_attempt_at)}</dd></div>
+      <div><dt>마지막 성공</dt><dd>{stamp(h.last_success_at)}</dd></div>
+      <div><dt>다음 수집 예정</dt><dd>{stamp(h.next_due_at)}</dd></div>
+      <div><dt>연속 실패</dt><dd>{h.consecutive_failures}회</dd></div>
+      <div><dt>최근 처리 시간</dt><dd>{h.duration_ms == null ? "미측정" : (h.duration_ms / 1000).toFixed(1) + "초"}</dd></div>
+      {(h.retry_not_before ?? 0) > now / 1000 && <div><dt>공급자 재시도 가능 시각</dt><dd>{stamp(h.retry_not_before)}</dd></div>}
+    </dl>
+    <p className="usage__note">수집 일정은 예상 시각이며, 사용량은 실제 관측값만 표시해요.</p>
+  </details>;
 }
 
 function CompactWindow({ w, now, stale, remaining }: { w: UsageWindow; now: number; stale: boolean; remaining: boolean }) {

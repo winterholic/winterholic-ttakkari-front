@@ -173,3 +173,9 @@
   .usage-compact__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .usage-compact__filters label:first-child { grid-column: 1 / -1; }
 }
+
+.usage-compact__health { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--tk-space-2); padding: var(--tk-space-2); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-warning); font-size: var(--tk-font-size-xs); }
+.usage-compact__critical { color: var(--tk-color-text-danger); }
+.usage-compact__diagnostics { font-size: var(--tk-font-size-xs); color: var(--tk-color-text-secondary); }
+.usage-compact__diagnostics summary { cursor: pointer; padding-block: var(--tk-space-2); }
+.usage-compact__diagnostics dl { padding-block: var(--tk-space-2); }
