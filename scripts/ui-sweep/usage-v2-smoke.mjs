@@ -1,4 +1,5 @@
 // V2 usage-specific browser evidence. Synthetic fetch fixture, no live API.
+/* global window */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
