@@ -37,4 +37,5 @@ export const notificationKindLabels: Record<string, string> = {
   "push.calendar_reminder": "일정", "push.checklist_reminder": "할 일", "push.weather": "날씨 브리핑",
   "push.meeting": "회의록 분석", "push.google_account": "계정 로그인", "push.notebooklm": "계정 로그인",
   "push.deployment": "배포 결과", "push.test_sent": "테스트 알림",
+  "push.usage_health": "AI 사용량 장기 미갱신",
 };

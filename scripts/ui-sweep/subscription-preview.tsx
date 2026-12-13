@@ -19,6 +19,18 @@ const account = { id: "synthetic-codex", name: "내 Codex · 긴 계정 이름�
   pool: "personal", enabled: true, rank: 1, work_enabled: false, work_rank: null, max_used_percent: 100,
   remaining_to_limit_percent: 88, stale: false, login: "ok", cooldown_seconds: 0, windows,
   source: "api", plan: "plus", error: null, updated_at: now, execution_enabled: true };
+const v2 = mode === "v2";
+const accounts = Array.from({ length: 20 }, (_, i) => ({
+  ...account, id: "synthetic-" + i, name: "계정 " + (i + 1) + " · long-account-name@example.com",
+  engine: ["codex", "claude", "antigravity"][i % 3], rank: i + 1,
+  enabled: i < 18, work_enabled: i < 4, work_rank: i < 4 ? i + 1 : null,
+  stale: i === 4, freshness: i === 4 ? "critical" : "recent",
+  updated_at: i === 4 ? now - 90000 : now,
+  windows: i % 3 === 2 ? [{ key: "agy_gemini_models_weekly", label: "Gemini Models · 주간", percent: 18, resets_at: now + 86400, state: "current", remaining_percent: 82 }] : windows,
+}));
+const requests: Record<string, number> = {};
+// Expose only synthetic request counts to the browser test.
+Object.defineProperty(window, "__usageFixtureRequests", { value: requests });
 let subscription = { provider: "codex", auto_enabled: mode !== "off", reset_at: now + 3 * 86400,
   next_check_at: now + 43200, next_activation_at: now + 3 * 86400 + 10, last_checked_at: now,
   last_check_outcome: "observed", last_result: mode === "empty" ? null : {
@@ -31,6 +43,10 @@ window.fetch = async (input, init) => {
   const path = new URL(String(input), location.href).pathname;
   const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status,
     headers: { "Content-Type": "application/json" } });
+  const key = (init?.method ?? "GET") + " " + path;
+  requests[key] = (requests[key] ?? 0) + 1;
+  if (path.endsWith("/usage/snapshot") && v2) return reply({ accounts, queue_enabled: true });
+  if (path.endsWith("/usage/requests") && v2) return reply({ accepted: JSON.parse(String(init?.body)).ids });
   if (path.endsWith("/subscription")) {
     if (mode === "error") return reply({ detail: "synthetic metadata unavailable" }, 503);
     if (init?.method === "PATCH") subscription = { ...subscription, ...JSON.parse(String(init.body)) };

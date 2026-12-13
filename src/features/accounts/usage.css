@@ -122,3 +122,61 @@
   .qwen-usage__numbers--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (pointer: coarse) { .usage-card__refresh, .usage__bar > .tk-icon-button { min-width: var(--tk-size-touch-target-min); min-height: var(--tk-size-touch-target-min); } }
+
+
+/* Usage V2: keep the list compact; mount subscription settings only on demand. */
+.usage-card { gap: var(--tk-space-2); padding-block: var(--tk-space-2); }
+.usage-card__settings { display: flex; flex-direction: column; gap: var(--tk-space-2); min-width: 0; }
+.usage-card__settings-toggle { align-self: flex-start; min-width: 0; }
+.usage-card__settings-toggle > span { display: inline-block; margin-inline-end: var(--tk-space-1); }
+
+/* V2 dense overview: one account occurrence in the selected pool; detail mounts
+ * only after selection. Keep the existing native dialog rather than nested sheets. */
+.usage-compact, .usage-compact__groups, .usage-compact__detail { display: flex; flex-direction: column; gap: var(--tk-space-3); min-width: 0; }
+.usage-compact__scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); }
+.usage-compact__summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--tk-space-2); }
+.usage-compact__metric { display: flex; flex-direction: column; align-items: flex-start; gap: var(--tk-space-1); min-width: 0; cursor: pointer; text-align: start; padding: var(--tk-space-2); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-secondary); font: inherit; font-size: var(--tk-font-size-xs); }
+.usage-compact__metric strong { font-size: var(--tk-font-size-lg); font-variant-numeric: tabular-nums; color: var(--tk-color-text-primary); }
+.usage-compact__metric[aria-pressed="true"], .usage-compact__scope button[aria-pressed="true"] { border-color: var(--tk-color-border-strong); background: var(--tk-color-surface-muted); }
+.usage-compact__metric:focus-visible, .usage-compact__detail:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); }
+.usage-compact__filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: var(--tk-space-2); }
+.usage-compact__filters label { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; font-size: var(--tk-font-size-xs); color: var(--tk-color-text-secondary); }
+.usage-compact__filters input, .usage-compact__filters select { width: 100%; min-width: 0; box-sizing: border-box; }
+.usage-compact__checkbox { display: inline-flex; align-items: center; gap: var(--tk-space-1); font-size: var(--tk-font-size-xs); }
+.usage-compact__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tk-space-3); align-items: start; }
+.usage-compact__list { display: flex; flex-direction: column; list-style: none; padding: 0; margin: 0; border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-md); }
+.usage-compact__row { display: flex; flex-direction: column; gap: var(--tk-space-1); padding: var(--tk-space-2); min-width: 0; }
+.usage-compact__row + .usage-compact__row { border-top: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); }
+.usage-compact__row[data-selected] { background: var(--tk-color-surface-subtle); }
+.usage-compact__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tk-space-2); min-width: 0; }
+.usage-compact__head .tk-badge { white-space: normal; }
+.usage-compact__head > strong { flex: 1; }
+.usage-compact__windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tk-space-2); }
+.usage-compact__window { display: flex; flex-direction: column; gap: var(--tk-space-1); min-width: 0; }
+.usage-compact__window-label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--tk-space-1); font-size: var(--tk-font-size-xs); color: var(--tk-color-text-secondary); }
+.usage-compact__window-label span { min-width: 0; overflow-wrap: anywhere; }
+.usage-compact__window-label strong { flex: none; font-variant-numeric: tabular-nums; color: var(--tk-color-text-primary); }
+.usage-compact__window[data-stale] .tk-progress { opacity: .5; }
+.usage-compact__foot { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); font-size: var(--tk-font-size-xs); color: var(--tk-color-text-tertiary); }
+.usage-compact__detail { padding: var(--tk-space-3); border: var(--tk-border-width-hairline) solid var(--tk-color-border-subtle); border-radius: var(--tk-radius-lg); background: var(--tk-color-surface-default); overflow-wrap: anywhere; }
+.usage-compact__detail a { color: var(--tk-color-text-brand); font-size: var(--tk-font-size-sm); }
+/* The lg dialog is 720px including padding; 45rem was unreachable. */
+@container usage-content (min-width: 38rem) {
+  .usage-compact__layout[data-detail] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .usage-compact__detail { position: sticky; top: 0; }
+  .usage-compact__detail .usage-card__windows { grid-template-columns: minmax(0, 1fr); }
+}
+@container usage-content (max-width: 37.999rem) {
+  .usage-compact__layout[data-detail] .usage-compact__detail { grid-row: 1; }
+}
+@container usage-content (max-width: 28rem) {
+  .usage-compact__summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usage-compact__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .usage-compact__filters label:first-child { grid-column: 1 / -1; }
+}
+
+.usage-compact__health { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--tk-space-2); padding: var(--tk-space-2); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); color: var(--tk-color-text-warning); font-size: var(--tk-font-size-xs); }
+.usage-compact__critical { color: var(--tk-color-text-danger); }
+.usage-compact__diagnostics { font-size: var(--tk-font-size-xs); color: var(--tk-color-text-secondary); }
+.usage-compact__diagnostics summary { cursor: pointer; padding-block: var(--tk-space-2); }
+.usage-compact__diagnostics dl { padding-block: var(--tk-space-2); }

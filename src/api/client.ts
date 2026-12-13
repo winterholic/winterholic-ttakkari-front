@@ -871,6 +871,15 @@ export interface UsageWindow {
   /** Muse·Antigravity 가 보낸다. unavailable 은 자리표시자(percent 무의미), stale 은 최신 조회가 아닌 마지막 관측값. */
   state?: "current" | "stale" | "unavailable";
 }
+export interface UsageCollectionHealth {
+  last_attempt_at: number | null;
+  last_success_at: number | null;
+  next_due_at: number | null;
+  retry_not_before: number;
+  consecutive_failures: number;
+  duration_ms: number | null;
+  outcome: "ok" | "auth" | "rate_limit" | "timeout" | "unobserved" | "error" | null;
+}
 export interface AccountUsage {
   id: string;
   name: string;
@@ -887,7 +896,7 @@ export interface AccountUsage {
   /** 회사 모드 켜기·순위. 회사에 안 들어온 계정은 work_rank 가 null */
   work_enabled: boolean;
   work_rank: number | null;
-  login: "ok" | "unknown" | "missing";
+  login: "ok" | "unknown" | "missing" | "expired";
   cooldown_seconds: number;
   windows: UsageWindow[];
   quota_unlimited?: Record<string, string>;
@@ -902,6 +911,8 @@ export interface AccountUsage {
   updated_at: number | null;
   /** 새 값을 읽는 조회가 아직 진행 중. 지금 값은 마지막 관측값일 수 있다. */
   refreshing?: boolean;
+  collection?: UsageCollectionHealth | null;
+  freshness?: "recent" | "delayed" | "critical" | "unknown" | "off" | null;
 }
 export interface SubscriptionObservation {
   windows: { key: string; percent: number; resets_at: number | null }[];
@@ -990,6 +1001,22 @@ export const accountUsageOne = async (id: string, refresh = false): Promise<Acco
     return row;
   }
 };
+/** V2: no provider I/O on list reads; 404 alone selects the legacy path. */
+export interface UsageSnapshot {
+  accounts: AccountUsage[];
+  queue_enabled: boolean;
+}
+export const accountUsageSnapshot = async (): Promise<UsageSnapshot | null> => {
+  try {
+    return await json<UsageSnapshot>("/api/accounts/usage/snapshot");
+  } catch (e) {
+    if (notFound(e)) return null;
+    throw e;
+  }
+};
+export const requestUsageRefresh = (ids?: string[]): Promise<{ accepted: string[] }> =>
+  json("/api/accounts/usage/requests", { method: "POST", json: ids === undefined ? {} : { ids } });
+
 export const qwenUsage = ():Promise<QwenUsageSummary> => json("/api/accounts/qwen-usage");
 
 /** 전용 HOME 으로 로그인한 Antigravity 추가 계정을 확인한다. confirm 이면 사용자가 입력한 Google 계정으로 격리 확인을 기록한다. */
