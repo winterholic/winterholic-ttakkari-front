@@ -110,12 +110,13 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 
 /* 실패 실행 목록도 작업 서고의 리스트와 같은 행·구분선을 사용한다. */
 .failed-tasks-page__period { margin-block: var(--tk-space-3) var(--tk-space-4); }
+.failed-tasks-page > .tk-section { padding-block-start: var(--tk-space-2); }
 .failed-run-list > li + li { border-top: var(--tk-border-width-hairline) solid var(--tk-component-list-divider); }
 /* 행: 원인(주인공) | 어떤 작업·언제 | 다음 행동. 폰은 세 덩어리가 위에서 아래로 쌓인다. */
 .failed-run { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tk-space-2); min-width: 0; padding: var(--tk-component-list-row-padding-y) var(--tk-component-list-row-padding-x); }
 .failed-run__cause, .failed-run__what { display: flex; flex-direction: column; gap: var(--tk-space-0-5); min-width: 0; }
 .failed-run :is(.failed-run__summary, .failed-run__raw, .failed-run__title) { margin: 0; }
-.failed-run__summary { display: flex; align-items: flex-start; gap: var(--tk-space-1-5); color: var(--tk-color-text-primary); font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
+.failed-run__summary { display: flex; align-items: flex-start; gap: var(--tk-space-1-5); color: var(--tk-color-run-failed-text); font: var(--tk-font-weight-semibold) var(--tk-font-size-md) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
 .failed-run__summary > .tk-icon { flex: none; --tk-_icon: var(--tk-size-icon-sm); margin-top: calc((var(--tk-font-size-md) * var(--tk-font-line-height-normal) - var(--tk-size-icon-sm)) / 2); color: var(--tk-color-run-failed-icon); }
 .failed-run__raw {
   display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
@@ -124,13 +125,30 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
 .failed-run__raw[data-prose] { font-family: var(--tk-font-family-sans); }
 .failed-run__title { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-regular) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); }
 /* 경로가 길어도 한 줄로 줄인다(전체는 title). 행마다 줄 수가 달라 행 높이가 106 과 177 로 갈리던 것 */
-.failed-run__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.failed-run__meta { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 제목이 곧 "원래 대화 열기"다. 행마다 [다시 시도][열기] 쌍이 반복되던 것을 행동 하나로 줄였다 */
 .failed-run__title > a { color: inherit; text-decoration: underline; text-decoration-color: var(--tk-color-border-strong); text-underline-offset: var(--tk-space-0-5); }
 @media (hover: hover) { .failed-run__title > a:hover { color: var(--tk-color-text-link); text-decoration: underline; } }
 .failed-run__title > a:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-interactive-focus-ring); outline-offset: var(--tk-focus-ring-offset); border-radius: var(--tk-radius-xs); }
 .failed-run__time { font-variant-numeric: tabular-nums; }
 .failed-run__actions { display: flex; align-items: center; gap: var(--tk-space-2); }
+/* 모바일: 원인·제목·실행 환경은 전체 폭을 유지하고, 날짜와 다음 행동만 마지막 줄에 함께 둔다. */
+@media (max-width: 767px) {
+  .failed-run {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "cause cause" "title title" "session session" "engine engine" "time action";
+    column-gap: var(--tk-space-2);
+    row-gap: var(--tk-space-0-5);
+  }
+  .failed-run__cause { grid-area: cause; margin-block-end: var(--tk-space-1); }
+  .failed-run__what { display: contents; }
+  .failed-run__title { grid-area: title; }
+  .failed-run__session { grid-area: session; }
+  .failed-run__engine { grid-area: engine; }
+  .failed-run__time { grid-area: time; align-self: center; }
+  .failed-run__actions { grid-area: action; justify-content: flex-end; }
+  .failed-run__actions > .tk-button { min-height: var(--tk-size-touch-target-min); }
+}
 @media (min-width: 768px) {
   .failed-run { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto; align-items: start; gap: var(--tk-space-4); }
 }

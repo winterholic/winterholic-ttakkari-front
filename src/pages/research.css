@@ -355,5 +355,12 @@ th[data-changed="true"], td[data-changed="true"] { background: var(--tk-color-st
 @media (max-width: 47.99rem) {
   .rs-analysis__bar { gap: var(--tk-space-2); }
   .rs-analysis .tk-datatable :is(th, td).tk-datatable__clip { min-width: calc(var(--tk-space-24) * 1.25); max-width: calc(var(--tk-space-24) * 1.25); }
+  /* 생성 설정 이름은 좁은 고정 열에서 파라미터 단위로 읽는다. 열 폭과 원본 라벨은 유지한다. */
+  .rs-analysis .rs-cfg--structured { font-family: var(--tk-font-family-sans); font-variant-numeric: tabular-nums; }
+  .rs-analysis .rs-cfg__index { display: block; font-weight: var(--tk-font-weight-semibold); }
+  .rs-analysis .tk-datatable__clip:has(.rs-cfg--structured) { padding-inline-end: var(--tk-space-1); }
+  .rs-analysis .rs-cfg__param { display: block; overflow-wrap: anywhere; letter-spacing: var(--tk-font-letter-spacing-snug); }
+  .rs-analysis .rs-cfg__separator { display: none; }
+
 }
 @media (max-width: 47.99rem) { .rs-context__new-label { display: none; } }

@@ -141,8 +141,8 @@ function FailedRow({ run }: { run: FailedRunOut }) {
           <Link to={runLink(run)}>{run.prompt.split("\n", 1)[0] || "제목 없는 작업"}</Link>
         </p>
         <p className="tk-list__meta failed-run__meta failed-run__time">{failedTime(run.failed_at)}</p>
-        <p className="tk-list__meta failed-run__meta" title={`${run.workspace_name} · ${run.session_title} · ${sessionKind(run)}`}>{run.workspace_name} · {run.session_title} · {sessionKind(run)}</p>
-        <p className="tk-list__meta failed-run__meta">{engine} · {profile ?? "계정 미상"} · {actualModel(run) ?? "모델 미지정"}</p>
+        <p className="tk-list__meta failed-run__meta failed-run__session" title={`${run.workspace_name} · ${run.session_title} · ${sessionKind(run)}`}>{run.workspace_name} · {run.session_title} · {sessionKind(run)}</p>
+        <p className="tk-list__meta failed-run__meta failed-run__engine">{engine} · {profile ?? "계정 미상"} · {actualModel(run) ?? "모델 미지정"}</p>
       </div>
       <div className="failed-run__actions">
         <Button size="sm" onClick={() => retry.mutate()} disabled={retry.isPending}>
