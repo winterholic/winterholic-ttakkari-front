@@ -785,6 +785,8 @@ describe('결과 분석 compare-series 계약 정합 (반증 테스트)', () => 
     // 서버 delta_bars 에 없는 지표(지연)는 로컬 +50.0% 대신 —
     expect(within(region).queryByText(/\+50\.0%/)).toBeNull();
     const row = within(region).getByRole('row', { name: /#2 \(k1=1\.8\)/ });
+    // 시각적 줄바꿈이 원문 설정 이름의 접근 가능한 이름을 바꾸지 않는다.
+    expect(within(row).getByRole('rowheader', { name: '#2 (k1=1.8)' })).toBeTruthy();
     expect(within(row).getAllByText('—').length).toBeGreaterThan(0);
     expect(screen.queryByText(/\+25\.0%/)).toBeNull();
   });

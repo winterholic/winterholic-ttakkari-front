@@ -182,6 +182,14 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       rows: pool === "work" ? rows.filter((a) => a.work_rank != null).sort((a, b) => a.work_rank! - b.work_rank!) : rows,
     }))
     .filter((g) => g.rows.length > 0);
+  // 동일 계정을 두 모드가 현재 사용하면 공급자 사용량도 동일하다. 모드별 순서·상태는 아래 목록에서 그대로 비교한다.
+  const activeGroups = groups.flatMap((g) => {
+    const active = g.rows.find((a) => usable(a, g.pool));
+    return active ? [{ pools: [g.pool] as AccountPool[], active }] : [];
+  });
+  const activeSummaries = activeGroups.length === 2 && activeGroups[0].active.id === activeGroups[1].active.id
+    ? [{ pools: [...activeGroups[0].pools, ...activeGroups[1].pools], active: activeGroups[0].active }]
+    : activeGroups;
   const rankOf = (a: AccountUsage, pool: AccountPool) => (pool === "work" ? a.work_rank! : a.rank);
   // 켜진 계정이 있는데 전부 사용량 한도(쿨다운·100%)에 걸린 경우만 한도 화면으로 본다. 꺼짐·로그인 필요는 한도가 아니다.
   const allLimited = groups.length > 0 && groups.every((g) => {
@@ -267,11 +275,12 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
             </div>
           )}
           <div className="usage__now">
-            {groups.map((g) => {
-              const active = g.rows.find((a) => usable(a, g.pool));
-              return active ? (
-                <section key={g.pool} className="usage-now" aria-label={`${g.title} 지금 쓰는 계정`}>
-                  <span className="usage-now__label">{g.pool === "work" ? "회사 업무에 지금 쓰는 계정" : "지금 쓰는 계정"}</span>
+            {activeSummaries.map(({ pools, active }) => {
+              const shared = pools.length > 1;
+              const workOnly = pools[0] === "work";
+              return (
+                <section key={pools.join("-")} className="usage-now" aria-label={shared ? "개인·회사 공통 지금 쓰는 계정" : `${workOnly ? "회사" : "개인"} 계정 지금 쓰는 계정`}>
+                  <span className="usage-now__label">{shared ? "개인·회사에서 공통으로 쓰는 계정" : workOnly ? "회사 업무에 지금 쓰는 계정" : "지금 쓰는 계정"}</span>
                   <span className="usage-now__name">{active.name}</span>
                   <span className="usage-now__stats">
                     {usageWindows(active).slice(0, 2).map((w) => (
@@ -282,7 +291,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                     ))}
                   </span>
                 </section>
-              ) : null;
+              );
             })}
           </div>
 
