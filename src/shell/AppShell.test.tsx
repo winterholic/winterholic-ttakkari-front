@@ -205,6 +205,7 @@ describe("AppShell 인증 가드", () => {
     expect(row.getAttribute("href")).toBe("/chat/w1");
     expect(row.getAttribute("aria-current")).toBe("page");
     expect(row.textContent).toContain("실행 중");
+    expect(nav.querySelector(".active-tasks .tk-sidebar__label")?.textContent).toBe("진행 중인 일1");
     // 일이 도는 가지는 펼쳐져 있고, 접기 버튼이 하위 수를 말한다
     expect(within(nav).getByRole("button", { name: "보고서 정리 하위 2개 접기" }).getAttribute("aria-expanded")).toBe("true");
     expect(within(nav).getByRole("link", { name: /지난 작업 모두 보기/ }).getAttribute("href")).toBe("/tasks");
@@ -219,7 +220,7 @@ describe("AppShell 인증 가드", () => {
   it("캔버스 홈(/chat)은 판 자체가 트리라 사이드바 트리를 숨긴다", () => {
     renderAt("/chat");
     const nav = screen.getByRole("navigation", { name: "영역과 진행 중인 일" });
-    expect(within(nav).queryByText("진행 중")).toBeNull();
+    expect(within(nav).queryByText("진행 중인 일")).toBeNull();
   });
 });
 

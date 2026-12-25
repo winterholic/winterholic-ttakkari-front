@@ -98,7 +98,8 @@ button.task-row__link { width: 100%; border: 0; background: none; text-align: le
   .tasks-page__segs { flex: none; }
 }
 /* 진행 중 섹션은 데스크톱에서도 본문에 둔다. 사이드바 트리는 폭이 좁아 제목이 말줄임으로 잘리고(약 180px), 이 화면의 일이 "무엇이 도는가"를 읽는 것이다. */
-.tasks-page__summary { margin: 0; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-regular) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); font-variant-numeric: tabular-nums; }
+.tasks-page__active .tk-section__head { flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-3); }
+.tasks-page__summary { min-width: 0; margin: 0; color: var(--tk-color-text-secondary); font: var(--tk-font-weight-regular) var(--tk-font-size-sm) / var(--tk-font-line-height-normal) var(--tk-font-family-sans); font-variant-numeric: tabular-nums; }
 .tasks-page__tree { padding-top: var(--tk-space-1); }
 .tasks-page__skeletons { display: grid; gap: var(--tk-space-2); }
 .tasks-page__group { margin: 0; padding: 0; list-style: none; }

@@ -52,7 +52,7 @@ export function ActiveTasks({ currentId }: { currentId?: string }) {
     return (
       <div className="tk-sidebar__group active-tasks">
         <p className="tk-sidebar__label">
-          진행 중
+          진행 중인 일
           {running.length > 0 && <span className="tk-numeric">{running.length}</span>}
         </p>
         <p className="active-tasks__empty">{running.length > 0 ? "목록은 본문에서 볼 수 있어요" : "실행 중인 작업 없음"}</p>
@@ -69,7 +69,7 @@ export function ActiveTasks({ currentId }: { currentId?: string }) {
       )}
       <div className="tk-sidebar__group active-tasks">
         <p className="tk-sidebar__label">
-          진행 중
+          진행 중인 일
           {running.length > 0 && <span className="tk-numeric">{running.length}</span>}
         </p>
         {running.length > 0 ? (
