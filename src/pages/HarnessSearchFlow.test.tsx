@@ -175,7 +175,7 @@ it("header exit is the canonical unfiltered reopen control", async () => {
 it("session chip in a search detail exits search", async () => {
   mount(`/harness?g=claude&${scoped}`);
   await waitFor(() => expect(h.search).toHaveBeenCalledWith({ q: "handoff", hgroup: "muse", warned: true, cursor: 0 }));
-  fireEvent.click(await screen.findByRole("button", { name: "기획", exact: true }));
+  fireEvent.click(await screen.findByRole("button", { name: /^기획$/ }));
   await checkFreshSearch("ttakkari");
 });
 
