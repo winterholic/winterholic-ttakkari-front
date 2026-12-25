@@ -357,3 +357,24 @@ it("검색어 강조와 날짜 표기 도우미", () => {
   expect(formatAge(Date.now() / 1000 - 86_400 * 3)).toBe("3일 전");
   expect(formatAge(null)).toBe("");
 });
+
+it.each(["opencode", "copilot"])("세션별 레이어의 %s 딥 링크는 실제 선택과 요청에 반영된다", async (engine) => {
+  h.group.mockResolvedValue({ ...groupDetail, id: "ttakkari", label: "따까리 하네스", layers: [] });
+  h.layers.mockImplementation(async (session, engine, pool) => ({ ...layers, session, engine, pool }));
+  mount(`/harness?g=ttakkari&v=sessions&le=${engine}&s=worker&pool=work`);
+  const select = await screen.findByRole<HTMLSelectElement>("combobox", { name: "엔진 선택" });
+  await waitFor(() => expect(h.layers).toHaveBeenLastCalledWith("worker", engine, "work"));
+  expect(select.value).toBe(engine);
+});
+
+it.each(["opencode", "copilot"])("세션별 레이어에서 %s 선택을 유지한다", async (engine) => {
+  h.group.mockResolvedValue({ ...groupDetail, id: "ttakkari", label: "따까리 하네스", layers: [] });
+  h.layers.mockImplementation(async (session, engine, pool) => ({ ...layers, session, engine, pool }));
+  mount("/harness?g=ttakkari&v=sessions&s=worker");
+  const select = await screen.findByRole<HTMLSelectElement>("combobox", { name: "엔진 선택" });
+  await waitFor(() => expect(h.layers).toHaveBeenLastCalledWith("worker", "claude", "personal"));
+  fireEvent.change(select, { target: { value: engine } });
+  expect(where()).toContain(`le=${engine}`);
+  await waitFor(() => expect(h.layers).toHaveBeenLastCalledWith("worker", engine, "personal"));
+  expect(select.value).toBe(engine);
+});
