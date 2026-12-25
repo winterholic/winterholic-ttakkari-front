@@ -24,6 +24,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { TabList } from "../ui/Tabs";
 import "./productionRecords.css";
 
 type Tone = "info" | "success" | "warning" | "danger" | undefined;
@@ -690,23 +691,9 @@ export function ProductionRecordDetailPage() {
                   {r.duration_seconds !== null ? `${clock(r.duration_seconds)} · ` : ""}샷 {r.shots.length} · 결과물 {r.media.length}
                 </span>
               </section>
-              <div className="tk-tablist records-tabs" role="tablist" aria-label="상세 보기">
-                {TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    id={`records-tab-${t.id}`}
-                    className="tk-tab"
-                    role="tab"
-                    aria-selected={tab === t.id}
-                    aria-controls="records-tabpanel"
-                    tabIndex={tab === t.id ? 0 : -1}
-                    onClick={() => setParams({ tab: t.id }, { replace: true })}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              <TabList label="상세 보기" items={TABS} value={tab}
+                onChange={(id) => setParams({ tab: id }, { replace: true })}
+                idPrefix="records-tab" panelId="records-tabpanel" className="records-tabs" />
               <div id="records-tabpanel" role="tabpanel" aria-labelledby={`records-tab-${tab}`}>
                 {tab === "process" && <ProcessTab r={r} />}
                 {tab === "shots" && <ShotsTab r={r} media={mediaById} onStale={onStale} />}

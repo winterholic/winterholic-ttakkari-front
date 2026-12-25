@@ -4,7 +4,7 @@ import { Badge } from "../../ui/Badge";
 import { Icon } from "../../ui/Icon";
 import { WarningPanel, WarningToggle } from "./Finder";
 import { GROUP_ICON, formatTime } from "./labels";
-import type { Update } from "./nav";
+import { CLEAR_SEARCH, type Update } from "./nav";
 
 /** 그룹 한 줄. 설정이 있고 경고가 없는 보통 상태는 배지를 달지 않고, 설정 없음·경고처럼 예외만 배지로 낸다. */
 function Card({ card, open }: { card: HarnessGroupCard; open: () => void }) {
@@ -55,7 +55,7 @@ export function Home({ summary, update }: { summary: HarnessSummary; update: Upd
       <div className="hv-stat"><span className="hv-stat__value">{(summary.total - summary.present).toLocaleString()}</span><span className="hv-stat__label">없는 항목</span></div>
       <WarningToggle summary={summary} open={warnOpen} toggle={() => setWarnOpen((v) => !v)} />
     </section>
-    {warnOpen && <WarningPanel summary={summary} openItem={(id) => update({ item: id })} onlyWarned={() => update({ find: "1", warn: "1" })} />}
+    {warnOpen && <WarningPanel summary={summary} openItem={(id) => update({ item: id })} onlyWarned={() => update({ ...CLEAR_SEARCH, find: "1", warn: "1", item: null })} />}
     <p className="hv-note hv-foot">읽은 시각 {formatTime(summary.generated_at)} · 파일은 수정하지 않고 비밀 값은 서버에서 가려요.</p>
   </div>;
 }

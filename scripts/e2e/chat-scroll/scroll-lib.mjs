@@ -2,9 +2,57 @@
 // 메시지는 안정 ID(`author:run번호`), 위치는 .tk-thread 컨테이너 기준 픽셀로 잰다.
 // 고정 sleep 대신 '스크롤이 멎음'·'진행 중 API 요청 없음' 조건을 기다린다.
 
+/**
+ * rAF + timer can force a new layout before ResizeObserver has been delivered.
+ * In particular, Chromium can run the timer before the next BeginMainThreadFrame;
+ * that intermediate DOM geometry is not a painted frame. Keep ordinary samples,
+ * but when the two observed boxes have a pending resize take the sample in the
+ * resize delivery phase (registered after the application observer).
+ */
+export function createRenderSampler({ geometry, readFrame, observe, schedule, waitUntilCurrent }) {
+  let on = true;
+  let delivered = null;
+  let deferredFrames = 0;
+  let resizeFrames = 0;
+  const frames = [];
+  const record = () => frames.push(readFrame());
+  const current = () => delivered !== null && geometry() === delivered;
+  const disconnect = observe(() => {
+    if (!on) return;
+    delivered = geometry();
+    resizeFrames++;
+    record();
+  });
+  const tick = () => {
+    if (!on) return;
+    schedule(() => {
+      if (!on) return;
+      if (current()) record();
+      else deferredFrames++;
+      tick();
+    });
+  };
+  tick();
+  return {
+    frames,
+    async stop() {
+      try {
+        await waitUntilCurrent(current);
+        if (!current()) throw new Error('sampler stopped before resize delivery');
+        record();
+        return { frames, deferredFrames, resizeFrames };
+      } finally {
+        on = false;
+        disconnect();
+      }
+    },
+  };
+}
+
 /** 페이지에 심는 측정 도구. 앱 코드는 건드리지 않는다. */
 export const PAGE_TOOLS = `
 (() => {
+  const createRenderSampler = ${createRenderSampler.toString()};
   localStorage.setItem('tk-onboarded', '1');
   delete Navigator.prototype.serviceWorker; // 검증 서버에는 sw.js 가 없어 등록이 SecurityError 를 낸다(ui-sweep 과 같은 처리)
   window.__e2eMarker = Math.random().toString(36).slice(2);
@@ -32,21 +80,47 @@ export const PAGE_TOOLS = `
       return visible.find((m) => m.top >= 0) ?? visible[0] ?? null;
     },
     pos(id) { return this.messages().find((m) => m.id === id) ?? null; },
-    // 프레임마다 기준 메시지 위치를 기록한다. rAF 직후(레이아웃·ResizeObserver 보정 전)가 아니라 그 프레임이 그려진 뒤(setTimeout)에 읽어
-    // 사용자에게 실제로 보인 위치를 잰다.
+    // 일반 프레임은 rAF 뒤 timer로 기록한다. 관측한 크기가 아직 RO에 전달되지
+    // 않았다면 그 강제 layout 값은 그려진 프레임이 아니다. 앱의 RO 뒤에 등록한
+    // 별도 관측기에서 해당 크기의 실제 렌더링 단계 값을 반드시 기록한다.
     startSampler(id) {
-      const s = { id, frames: [], on: true };
-      const tick = () => {
-        if (!s.on) return;
-        requestAnimationFrame(() => setTimeout(() => {
-          if (!s.on) return;
+      const thread = this.thread();
+      const body = thread.querySelector('.tk-thread__inner');
+      if (!body) throw new Error('missing thread inner for sampler');
+      const geometry = () => [thread, body].map(el => {
+        const r = el.getBoundingClientRect();
+        return r.width + ':' + r.height;
+      }).join('/');
+      this.sampler = createRenderSampler({
+        geometry,
+        readFrame: () => {
           const p = this.pos(id); const i = this.info();
-          s.frames.push({ top: p ? p.top : null, scrollTop: i.top, height: i.height });
-          tick();
-        }, 0));
-      };
-      tick();
-      this.sampler = s;
+          return { top: p ? p.top : null, scrollTop: i.top, height: i.height };
+        },
+        observe: (callback) => {
+          const observer = new ResizeObserver(callback);
+          observer.observe(thread, { box: 'border-box' });
+          observer.observe(body, { box: 'border-box' });
+          return () => observer.disconnect();
+        },
+        schedule: (callback) => requestAnimationFrame(() => setTimeout(callback, 0)),
+        waitUntilCurrent: (current) => new Promise((resolve, reject) => {
+          // Do not silently drop a pending resize when the scenario ends.
+          let frame;
+          let done = false;
+          const timeout = setTimeout(() => {
+            done = true;
+            cancelAnimationFrame(frame);
+            reject(new Error('sampler resize delivery timed out'));
+          }, 2000);
+          const check = () => {
+            if (done) return;
+            if (current()) { done = true; clearTimeout(timeout); resolve(); }
+            else frame = requestAnimationFrame(check);
+          };
+          check();
+        }),
+      });
     },
     // 사용자가 위로 벗어난 양: 벗어나기 직전 꼭대기(peak, 스트리밍을 따라가며 커진 값)에서 가장 많이 올라간 곳(min)까지.
     // 부드러운 스크롤은 여러 scroll 이벤트로 나뉘므로 첫 이벤트만 보지 않는다.
@@ -59,11 +133,12 @@ export const PAGE_TOOLS = `
       });
       this.dep = d;
     },
-    stopSampler() {
-      const s = this.sampler; s.on = false;
+    async stopSampler() {
+      const s = await this.sampler.stop();
       const tops = s.frames.map((f) => f.top).filter((v) => v !== null);
       const heights = s.frames.map((f) => f.height);
-      return { frames: s.frames.length, lost: s.frames.length - tops.length, minTop: Math.min(...tops), maxTop: Math.max(...tops), heightMin: Math.min(...heights), heightMax: Math.max(...heights) };
+      if (!tops.length) throw new Error('sampler lost every anchor frame');
+      return { frames: s.frames.length, lost: s.frames.length - tops.length, minTop: Math.min(...tops), maxTop: Math.max(...tops), heightMin: Math.min(...heights), heightMax: Math.max(...heights), deferredFrames: s.deferredFrames, resizeFrames: s.resizeFrames };
     },
     // scrollTop 이 연속 4프레임 같으면 멎은 것
     settle: () => new Promise((resolve) => {

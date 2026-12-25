@@ -31,7 +31,9 @@ export function readNav(params: URLSearchParams): Nav {
   };
 }
 
-const CLEAR = { c: null, l: null, p: null, v: null, item: null, find: null, q: null, warn: null, fg: null } as const;
+/** 검색을 닫거나 새 검색을 열 때 이전 검색의 범위·경고 조건까지 함께 지운다. */
+export const CLEAR_SEARCH = { find: null, q: null, warn: null, fg: null } as const;
+const CLEAR = { c: null, l: null, p: null, v: null, item: null, ...CLEAR_SEARCH } as const;
 
 /** 경로(breadcrumb) 한 칸을 눌렀을 때 이동할 주소 값. 프로젝트 안의 엔진 칸은 프로젝트 화면으로 간다. */
 export function crumbTarget(crumb: { kind: string; id: string }, item: { hgroup: HarnessGroupId; project: string }): Record<string, string | null> {
@@ -45,5 +47,5 @@ export const concernTarget = (c: { hgroup: HarnessGroupId; concern: string; proj
 
 /** 항목을 그 항목이 속한 그룹 › 관심사 자리에서 연다(검색을 빠져나온다). */
 export const contextOf = (row: { id: string; hgroup: HarnessGroupId; concern: string; project?: string }): Record<string, string | null> => ({
-  g: row.hgroup, c: row.concern, p: row.project || null, l: null, v: null, item: row.id, find: null, q: null, warn: null, fg: null,
+  g: row.hgroup, c: row.concern, p: row.project || null, l: null, v: null, item: row.id, ...CLEAR_SEARCH,
 });
