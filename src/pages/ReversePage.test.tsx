@@ -243,6 +243,11 @@ it("v2 상세는 일치·불일치·미검증을 분리하고 비교 양쪽과 �
   expect(screen.getByText("원본 결과")).toBeTruthy(); expect(screen.getByText("재현 결과")).toBeTruthy();
   expect(screen.getByText("Run ID").parentElement?.textContent).toContain("run-1");
   expect(screen.getByText(/독립 검증:/).textContent).toContain("진행 중");
+  const summary = screen.getByRole("region", { name: "작업 결과 요약" });
+  const finding = summary.querySelector<HTMLDetailsElement>(".rv-summary__finding")!;
+  expect(finding.open).toBe(false);
+  expect(finding.querySelector("summary")?.textContent).toContain("불일치 · 공백 이름");
+  expect(JSON.parse(finding.querySelector("pre")!.textContent!)).toEqual(v2.latest.comparisons[0].difference);
 });
 
 it("v2 직접 비교가 없는 응답은 0건·미검증 빈 상태를 보여준다", async () => {
@@ -357,6 +362,10 @@ it("구현 비교가 일치해도 verifier 불일치 사례·필수 검사 실�
 
   const verificationRegion = await screen.findByRole("region", { name: "독립 검증 비교" });
   expect(screen.getByText("빈 입력 반례")).toBeTruthy();
+  const finding = screen.getByRole("region", { name: "작업 결과 요약" }).querySelector<HTMLDetailsElement>(".rv-summary__finding")!;
+  expect(finding.open).toBe(false);
+  expect(finding.querySelector("summary")?.textContent).toContain("독립 검증 불일치 · 빈 입력 반례");
+  expect(JSON.parse(finding.querySelector("pre")!.textContent!)).toEqual(verifierMismatch.difference);
   expect(verificationRegion.querySelector(".rv-verification-summary")?.textContent).toContain("차이 발견");
   expect(screen.getByText(/필수 검사 실패/)).toBeTruthy();
   expect(screen.getByText(/기대 종료 코드 0/)).toBeTruthy();

@@ -45,6 +45,8 @@
 .kb3-kind { display: flex; flex-direction: column; gap: var(--tk-space-1-5); }
 .kb3-relations { list-style: none; display: flex; flex-direction: column; gap: var(--tk-space-1-5); margin: 0; padding: 0; }
 .kb3-relations li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-2); min-width: 0; overflow-wrap: anywhere; }
+/* Graph relations can contain full, unbroken repository/API identities. Keep the entire label tappable inside the relation row. */
+.kb3-relations .kb-chip { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: start; min-height: var(--tk-size-touch-target-min); padding-block: var(--tk-space-2); border-radius: var(--tk-radius-md); }
 .kb3-dot { display: inline-block; flex: none; width: var(--tk-space-2); height: var(--tk-space-2); margin-inline-end: var(--tk-space-1-5); border-radius: var(--tk-radius-full); background: var(--tk-color-chart-categorical-6); }
 .kb3-dot--conflict { background: transparent; border: var(--tk-border-width-hairline) dashed var(--tk-color-text-warning); box-sizing: content-box; }
 
