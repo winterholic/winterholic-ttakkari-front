@@ -441,6 +441,8 @@
 .project-dependency h3 { font-size: var(--tk-font-size-sm); margin-block: 0 var(--tk-space-2); }
 .project-dependency__center { display: flex; flex-direction: column; align-items: flex-start; gap: var(--tk-space-2); padding-inline: var(--tk-space-3); border-inline: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }
 .project-dependency__node { width: 100%; text-align: start; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+/* 상태는 조작 버튼이 아닌 짧은 텍스트 배지다. 세로 flex 행의 stretch 를 이 배지에만 막는다. */
+.project-dependency__node .pms-pill { align-self: flex-start; }
 @media (max-width: 640px) {
   .project-dependency { grid-template-columns: minmax(0,1fr); }
   .project-dependency__center { padding-inline: 0; padding-block: var(--tk-space-3); border-inline: 0; border-block: var(--tk-border-width-hairline) solid var(--tk-color-border-default); }

@@ -160,7 +160,7 @@ function ActiveSection({ pool }: { pool: AccountPool | null }) {
     <section className="tk-section tasks-page__active" aria-labelledby="tasks-active-title">
       <div className="tk-section__head">
         <h2 className="tk-section__title" id="tasks-active-title">진행 중·최근</h2>
-        {summary && <p className="tasks-page__summary">{summary}</p>}
+        {summary && <p className="tasks-page__summary">세션 · {summary}</p>}
       </div>
       <div className="tasks-page__tree">
         <TaskTree items={forest} label="진행 중·최근 일" />
