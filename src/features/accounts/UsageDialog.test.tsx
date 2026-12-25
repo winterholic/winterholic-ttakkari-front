@@ -277,6 +277,49 @@ describe("사용량 탭", () => {
 });
 
 
+describe("현재 사용 계정 요약", () => {
+  const shared: AccountUsage = {
+    ...account, id: "shared", engine: "claude", name: "같은 표시 이름", login: "ok", rank: 1,
+    work_rank: 1, enabled: true, work_enabled: true, source: "api", max_used_percent: 24,
+    remaining_to_limit_percent: 76, windows: [{ key: "five_hour", label: "5시간", percent: 24, resets_at: null }],
+  };
+
+  function renderRows(rows: AccountUsage[]) {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // Use observed cached values here; live-query timing has separate tests below.
+    api.accountUsageCached.mockResolvedValue(rows);
+    api.accountUsageOne.mockImplementation((id: string) => Promise.resolve(rows.find((r) => r.id === id)));
+    render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  }
+
+  it("개인·회사에서 같은 계정을 쓰면 요약만 합치고 모드별 카드와 동작은 유지한다", async () => {
+    renderRows([shared]);
+    const summary = await screen.findByRole("region", { name: "개인·회사 공통 지금 쓰는 계정" }, { timeout: 15000 });
+    expect(within(summary).getByText("같은 표시 이름")).toBeTruthy();
+    expect(within(summary).getByText("5시간 24%")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "개인 계정 지금 쓰는 계정" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "회사 계정 지금 쓰는 계정" })).toBeNull();
+    for (const name of ["개인 계정", "회사 계정"]) {
+      const group = screen.getByRole("region", { name });
+      expect(within(group).getByRole("button", { name: "같은 표시 이름 사용량 새로고침" })).toBeTruthy();
+      expect(within(group).getByText("24%")).toBeTruthy();
+    }
+  });
+
+  it("이름이 같아도 다른 계정 ID·사용량이면 두 요약을 구분한다", async () => {
+    renderRows([
+      { ...shared, work_rank: 2 },
+      { ...shared, id: "work-other", rank: 2, work_rank: 1, max_used_percent: 73, remaining_to_limit_percent: 27,
+        windows: [{ key: "five_hour", label: "5시간", percent: 73, resets_at: null }] },
+    ]);
+    const personal = await screen.findByRole("region", { name: "개인 계정 지금 쓰는 계정" }, { timeout: 15000 });
+    const work = await screen.findByRole("region", { name: "회사 계정 지금 쓰는 계정" }, { timeout: 15000 });
+    expect(await within(personal).findByText("5시간 24%", {}, { timeout: 15000 })).toBeTruthy();
+    expect(await within(work).findByText("5시간 73%", {}, { timeout: 15000 })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "개인·회사 공통 지금 쓰는 계정" })).toBeNull();
+  });
+});
+
 describe("전체 계정 사용량 비교", () => {
   it("계정 선택 없이 모든 계정의 사용량과 엔진 구분을 함께 표시한다", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

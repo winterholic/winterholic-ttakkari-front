@@ -117,6 +117,20 @@
   .usage-card__head { flex-wrap: wrap; }
   .usage-card__title { flex: 1 1 65%; }
   .usage-card__actions { margin-inline-start: auto; flex-wrap: wrap; }
+  /* 이름은 첫 줄 전폭, 엔진·요금제와 다음 행동은 둘째 줄. 긴 이름도 제어와 분리되지 않는다. */
+  .usage-card[data-engine] .usage-card__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "rank name name" ". sub actions";
+    gap: var(--tk-space-1) var(--tk-space-2);
+    align-items: center;
+  }
+  .usage-card[data-engine] .usage-card__rank { grid-area: rank; }
+  .usage-card[data-engine] .usage-card__title { display: contents; }
+  .usage-card[data-engine] .usage-card__name { grid-area: name; }
+  .usage-card[data-engine] .usage-card__sub { grid-area: sub; min-width: 0; }
+  .usage-card[data-engine] .usage-card__actions { grid-area: actions; margin-inline-start: 0; justify-content: flex-end; gap: var(--tk-space-1); }
+
   .usage__tabs { flex-basis: 100%; }
   .usage__bar { width: 100%; }
   .qwen-usage__numbers--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

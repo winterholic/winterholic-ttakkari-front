@@ -8,6 +8,7 @@ import { Dialog } from '../../../ui/Dialog';
 import { useScrollFade } from '../../../ui/useScrollFade';
 import { addNode, analyzeExperiment, errorText, getCompareSeries, getExperiment } from '../api';
 import { ArtifactList } from '../components/ArtifactList';
+import { ConfigurationLabel } from '../components/ConfigurationLabel';
 import { BestResultPanel } from '../components/BestResultPanel';
 import { OriginBadge, ProxyBadge, RunStateText } from '../components/ExecutionStatusBadge';
 import { Callout, Chip, Empty, ResearchRow, Section, Skeleton } from '../components/parts';
@@ -209,7 +210,7 @@ export function ResultAnalysisView({ ctx }: { ctx: ResearchCtx }) {
                   const n = detail.runs.filter(r => r.configuration_id === c.id && r.status === 'succeeded').length;
                   const base = c.id === baselineId;
                   return <tr key={c.id} aria-selected={base}>
-                    <th scope="row" className="tk-datatable__clip" title={c.label}><span className="rs-cfg">{c.label}</span>{base && <> <Badge tone="info">기준</Badge></>}{c.role === 'ablation_drop' && <> <Badge>제거</Badge></>}</th>
+                    <th scope="row" className="tk-datatable__clip" title={c.label} aria-label={[c.label, base ? "기준" : null, c.role === "ablation_drop" ? "제거" : null].filter(Boolean).join(" ")}><ConfigurationLabel label={c.label} />{base && <> <Badge tone="info">기준</Badge></>}{c.role === 'ablation_drop' && <> <Badge>제거</Badge></>}</th>
                     <td className="tk-datatable__num">{n}</td>
                     {metrics.map(m => {
                       const s = rowsStat(c.id, m.key); const b = baselineId ? rowsStat(baselineId, m.key).mean : null;
