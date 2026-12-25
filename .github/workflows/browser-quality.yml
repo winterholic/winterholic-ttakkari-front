@@ -70,7 +70,9 @@ jobs:
           mkdir -p browser-evidence
       - name: Chat scroll regression
         if: steps.browser.outcome == 'success' && !cancelled()
-        run: node scripts/e2e/chat-scroll/chat-scroll.e2e.mjs --browser=${{ matrix.engine }} --chromium-mobile --json=browser-evidence/scroll.json
+        run: |
+          node --test scripts/e2e/chat-scroll/render-sampler.test.mjs
+          node scripts/e2e/chat-scroll/chat-scroll.e2e.mjs --browser=${{ matrix.engine }} --chromium-mobile --json=browser-evidence/scroll.json
       - name: Long thread performance baseline
         if: steps.browser.outcome == 'success' && !cancelled()
         run: |

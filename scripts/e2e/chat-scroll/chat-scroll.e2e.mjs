@@ -248,7 +248,7 @@ async function runScenariosIn({ browserName = 'chromium', profile = 'desktop', p
       const t1 = log.tree.filter((u) => u.startsWith('lead-live')).length;
       c.ok(h1 - h0 >= 40 && t1 - t0 >= 2, `원인 동작: 카드가 폴링으로 자라야 함 (높이 ${num(h0)}→${num(h1)}, 트리 요청 +${t1 - t0})`);
       c.ok(st.maxTop - st.minTop <= 2, `카드가 자라는 동안 ${a0.id} 가 제자리여야 함 (흔들림 ${num(st.maxTop - st.minTop)}px)`);
-      return { anchor: a0.id, cardHeight: [num(h0), num(h1)], treeRequestsAdded: t1 - t0, jitter: num(st.maxTop - st.minTop), frames: st.frames };
+      return { anchor: a0.id, cardHeight: [num(h0), num(h1)], treeRequestsAdded: t1 - t0, jitter: num(st.maxTop - st.minTop), frames: st.frames, deferredFrames: st.deferredFrames, resizeFrames: st.resizeFrames };
     } finally { await f.close(); }
   });
 
