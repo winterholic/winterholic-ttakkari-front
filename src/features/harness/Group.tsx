@@ -5,12 +5,11 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { ItemList, failure } from "./Finder";
-import { Layers } from "./Layers";
+import { Layers, LAYER_ENGINES } from "./Layers";
 import { GROUP_ICON, PHASE_LABEL } from "./labels";
 import type { Nav, Update } from "./nav";
 
 const SESSIONS = ["desk", "lead", "worker", "orchestrator"] as const;
-const LAYER_ENGINES = ["claude", "codex", "antigravity", "muse", "qwen-local"] as const;
 const GROUP_ENGINE: Partial<Record<HarnessGroupId, (typeof LAYER_ENGINES)[number]>> = {
   claude: "claude", codex: "codex", antigravity: "antigravity", muse: "muse", qwen: "qwen-local",
 };

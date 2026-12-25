@@ -9,7 +9,7 @@ import { LAYER_ENGINE_LABEL, ORIGIN_LABEL, PHASE_LABEL, SESSION_HINT, SESSION_LA
 import { NativeSelect } from "../../ui/NativeSelect";
 
 const SESSIONS: HarnessSession[] = ["desk", "lead", "worker", "orchestrator"];
-const ENGINES: LayerEngine[] = ["claude", "codex", "antigravity", "muse", "qwen-local", "opencode", "copilot"];
+export const LAYER_ENGINES: LayerEngine[] = ["claude", "codex", "antigravity", "muse", "qwen-local", "opencode", "copilot"];
 // 접수는 Qwen 라우터가 1순위이고 codex·claude 가 폴백이다. antigravity·muse 는 접수에 쓰이지 않는다.
 const DESK_ENGINES: LayerEngine[] = ["qwen-local", "codex", "claude"];
 
@@ -38,7 +38,7 @@ function LayerCard({ layer, open }: { layer: HarnessLayer; open: (id: string) =>
 }
 
 export function Layers({ state, update, openItem }: { state: LayerState; update: (v: Record<string, string | null>) => void; openItem: (id: string) => void }) {
-  const engines = state.session === "desk" ? DESK_ENGINES : ENGINES;
+  const engines = state.session === "desk" ? DESK_ENGINES : LAYER_ENGINES;
   const engine = engines.includes(state.engine) ? state.engine : engines[0];
   const query = useQuery({ queryKey: ["harness-layers", state.session, engine, state.pool], queryFn: () => getHarnessLayers(state.session, engine, state.pool) });
   const data = query.data;

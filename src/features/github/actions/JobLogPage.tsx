@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useLocation, useParams, useSearchParams } from "react-router";
 import { GhApiError, ghJobLogs, ghRunJobs } from "../../../api/githubClient";
 import type { GhLogWindow } from "../../../api/githubTypes";
 import { Button } from "../../../ui/Button";
@@ -20,6 +20,17 @@ import "./github-actions.css";
 /** 로그 창 크기. 서버 상한(2,000줄·256KiB)과 같다. */
 export const LOG_LINES = 2000;
 const IDS = /^[1-9]\d{0,18}$/;
+const LOG_HISTORY_LIMIT = 100;
+
+/** 이 화면에서 실제로 읽은 창의 시작 줄만 브라우저 이력에 둔다. 주소로 직접 들어온 경우에는 알 수 없다. */
+function previousWindows(state: unknown, scope: string, from: number): number[] {
+  if (!state || typeof state !== "object") return [];
+  const entry = state as { scope?: unknown; previous?: unknown };
+  if (entry.scope !== scope || !Array.isArray(entry.previous) || entry.previous.length > LOG_HISTORY_LIMIT) return [];
+  const starts = entry.previous;
+  if (!starts.every((n, i) => Number.isSafeInteger(n) && n >= 1 && n < from && (i === 0 || n > starts[i - 1]))) return [];
+  return starts;
+}
 // 로그가 없거나 읽을 수 없어서 생기는 오류. 일시 오류(타임아웃 등)와 달리 다시 시도해도 같다.
 const UNAVAILABLE = new Set(["gh_not_found", "gh_gone", "gh_forbidden", "gh_too_large", "gh_unprocessable", "gh_logs_unavailable"]);
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/;
@@ -84,6 +95,7 @@ export function JobLogPage() {
   const { id, jobId } = useParams();
   const { account } = useGh();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const [wrap, setWrap] = useState(false);
   const [showTime, setShowTime] = useState(false);
   const valid = !!id && !!jobId && IDS.test(id) && IDS.test(jobId);
@@ -101,7 +113,10 @@ export function JobLogPage() {
   });
   if (!valid) return <GhErrorState error={notFoundError()} />;
   const web = githubWebUrl({ kind: "actions-job", owner, repo, runId, jobId: job });
-  const go = (line: number) => setParams(withQuery(params, { from_line: line <= 1 ? undefined : line }));
+  const scope = JSON.stringify([account, owner, repo, runId, job]);
+  const go = (line: number, previous: number[] = []) => setParams(withQuery(params, { from_line: line <= 1 ? undefined : line }), {
+    state: { scope, previous: previous.slice(-LOG_HISTORY_LIMIT) },
+  });
 
   return (
     <div className="gh-stack">
@@ -129,9 +144,14 @@ export function JobLogPage() {
           : <GhErrorState error={logs.error} onRetry={() => void logs.refetch()} githubUrl={web} />)}
         {logs.isSuccess && (() => {
           const w = logs.data.data;
+          if (w.lines.length === 0 && w.total_lines > 0 && w.from_line > w.total_lines) return <>
+            <GhEmpty icon="terminal" title="선택한 줄이 현재 로그 범위를 벗어났어요">현재 로그는 {w.total_lines.toLocaleString("ko-KR")}줄이에요.</GhEmpty>
+            <Button variant="ghost" block onClick={() => go(1)}>첫 줄부터 보기</Button>
+          </>;
           if (w.lines.length === 0) return <GhEmpty icon="terminal" title="로그가 비어 있어요">아직 시작되지 않았거나 남아 있는 로그가 없어요.</GhEmpty>;
           const end = w.from_line + w.lines.length - 1;
-          const prevStart = Math.max(1, w.from_line - LOG_LINES);
+          const previous = previousWindows(location.state, scope, w.from_line);
+          const prevStart = previous.at(-1) ?? Math.max(1, w.from_line - LOG_LINES);
           // 서버가 다음 창의 시작 줄을 알려 준다(글자 수 상한으로 창이 줄었을 때도 이어서 읽을 수 있다).
           const next = w.next_from_line;
           const nextCount = next === null ? 0 : Math.min(LOG_LINES, w.total_lines - next + 1);
@@ -143,11 +163,11 @@ export function JobLogPage() {
                 <button type="button" className="tk-button tk-button--ghost tk-button--sm" aria-pressed={showTime} onClick={() => setShowTime((v) => !v)}><Icon name="clock" /><span>시각 보기</span></button>
                 <WebLink href={web} />
               </div>
-              {w.from_line > 1 && <Button variant="ghost" block onClick={() => go(prevStart)}>이전 {(w.from_line - prevStart).toLocaleString("ko-KR")}줄</Button>}
+              {w.from_line > 1 && <Button variant="ghost" block onClick={() => go(prevStart, previous.slice(0, -1))}>이전 {(w.from_line - prevStart).toLocaleString("ko-KR")}줄{previous.length === 0 && " 위치"}</Button>}
               <LogBox win={w} wrap={wrap} showTime={showTime} />
               <p className="gh-note">{w.total_lines.toLocaleString("ko-KR")}줄 중 {w.from_line.toLocaleString("ko-KR")}–{end.toLocaleString("ko-KR")}줄{w.masked && " · 비밀 값은 가려져 있어요"}</p>
               {w.truncated && <p className="gh-note">글자 수 제한으로 이 창은 줄었거나 아주 긴 줄이 잘렸어요.{next !== null && " 다음 줄부터 이어서 볼 수 있어요."}</p>}
-              {next !== null && nextCount > 0 && <Button variant="ghost" block onClick={() => go(next)}>다음 {nextCount.toLocaleString("ko-KR")}줄</Button>}
+              {next !== null && nextCount > 0 && <Button variant="ghost" block onClick={() => go(next, [...previous, w.from_line])}>다음 {nextCount.toLocaleString("ko-KR")}줄</Button>}
             </>
           );
         })()}

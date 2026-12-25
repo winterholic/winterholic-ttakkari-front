@@ -182,3 +182,47 @@ it("긴 줄은 가로 스크롤이 기본이고 줄바꿈 토글을 준다", asy
   expect((container.querySelector(".gh-logbox") as HTMLElement).hasAttribute("data-wrap")).toBe(true);
   expect(runItem().id).toBe(9001);
 });
+
+it("글자 수 상한으로 줄어든 창은 이전 창으로 정확히 돌아간다", async () => {
+  h.ghJobLogs.mockImplementation(async (_a: string, _o: string, _r: string, _j: string, q: { from_line?: number }) => {
+    const from = q.from_line ?? 1;
+    return envelope({ ...logWindow(from, Math.min(300, 1200 - from + 1), 1200), truncated: true }, A);
+  });
+  renderAt(JOB);
+  expect(await screen.findByText(/1,200줄 중 1–300줄/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^다음/ }));
+  expect(await screen.findByText(/1,200줄 중 301–600줄/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^다음/ }));
+  expect(await screen.findByText(/1,200줄 중 601–900줄/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^이전/ }));
+  expect(where()).toBe(JOB + "&from_line=301");
+  expect(await screen.findByText(/1,200줄 중 301–600줄/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^이전/ }));
+  expect(where()).toBe(JOB);
+  expect(await screen.findByText(/1,200줄 중 1–300줄/)).toBeTruthy();
+});
+
+it("현재 마지막 줄보다 뒤에 있는 로그 링크는 첫 줄로 복구할 수 있다", async () => {
+  h.ghJobLogs.mockImplementation(async (_a: string, _o: string, _r: string, _j: string, q: { from_line?: number }) => {
+    const from = q.from_line ?? 1;
+    return envelope(from > 30 ? { job_id: 5001, lines: [], from_line: from, total_lines: 30, next_from_line: null, masked: true, truncated: false } : logWindow(from, 30 - from + 1, 30), A);
+  });
+  renderAt(JOB + "&from_line=5001");
+  expect(await screen.findByText(/선택한 줄이 현재 로그 범위를 벗어났어요/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "첫 줄부터 보기" }));
+  await waitFor(() => expect(where()).toBe(JOB));
+  expect(await screen.findByRole("region", { name: "로그" })).toBeTruthy();
+  expect(screen.getByText(/30줄 중 1–30줄/)).toBeTruthy();
+});
+
+it("직접 들어온 로그 창에서 이전 시작점을 알 수 없으면 이동할 줄 위치로 표시한다", async () => {
+  h.ghJobLogs.mockImplementation(async (_a: string, _o: string, _r: string, _j: string, q: { from_line?: number }) => {
+    const from = q.from_line ?? 1;
+    return envelope({ ...logWindow(from, Math.min(300, 1200 - from + 1), 1200), truncated: true }, A);
+  });
+  renderAt(JOB + "&from_line=601");
+  expect(await screen.findByText(/1,200줄 중 601–900줄/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "이전 600줄 위치" }));
+  expect(where()).toBe(JOB);
+  expect(await screen.findByText(/1,200줄 중 1–300줄/)).toBeTruthy();
+});
