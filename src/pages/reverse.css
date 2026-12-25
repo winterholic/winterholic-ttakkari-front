@@ -86,6 +86,15 @@
 .rv-summary__findings { display: grid; gap: var(--tk-space-2); padding: var(--tk-space-3); border-inline-start: var(--tk-border-width-accent) solid var(--tk-color-text-warning); background: var(--tk-color-surface-subtle); }
 .rv-summary__findings p { margin: 0; font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
 .rv-summary__findings strong { margin-right: var(--tk-space-1); }
+.rv-summary__finding { min-width: 0; }
+.rv-summary__finding > summary { cursor: pointer; display: flex; align-items: center; gap: var(--tk-space-2); list-style: none; padding-block: var(--tk-space-1); min-height: var(--tk-size-touch-target-min); box-sizing: border-box; font-size: var(--tk-font-size-sm); overflow-wrap: anywhere; }
+.rv-summary__finding > summary::-webkit-details-marker, .rv-summary__finding > summary::before { display: none; }
+.rv-summary__finding > summary .tk-icon { flex: none; color: var(--tk-color-text-secondary); }
+.rv-summary__finding[open] > summary .tk-icon { transform: rotate(90deg); }
+.rv-summary__finding > summary > span { min-width: 0; flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rv-summary__finding[open] > summary > span { display: block; overflow: visible; }
+.rv-summary__finding > summary:focus-visible { outline: var(--tk-focus-ring-width) solid var(--tk-color-border-brand); outline-offset: var(--tk-space-1); border-radius: var(--tk-radius-sm); }
+.rv-summary__finding > pre { margin-block-start: var(--tk-space-1); }
 .rv-section__heading h2, .rv-section__heading p { margin: 0; }
 .rv-comparisons { display: grid; gap: var(--tk-space-3); }
 .rv-verification-summary { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); padding: var(--tk-space-3); border-radius: var(--tk-radius-md); background: var(--tk-color-surface-subtle); font-size: var(--tk-font-size-sm); }

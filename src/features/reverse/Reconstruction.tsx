@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { cancelRun, contentBlob, downloadLink, messageReverseJob, patchReverseJob, resolveArtifactLink, retryReverseJob } from "../../api/client";
 import { reverseEvidenceLabel, reverseV2FromDetail, type ReverseComparison, type ReverseDetail, type ReverseEvidenceItem, type ReverseMode, type ReverseScreenshotReference, type ReverseSnapshot, type ReverseTargetType, type ReverseVisualComparisonSummary } from "../../api/reverseTypes";
 import { Button } from "../../ui/Button";
+import { Icon } from "../../ui/Icon";
 import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
 import { NativeSelect } from "../../ui/NativeSelect";
@@ -149,6 +150,13 @@ function CapturePair({ item, evidence, job, role, identity }: {
       </figure>;
     })}
   </div>;
+}
+/** Keep the result overview readable; expand to inspect the complete recorded evidence. */
+function FindingSummary({ label, comparison }: { label: string; comparison: ReverseComparison }) {
+  return <details className="rv-summary__finding">
+    <summary><Icon name="chevron-right" /><span><strong>{label}</strong> · {comparison.behavior || comparison.id}</span></summary>
+    <pre className="rv-code-block" tabIndex={0}>{json(comparison.difference)}</pre>
+  </details>;
 }
 function Comparison({ item, job, role, comparisonRunId }: {
   item: ReverseComparison; job: ReverseDetail; role: "implementation" | "verifier"; comparisonRunId?: string | null;
@@ -317,8 +325,8 @@ export function Reconstruction({ job, timeline }: { job: ReverseDetail; timeline
         {!v2 && result?.verification && <span>기존 검증 보고: <b>{result.verification}</b> · 독립 Run 근거 미확인</span>}
       </div>
       {(mismatches.length > 0 || verificationMismatches.length > 0 || unknowns.length > 0) && <div className="rv-summary__findings">
-        {mismatches.slice(0, 3).map((c) => <p key={c.id}><strong>불일치</strong> {c.behavior}: {json(c.difference)}</p>)}
-        {verificationMismatches.slice(0, 3).map((c) => <p key={`verify-${c.id}`}><strong>독립 검증 불일치</strong> {c.behavior}: {json(c.difference)}</p>)}
+        {mismatches.slice(0, 3).map((c) => <FindingSummary key={c.id} label="불일치" comparison={c} />)}
+        {verificationMismatches.slice(0, 3).map((c) => <FindingSummary key={`verify-${c.id}`} label="독립 검증 불일치" comparison={c} />)}
         {unknowns.slice(0, 3).map((c) => <p key={c.id}><strong>미검증</strong> {c.behavior}: {String(c.difference?.reason ?? "원본 결과 또는 증거 확인 필요")}</p>)}
       </div>}
       <div className="rv-action-row"><Button variant="primary" disabled={active} onClick={() => promptRef.current?.focus()}>후속 요청 작성</Button>
