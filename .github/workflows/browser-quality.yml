@@ -94,7 +94,9 @@ jobs:
         run: node scripts/e2e/chat-scroll/chat-scroll.e2e.mjs --browser=webkit --json=browser-evidence/scroll-measured-prose.json
       - name: Mobile layout and route smoke
         if: steps.browser.outcome == 'success' && !cancelled()
-        run: node scripts/ui-sweep/ci-layout.mjs ${{ matrix.engine }}
+        run: |
+          node --test scripts/ui-sweep/safe-area-route.test.mjs
+          node scripts/ui-sweep/ci-layout.mjs ${{ matrix.engine }}
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4

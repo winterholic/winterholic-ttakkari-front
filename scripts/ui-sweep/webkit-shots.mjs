@@ -7,6 +7,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { fulfillSafeAreaRoute } from './safe-area-route.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split(/=(.*)/s)).map(([k, v]) => [k, v ?? true]));
 const base = String(args.url ?? 'http://127.0.0.1:5399').replace(/\/$/, '');
@@ -42,22 +43,20 @@ for (const p of profiles) {
   if (only ? !only.includes(p.name) : p.optIn) continue;
   for (const scheme of schemes) {
     const ctx = await browser.newContext({ ...(engine === 'chromium' && p.name !== '1440' ? devices['Pixel 7'] : p.device), viewport: p.viewport, colorScheme: scheme, serviceWorkers: 'block' });
+    const profileStart = rows.length;
+    const contextNetworkErrors = [];
+    let activeNetworkErrors = contextNetworkErrors;
     // env(safe-area-inset-*) 를 px 로 치환한다. 개발 서버는 CSS 를 JS 모듈 문자열로도 내보내므로 JS 응답도 바꾼다.
-    await ctx.route((u) => /\.(css|tsx?|jsx?|mjs)(\?|$)/.test(u.pathname) || u.pathname.includes('/@') || u.pathname.includes('/node_modules/'), async (route) => {
-      const res = await route.fetch();
-      const type = res.headers()['content-type'] ?? '';
-      if (!/css|javascript/.test(type)) return route.fulfill({ response: res });
-      const text = (await res.text())
-        .replaceAll('env(safe-area-inset-top)', `${p.inset.top}px`).replaceAll('env(safe-area-inset-bottom)', `${p.inset.bottom}px`)
-        .replaceAll('env(safe-area-inset-left)', '0px').replaceAll('env(safe-area-inset-right)', '0px');
-      return route.fulfill({ response: res, body: text });
-    });
+    await ctx.route((u) => /\.(css|tsx?|jsx?|mjs)(\?|$)/.test(u.pathname) || u.pathname.includes('/@') || u.pathname.includes('/node_modules/'),
+      (route) => fulfillSafeAreaRoute(route, p.inset, activeNetworkErrors));
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await stub(ctx, page, base);
     for (const route of ROUTES) {
       errors.length = 0;
+      const networkErrors = [];
+      activeNetworkErrors = networkErrors;
       let m;
       try {
         await page.goto(base + route, { waitUntil: strictRoute ? 'domcontentloaded' : 'networkidle', timeout: 30000 });
@@ -85,15 +84,22 @@ for (const p of profiles) {
         await page.screenshot({ path: join(out, file) });
         const actualPath = new URL(page.url()).pathname;
         const routeOk = !strictRoute || (actualPath === new URL(base + route).pathname && !!m.heading);
-        rows.push({ route, actualPath, routeOk, width: p.name, scheme, file, ...m, pageErrors: [...errors], ok: !m.appError && routeOk && !errors.length && m.scrollWidth <= m.innerWidth && m.bodyScrollWidth <= m.innerWidth && m.fileInputs.every((x) => x.shown && x.onButton) && scrollerFits(m.bodyScroller) });
-      } catch (e) { rows.push({ route, width: p.name, scheme, pageErrors: [...errors], error: String(e.message).split('\n')[0], ok: false }); }
+        rows.push({ route, actualPath, routeOk, width: p.name, scheme, file, ...m, pageErrors: [...errors], networkErrors, ok: !m.appError && routeOk && !errors.length && m.scrollWidth <= m.innerWidth && m.bodyScrollWidth <= m.innerWidth && m.fileInputs.every((x) => x.shown && x.onButton) && scrollerFits(m.bodyScroller) });
+      } catch (e) { rows.push({ route, width: p.name, scheme, pageErrors: [...errors], networkErrors, error: String(e.message).split('\n')[0], ok: false }); }
     }
+    // Resolve in-flight interceptions before closing the context and deciding
+    // the rows. A late network failure must also fail the associated row.
+    await ctx.unrouteAll({ behavior: 'wait' });
     await ctx.close();
+    for (const row of rows.slice(profileStart)) {
+      row.networkErrors.push(...contextNetworkErrors);
+      if (row.networkErrors.length) row.ok = false;
+    }
   }
 }
 await browser.close();
 await writeFile(join(out, `${tag}-metrics.json`), JSON.stringify(rows, null, 1));
-for (const r of rows) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.width}/${r.scheme} ${r.route} scrollWidth=${r.scrollWidth}/${r.innerWidth} body=${r.bodyScrollWidth} scroller=${r.bodyScroller}${r.fileInputs?.length ? ' fileInputs=' + JSON.stringify(r.fileInputs) : ''}${r.culprit ? ' culprit=' + r.culprit : ''}${r.error ? ' ' + r.error : ''}${!r.ok ? ' detail=' + JSON.stringify({ actualPath:r.actualPath, heading:r.heading, appError:r.appErrorText, pageErrors:r.pageErrors, overflow:r.overflowElements }) : ''}`);
+for (const r of rows) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.width}/${r.scheme} ${r.route} scrollWidth=${r.scrollWidth}/${r.innerWidth} body=${r.bodyScrollWidth} scroller=${r.bodyScroller}${r.fileInputs?.length ? ' fileInputs=' + JSON.stringify(r.fileInputs) : ''}${r.culprit ? ' culprit=' + r.culprit : ''}${r.error ? ' ' + r.error : ''}${!r.ok ? ' detail=' + JSON.stringify({ actualPath:r.actualPath, heading:r.heading, appError:r.appErrorText, pageErrors:r.pageErrors, networkErrors:r.networkErrors, overflow:r.overflowElements }) : ''}`);
 const bad = rows.filter((r) => !r.ok).length;
 console.log(`${engine} 캡처 ${rows.length}건, 가로 넘침/오류 ${bad}건 → ${out}`);
 process.exit(bad && !args['no-fail'] ? 1 : 0);
