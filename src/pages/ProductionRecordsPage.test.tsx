@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ProductionRecord, RecordList, RecordSummary } from "../api/productionRecords";
 import { ProductionRecordDetailPage, ProductionRecordsPage } from "./ProductionRecordsPage";
@@ -105,10 +105,13 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 const stub = (handler: (url: string) => Response) => vi.stubGlobal("fetch", vi.fn(async (url: string) => handler(String(url))));
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+function LocationProbe() { const loc = useLocation(); return <output aria-label="current route">{loc.pathname}{loc.search}</output>; }
+
 function renderAt(path: string) {
   return render(
     <QueryClientProvider client={client()}>
       <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
         <Routes>
           <Route path="/creative/records" element={<ProductionRecordsPage />} />
           <Route path="/creative/records/:rid" element={<ProductionRecordDetailPage />} />
@@ -243,4 +246,34 @@ test("상세 404는 오류 화면이 아니라 안내와 목록 링크를 보여
   renderAt("/creative/records/lab-nope");
   expect(await screen.findByText("기록을 찾을 수 없어요")).toBeTruthy();
   await waitFor(() => expect(screen.getByRole("link", { name: "목록으로" }).getAttribute("href")).toBe("/creative/records"));
+});
+
+test("keyboard navigates record detail tabs, keeps route and selected panel aligned", async () => {
+  stub(() => reply(record));
+  renderAt("/creative/records/lab-remotion-intro?tab=process");
+  await screen.findByText("단계 타임라인");
+  const process = screen.getByRole("tab", { name: "과정" });
+  const shots = screen.getByRole("tab", { name: "샷" });
+  const review = screen.getByRole("tab", { name: "검수·문서" });
+  process.focus();
+  expect(process.tabIndex).toBe(0);
+  expect(shots.tabIndex).toBe(-1);
+  fireEvent.keyDown(process, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(shots);
+  expect(shots.getAttribute("aria-selected")).toBe("true");
+  expect(shots.tabIndex).toBe(0);
+  expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(shots.id);
+  expect(screen.getByLabelText("current route").textContent).toContain("?tab=shots");
+  expect(screen.getByText("훅")).toBeTruthy();
+  fireEvent.keyDown(shots, { key: "End" });
+  expect(document.activeElement).toBe(review);
+  expect(screen.getByText("남은 한계")).toBeTruthy();
+  expect(screen.getByLabelText("current route").textContent).toContain("?tab=review");
+  fireEvent.keyDown(review, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(process);
+  expect(screen.getByText("단계 타임라인")).toBeTruthy();
+  fireEvent.keyDown(process, { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(review);
+  fireEvent.keyDown(review, { key: "Home" });
+  expect(document.activeElement).toBe(process);
 });

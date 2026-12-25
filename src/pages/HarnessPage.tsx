@@ -9,7 +9,7 @@ import { GroupView } from "../features/harness/Group";
 import { Home } from "../features/harness/Home";
 import { ProjectList, ProjectView } from "../features/harness/Projects";
 import { GroupTree } from "../features/harness/Tree";
-import { readNav } from "../features/harness/nav";
+import { CLEAR_SEARCH, readNav } from "../features/harness/nav";
 import { PageHeader } from "../shell/PageHeader";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -49,7 +49,7 @@ export function HarnessPage() {
   const data = summary.data;
   const closeItem = () => update({ item: null });
   const detail = nav.item
-    ? <Detail key={nav.item} id={nav.item} query={nav.q} back={closeItem} update={update} openSession={(s) => update({ g: "ttakkari", v: "sessions", s, item: null, find: null, q: null })} />
+    ? <Detail key={nav.item} id={nav.item} query={nav.q} back={closeItem} update={update} openSession={(s) => update({ g: "ttakkari", v: "sessions", s, item: null, ...CLEAR_SEARCH })} />
     : <div className="hv-placeholder"><p>항목을 고르면 출처 경로, 적용 범위, 레이어, 본문이 여기에 보여요.</p><p className="hv-note">따까리 하네스의 “세션별 레이어”에서는 접수·기획·작업자 세션에 어떤 지침이 어떤 순서로 합쳐지는지 볼 수 있어요.</p></div>;
 
   const browser = (list: ReactNode) => <div className="hv-browser" data-selected={Boolean(nav.item)}><div className="hv-pane">{list}</div>{detail}</div>;
@@ -81,7 +81,7 @@ export function HarnessPage() {
 
   return <div className="tk-screen">
     <PageHeader title="하네스" meta="읽기 전용" actions={<>
-      <button type="button" className="tk-icon-button" aria-label="검색" aria-pressed={nav.find} onClick={() => update(nav.find ? { find: null, q: null, fg: null, warn: null, item: null } : { find: "1", item: null })}><Icon name="search" /></button>
+      <button type="button" className="tk-icon-button" aria-label="검색" aria-pressed={nav.find} onClick={() => update(nav.find ? { ...CLEAR_SEARCH, item: null } : { ...CLEAR_SEARCH, find: "1", item: null })}><Icon name="search" /></button>
       <button type="button" className="tk-icon-button" aria-label="다시 읽기" onClick={() => void refresh()}><Icon name="retry" /></button>
     </>} />
     <div className="tk-screen__body"><div className="tk-container hv-page">
