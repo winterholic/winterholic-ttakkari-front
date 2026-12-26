@@ -1,7 +1,9 @@
 import type {
+  AccountAuth,
   AccountIn,
   AccountPool,
   AccountOut,
+  LoginBeginOut,
   AccountStatus,
   AccountPatch,
   ApiErrorBody,
@@ -405,6 +407,12 @@ export const reorderAccounts = (ids: UUID[], pool: AccountPool = "personal"): Pr
 /** 터미널에서 다시 로그인한 Claude·Codex 계정을 바로 재확인한다. */
 export const checkAccountLogin = (id: UUID): Promise<AccountOut> =>
   json(`/api/accounts/${id}/login/check`, { method: "POST" });
+/** 재로그인을 시작한다. 이 계정만 잠시 새 작업 배정에서 빠지고, 터미널에서 실행할 공식 로그인 명령을 받는다. 로그인을 대신 실행하지 않는다. */
+export const beginAccountLogin = (id: UUID): Promise<LoginBeginOut> =>
+  json(`/api/accounts/${id}/login/begin`, { method: "POST" });
+/** 로그인 진행 표시만 풀어 계정을 다시 배정 후보로 돌린다. */
+export const cancelAccountLogin = (id: UUID): Promise<AccountOut> =>
+  json(`/api/accounts/${id}/login/cancel`, { method: "POST" });
 export const clearAccountCooldown = (id: UUID): Promise<AccountOut> =>
   json(`/api/accounts/${id}/cooldown/clear`, { method: "POST" });
 
@@ -873,6 +881,8 @@ export interface UsageWindow {
 }
 export interface AccountUsage {
   id: string;
+  /** 정규화된 인증 상태. 구버전 백엔드에는 없다. */
+  auth?: AccountAuth | null;
   name: string;
   engine: "claude" | "codex" | "antigravity" | "muse" | "opencode" | "copilot";
   pool: AccountPool;

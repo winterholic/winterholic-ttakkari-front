@@ -397,6 +397,40 @@ export type AccountEngine = "claude" | "codex" | "antigravity" | "muse" | "openc
  * 개인·회사 모드는 켜기·순서·임시 순서를 따로 가진다. 세션의 pool 은 그 대화가 쓰는 모드다.
  */
 export type AccountPool = "personal" | "work";
+/** 백엔드가 공식 CLI 점검으로 정규화한 인증 상태. unknown 은 "아직 모름"이지 로그아웃이 아니다. */
+export type AccountAuthState =
+  | "ready"
+  | "login_required"
+  | "profile_mismatch"
+  | "unsupported_method"
+  | "unknown"
+  | "provider_rejected"
+  | "identity_mismatch"
+  | "auth_expired"
+  | "invalid_profile";
+/** accounts 응답의 `auth` 객체(2026-12-26). 구버전 백엔드에는 없다. 시각은 ISO8601, 비밀값은 없다. */
+export interface AccountAuth {
+  state: AccountAuthState;
+  /** 짧은 코드(예: cli_reports_not_signed_in). 화면에는 상세에서만 쓴다. */
+  reason: string | null;
+  /** 한국어 한 줄 안내. 사용자가 바로 할 일. */
+  message: string;
+  since: string | null;
+  checked_at: string | null;
+  last_ready_at: string | null;
+  next_check_at: string | null;
+  cli_version: string | null;
+  /** 로그인 이메일(비밀 아님) */
+  principal: string | null;
+  /** 로그인 진행 중이면 이 시각까지 새 작업 배정에서 빠진다. */
+  maintenance_until: string | null;
+}
+/** POST /api/accounts/{id}/login/begin */
+export interface LoginBeginOut {
+  login_command: string;
+  maintenance_until: string;
+  auth: AccountAuth;
+}
 export interface AccountOut {
   /** 목록은 먼저 표시하고 로그인 상태는 계정별로 조회한다. */
   status_pending?: boolean;
@@ -425,6 +459,8 @@ export interface AccountOut {
   isolation_mode?: string | null;
   /** false 면 인증·격리 확인 전이라 새 Run 에 배정되지 않는다. */
   execution_enabled?: boolean;
+  /** 정규화된 인증 상태. 없으면(구버전 백엔드) 위의 login·auth_state 로 표시한다. */
+  auth?: AccountAuth | null;
 }
 export interface AccountIn {
   name: string;
@@ -768,4 +804,4 @@ export interface TaskHit {
   snippet: string;
 }
 
-export type AccountStatus = Pick<AccountOut, "login" | "login_label" | "login_command" | "auth_state" | "auth_error" | "isolation_mode" | "execution_enabled">;
+export type AccountStatus = Pick<AccountOut, "login" | "login_label" | "login_command" | "auth_state" | "auth_error" | "isolation_mode" | "execution_enabled" | "auth">;
