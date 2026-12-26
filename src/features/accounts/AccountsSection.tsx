@@ -67,7 +67,18 @@ const COPILOT_STATE_TEXT: Record<string, string> = {
   unknown: "상태 미확인",
 };
 
+const CLAUDE_STATE_TEXT: Record<string, string> = {
+  not_signed_in: "CLI 로그인이 필요해요",
+  unknown: "인증 상태 확인 불가 · 재로그인 전 진단 필요",
+  verification_pending: "CLI 로그인 확인 · 공급자 검증 대기",
+  profile_mismatch: "인증 프로필 불일치 · 계정 경로 확인 필요",
+  unsupported_method: "구독 계정 로그인 방식 확인 필요",
+};
+
 function loginText(a: AccountOut): string {
+  if (a.engine === "claude" && a.auth_state && CLAUDE_STATE_TEXT[a.auth_state]) {
+    return CLAUDE_STATE_TEXT[a.auth_state];
+  }
   if (a.engine === "copilot") {
     if (a.login === "ok" || a.auth_state === "authenticated") return a.login_label ? `GitHub Copilot (${a.login_label})` : "GitHub Copilot 인증됨";
     return COPILOT_STATE_TEXT[a.auth_state ?? ""] ?? "로그인 필요";
@@ -91,7 +102,11 @@ function LoginHint({ engine, command, account, onChecked }: { engine: AccountEng
     onSuccess: (a) => {
       onChecked?.(a);
       void qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-      toast((engine === "antigravity" ? a.login !== "expired" : a.login === "ok") ? { message: `${a.name} 로그인을 확인했어요.` } : { message: engine === "antigravity" ? "아직 로그인이 확인되지 않았어요. 터미널에서 agy 로 다시 로그인했는지 확인해 주세요." : "아직 로그인이 확인되지 않았어요. 터미널에서 /login 을 마쳤는지 확인해 주세요.", tone: "danger" });
+      if (engine === "claude" && a.auth_state && a.auth_state !== "ready") {
+        toast({ message: CLAUDE_STATE_TEXT[a.auth_state] ?? "인증 상태를 확인하지 못했어요.", tone: "danger" });
+      } else {
+        toast((engine === "antigravity" ? a.login !== "expired" : a.login === "ok") ? { message: `${a.name} 로그인을 확인했어요.` } : { message: engine === "antigravity" ? "아직 로그인이 확인되지 않았어요. 터미널에서 agy 로 다시 로그인했는지 확인해 주세요." : "아직 로그인이 확인되지 않았어요. 터미널의 로그인 절차를 확인해 주세요.", tone: "danger" });
+      }
     },
     onError: () => toast({ message: "로그인 확인에 실패했어요. 잠시 뒤 다시 눌러 주세요.", tone: "danger" }),
   });
@@ -102,7 +117,7 @@ function LoginHint({ engine, command, account, onChecked }: { engine: AccountEng
     );
   return (
     <span className="account-login">
-      <span>{engine === "claude" ? "Mac Studio 터미널에서 이 명령을 실행하고, 열리면 /login 을 입력해 로그인해요." : engine === "antigravity" ? (account?.login === "expired" ? "Antigravity 로그인이 만료됐어요. Mac Studio 터미널에서 agy 를 실행해 다시 로그인하고 종료한 뒤 아래 버튼을 눌러 주세요." : "Antigravity CLI는 로그인 상태를 미리 읽을 수 없어요. 이미 로그인한 단일 agy 계정을 연결합니다.") : engine === "opencode" ? "Mac Studio 터미널에서 이 명령을 실행해 GitHub Copilot 계정으로 로그인해요." : "Mac Studio 터미널에서 이 명령을 실행해 로그인해요."}</span>
+      <span>{engine === "claude" ? "Mac Studio 터미널에서 이 명령을 실행해 브라우저 로그인을 완료해 주세요. CLI가 /login 을 안내하는 경우에만 직접 입력하세요." : engine === "antigravity" ? (account?.login === "expired" ? "Antigravity 로그인이 만료됐어요. Mac Studio 터미널에서 agy 를 실행해 다시 로그인하고 종료한 뒤 아래 버튼을 눌러 주세요." : "Antigravity CLI는 로그인 상태를 미리 읽을 수 없어요. 이미 로그인한 단일 agy 계정을 연결합니다.") : engine === "opencode" ? "Mac Studio 터미널에서 이 명령을 실행해 GitHub Copilot 계정으로 로그인해요." : "Mac Studio 터미널에서 이 명령을 실행해 로그인해요."}</span>
       <span className="account-login__row">
         <code className="tk-mono">{command}</code>
         <button className="tk-button tk-button--xs" type="button" onClick={copy}>
@@ -116,6 +131,9 @@ function LoginHint({ engine, command, account, onChecked }: { engine: AccountEng
           {check.isPending ? "확인 중…" : "로그인 완료, 다시 확인"}
         </button>
       </span>}
+      {check.error && <span className="tk-error" role="alert">{errMessage(check.error)}</span>}
+      {engine === "claude" && check.data?.auth_state && check.data.auth_state !== "ready" &&
+        <span className="account-row__warn" role="status">{CLAUDE_STATE_TEXT[check.data.auth_state] ?? "인증 상태 미확인"}{check.data.auth_error ? ` (${check.data.auth_error})` : ""}</span>}
     </span>
   );
 }
