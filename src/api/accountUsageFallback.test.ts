@@ -75,3 +75,20 @@ describe("구버전 백엔드 사용량 폴백", () => {
     expect(await api.accountUsageOne("a1")).toEqual(rows[0]);
   });
 });
+
+
+describe("V2 usage snapshot", () => {
+  it("only returns null for unsupported endpoint", async () => {
+    fetchMock.mockResolvedValueOnce(notFound()).mockResolvedValueOnce(json({ message: "error" }, 500));
+    const api = await load();
+    expect(await api.accountUsageSnapshot()).toBeNull();
+    await expect(api.accountUsageSnapshot()).rejects.toMatchObject({ status: 500 });
+  });
+  it("submits one durable request rather than a live usage GET", async () => {
+    fetchMock.mockResolvedValue(json({ accepted: ["a1", "a2"] }, 202));
+    const api = await load();
+    expect(await api.requestUsageRefresh(["a1", "a2"])).toEqual({ accepted: ["a1", "a2"] });
+    expect(paths()).toEqual(["/api/accounts/usage/requests"]);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
+  });
+});

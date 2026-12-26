@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { accountUsageCached, accountUsageOne, codexReset, qwenUsage, subscriptionAction } from "../../api/client";
+import { accountUsageCached, accountUsageOne, accountUsageSnapshot, codexReset, qwenUsage, requestUsageRefresh, subscriptionAction } from "../../api/client";
 import type { AccountUsage, QwenUsagePeriod, UsageWindow } from "../../api/client";
 import type { AccountPool } from "../../api/types";
 import { Art } from "../../ui/Art";
@@ -119,33 +119,44 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     }
   };
 
-  // 목록은 캐시 값만 읽어 바로 오고, 사용량은 카드마다 따로 읽는다. 느린 계정이 다른 카드를 붙잡지 않는다.
+  // Modern servers expose a single cached snapshot and durable refresh queue.
+  // Keep the old per-card reads only for servers without the V2 endpoint.
+  const snapshotKey = ["accounts", "usage", "snapshot"] as const;
   const q = useQuery({
-    queryKey: ["accounts", "usage", "list"],
-    queryFn: accountUsageCached,
-    enabled: open,
-    refetchInterval: open ? 120_000 : false,
+    queryKey: snapshotKey,
+    queryFn: async () => {
+      const snapshot = await accountUsageSnapshot();
+      return snapshot ? { ...snapshot, legacy: false }
+        : { accounts: await accountUsageCached(), queue_enabled: false, legacy: true };
+    },
+    enabled: open && tab === "accounts",
+    refetchInterval: (query) => !open || tab !== "accounts" ? false
+      : query.state.data?.legacy ? 120_000
+      : query.state.data?.accounts.some((a) => a.refreshing) ? 5_000 : 30_000,
   });
-  const forceIds = useRef(new Set<string>());
+  const legacy = q.data?.legacy === true;
+  const queueEnabled = q.data?.queue_enabled === true;
+  const [expandedSettings, setExpandedSettings] = useState<string | null>(null);
   const qc = useQueryClient();
   const [subscriptionRefreshing, setSubscriptionRefreshing] = useState(new Set<string>());
-  const accountIds = (q.data ?? []).map((a) => a.id);
+  const accountIds = (q.data?.accounts ?? []).map((a) => a.id);
   const live = useQueries({
-    queries: accountIds.map((id) => ({
+    queries: (legacy ? accountIds : []).map((id) => ({
       queryKey: ["accounts", "usage", "account", id],
-      queryFn: () => accountUsageOne(id, forceIds.current.delete(id)),
-      enabled: open,
+      queryFn: () => accountUsageOne(id, false),
+      enabled: open && tab === "accounts",
       // 서버가 아직 읽는 중이라고 하면(시간 초과로 마지막 값을 받은 경우) 곧 다시 본다.
-      refetchInterval: (query: { state: { data?: AccountUsage } }) => (open ? (query.state.data?.refreshing ? 5_000 : 120_000) : false),
+      refetchInterval: (query: { state: { data?: AccountUsage } }) => (open && tab === "accounts" ? (query.state.data?.refreshing ? 5_000 : 120_000) : false),
     })),
   });
-  const liveById = new Map(accountIds.map((id, i) => [id, live[i]]));
+  const liveById = new Map((legacy ? accountIds : []).map((id, i) => [id, live[i]]));
   const anyFetching = q.isFetching || live.some((l) => l.isFetching) || subscriptionRefreshing.size > 0;
+  const pending = !legacy && (q.data?.accounts.some((a) => a.refreshing) ?? false);
   const qwen = useQuery({
     queryKey: ["accounts", "qwen-usage"],
     queryFn: qwenUsage,
-    enabled: open,
-    refetchInterval: open ? 120_000 : false,
+    enabled: open && tab === "intake",
+    refetchInterval: open && tab === "intake" ? 120_000 : false,
   });
   // 남은 시간 글자를 1분마다 다시 그린다.
   const [now, setNow] = useState(() => Date.now());
@@ -154,8 +165,30 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     const t = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(t);
   }, [open]);
-  const rows = (q.data ?? []).map((a) => mergeUsage(a, liveById.get(a.id)?.data));
+  const rows = (q.data?.accounts ?? []).map((a) => mergeUsage(a, liveById.get(a.id)?.data));
+  const enqueue = async (ids: string[]) => {
+    const requested = [...new Set(ids)].filter((id) => !subscriptionRefreshing.has(id) && !rows.find((row) => row.id === id)?.refreshing);
+    if (!queueEnabled || !requested.length) return;
+    // The server coalesces concurrent requests; UI state disables repeated clicks.
+    setSubscriptionRefreshing((prior) => new Set([...prior, ...requested]));
+    try {
+      const result = await requestUsageRefresh(requested);
+      await qc.cancelQueries({ queryKey: snapshotKey });
+      qc.setQueryData<typeof q.data>(snapshotKey, (prior) => prior && ({
+        ...prior, accounts: prior.accounts.map((a) => result.accepted.includes(a.id) ? { ...a, refreshing: true } : a),
+      }));
+      await q.refetch();
+    } catch (error) {
+      toast({ message: errorText(error).message, tone: "danger" });
+    } finally {
+      setSubscriptionRefreshing((prior) => new Set([...prior].filter((id) => !requested.includes(id))));
+    }
+  };
   const refreshAccount = async (id: string) => {
+    if (!legacy) {
+      await enqueue([id]);
+      return;
+    }
     if (rows.find((row) => row.id === id)?.engine === "codex") {
       if (subscriptionRefreshing.has(id)) return;
       setSubscriptionRefreshing((prior) => new Set(prior).add(id));
@@ -170,13 +203,25 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       }
       return;
     }
-    forceIds.current.add(id);
-    void liveById.get(id)?.refetch();
+    // Force only this legacy account; keep the normal observer read-only
+    // and avoid mutable ref flags that can leak into the next poll.
+    if (liveById.get(id)?.isFetching) return;
+    try {
+      await qc.fetchQuery({
+        queryKey: ["accounts", "usage", "account", id],
+        queryFn: () => accountUsageOne(id, true),
+        staleTime: 0,
+        retry: false,
+      });
+    } catch {
+      // Query state already carries the per-account error and retry control.
+    }
   };
   const usageWindows = (a: AccountUsage) => a.engine === "antigravity"
     ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_"))
     : a.windows;
   const usable = (a: AccountUsage, pool: AccountPool) =>
+    (legacy || (!a.stale && !a.error && measured(a) && a.login !== "missing" && a.login !== "expired")) &&
     !(a.updated_at == null && liveById.get(a.id)?.isFetching) && a.execution_enabled !== false && (pool === "work" ? a.work_enabled : a.enabled) && a.cooldown_seconds === 0 &&
     (a.stale || a.remaining_to_limit_percent !== 0) && !usageWindows(a).some((w) => w.percent >= 100) && (a.login === "ok" || a.engine === "codex" || a.engine === "antigravity" || (a.engine === "claude" && authView(a, now)?.state === "unknown") || (a.engine === "muse" && measured(a) && !a.stale)) &&
     !assignmentBlocked(a, now);
@@ -224,7 +269,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Dialog size="lg" open={open} onClose={onClose} title="사용량" id="account-usage">
+    <Dialog size="lg" open={open} onClose={() => { setExpandedSettings(null); onClose(); }} title="사용량" id="account-usage">
       <div className="usage">
         <div className="usage__tabs-wrap">
           <div className="tk-tablist usage__tabs" role="tablist" aria-label="사용량 부문">
@@ -247,17 +292,22 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
           </div>
           <div className="usage__bar">
             <p className="usage__meta">
-              {anyFetching || qwen.isFetching ? "불러오는 중" : q.dataUpdatedAt ? `${ago(Math.round(Math.max(q.dataUpdatedAt, ...live.map((l) => l.dataUpdatedAt)) / 1000), now)} 갱신` : ""}
+              {tab === "intake" ? (qwen.isFetching ? "불러오는 중" : "") : pending ? "사용량 갱신 중" : anyFetching ? "불러오는 중" : q.dataUpdatedAt ? `${ago(Math.round(Math.max(q.dataUpdatedAt, ...live.map((l) => l.dataUpdatedAt)) / 1000), now)} 목록 조회` : ""}
             </p>
             <button
               className="tk-icon-button tk-icon-button--sm"
               type="button"
               aria-label="새로 고침"
-              aria-busy={anyFetching || qwen.isFetching || undefined}
+              aria-busy={(tab === "intake" ? qwen.isFetching : anyFetching || pending) || undefined}
+              disabled={tab === "accounts" && !q.data}
               onClick={() => {
-                void q.refetch();
-                accountIds.forEach(refreshAccount);
-                void qwen.refetch();
+                if (tab === "intake") { void qwen.refetch(); return; }
+                if (legacy) {
+                  void q.refetch();
+                  accountIds.forEach(refreshAccount);
+                } else if (queueEnabled) {
+                  void enqueue(rows.filter((a) => a.enabled || a.work_enabled).map((a) => a.id));
+                } else { void q.refetch(); }
               }}
             >
               <Icon name="retry" />
@@ -304,8 +354,16 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
 
           {q.isPending && <p className="usage__note">사용량을 불러오는 중이에요.</p>}
           {q.isError && <p className="tk-error" role="alert">{errorText(q.error).message}</p>}
+          {q.data && !legacy && !queueEnabled && <p className="usage__note">자동 수집기가 꺼져 있어 마지막 관측값만 표시해요.</p>}
 
-          {groups.map((g) => {
+          {!legacy && q.data && open && tab === "accounts" && (
+            <CompactUsageAccounts rows={rows} now={now} queueEnabled={queueEnabled}
+              busyIds={subscriptionRefreshing} onRefresh={refreshAccount}
+              onUpdated={() => { void q.refetch(); }} onNavigate={onClose}
+              activeIds={{ personal: groups.find((g) => g.pool === "personal")?.rows.find((a) => usable(a, "personal"))?.id,
+                work: groups.find((g) => g.pool === "work")?.rows.find((a) => usable(a, "work"))?.id }} />
+          )}
+          {legacy && groups.map((g) => {
             const activeId = g.rows.find((a) => usable(a, g.pool))?.id;
             return (
               <section key={g.pool} className="usage__group" aria-label={g.title}>
@@ -315,8 +373,10 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                     const on = g.pool === "work" ? a.work_enabled : a.enabled;
                     const st = statusOf(a, activeId === a.id, g.pool, now);
                     const lq = liveById.get(a.id);
-                    const loading = !!lq && !lq.data && lq.isFetching;
+                    const loading = (!!lq && !lq.data && lq.isFetching) || (!legacy && !!a.refreshing && !measured(a));
                     const failed = !!lq && lq.isError && !lq.isFetching;
+                    const settingsKey = `${g.pool}:${a.id}`;
+                    const settingsOpen = expandedSettings === settingsKey;
                     return (
                       <li key={a.id} aria-label={`${a.name} 사용량`} className="usage-card" data-engine={a.engine} data-off={!on || undefined} data-active={activeId === a.id || undefined}>
                         <div className="usage-card__head">
@@ -331,8 +391,8 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                               className="tk-icon-button tk-icon-button--sm usage-card__refresh"
                               aria-label={`${a.name} 사용량 새로고침`}
                               title={`${a.name} 사용량 다시 측정`}
-                              aria-busy={lq?.isFetching || subscriptionRefreshing.has(a.id) || undefined}
-                              disabled={lq?.isFetching || subscriptionRefreshing.has(a.id)}
+                              aria-busy={lq?.isFetching || a.refreshing || subscriptionRefreshing.has(a.id) || undefined}
+                              disabled={lq?.isFetching || (!legacy && (!queueEnabled || a.refreshing)) || subscriptionRefreshing.has(a.id)}
                               onClick={() => refreshAccount(a.id)}
                             >
                               <Icon name="retry" />
@@ -376,8 +436,19 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                           <p className="usage__note">AI 크레딧 잔액: {a.credits_balance == null ? (a.credits_error ?? (a.error ? "조회 실패" : "미측정")) : `${a.credits_balance} 크레딧`}</p>
                         )}
                         {a.engine === "codex" && a.reset_credits && <ResetRow account={a} now={now} onDone={() => refreshAccount(a.id)} />}
-                        {(a.engine === "codex" || a.engine === "antigravity") && <SubscriptionRow engine={a.engine} accountId={a.id} accountName={a.name} accountEnabled={on} active={open}
-                          onUpdated={() => { void lq?.refetch(); }} />}
+                        {(a.engine === "codex" || a.engine === "antigravity") && (
+                          <div className="usage-card__settings">
+                            <button type="button" className="tk-button tk-button--secondary tk-button--sm usage-card__settings-toggle"
+                              aria-expanded={settingsOpen} aria-label={`${a.name} 자동 관리 상세`}
+                              onClick={() => setExpandedSettings(settingsOpen ? null : settingsKey)}>
+                              <span aria-hidden="true">{settingsOpen ? "▾" : "▸"}</span> 자동 관리 상세
+                            </button>
+                            {settingsOpen && open && tab === "accounts" && (
+                              <SubscriptionRow engine={a.engine} accountId={a.id} accountName={a.name} accountEnabled={on} active
+                                onUpdated={() => { if (legacy) void lq?.refetch(); else void q.refetch(); }} />
+                            )}
+                          </div>
+                        )}
                         {measured(a) && (
                           <p className="usage-card__foot">
                             {a.source ? (a.source === "api" ? (a.engine === "codex" ? "ChatGPT 사용량 기준" : "Claude 구독 사용량 기준") : SOURCE[a.source]) : ""}
@@ -437,6 +508,232 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
       </div>
     </Dialog>
   );
+}
+
+
+const PROVIDERS: { id: AccountUsage["engine"]; label: string }[] = [
+  { id: "codex", label: "Codex" }, { id: "claude", label: "Claude" },
+  { id: "antigravity", label: "Antigravity" }, { id: "muse", label: "Muse Code" },
+  { id: "opencode", label: "OpenCode" }, { id: "copilot", label: "Copilot" },
+];
+
+type ViewStatus = "ready" | "limited" | "attention" | "off";
+const isOn = (a: AccountUsage, pool: AccountPool) => pool === "work" ? a.work_enabled : a.enabled;
+const viewRank = (a: AccountUsage, pool: AccountPool) => pool === "work" ? a.work_rank ?? a.rank : a.rank;
+const relevantWindows = (a: AccountUsage) => a.engine === "antigravity"
+  ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_")) : a.windows;
+function viewStatus(a: AccountUsage, pool: AccountPool, now: number): ViewStatus {
+  if (!isOn(a, pool)) return "off";
+  if (a.login === "expired" || a.login === "missing" || a.error || a.stale || a.freshness === "critical" || a.freshness === "delayed" || a.execution_enabled === false ||
+      !measured(a) || (a.engine === "claude" && a.login !== "ok")) return "attention";
+  const valid = relevantWindows(a).filter((w) => w.state !== "unavailable" && (!w.resets_at || w.resets_at * 1000 > now));
+  if (a.cooldown_seconds > 0 || a.remaining_to_limit_percent === 0 || valid.some((w) => w.percent >= 100)) return "limited";
+  if (!valid.length && !Object.keys(a.quota_unlimited ?? {}).length) return "attention";
+  return "ready";
+}
+function pressure(a: AccountUsage, now: number): number {
+  const values = relevantWindows(a).filter((w) => w.state !== "unavailable" && (!w.resets_at || w.resets_at * 1000 > now)).map((w) => w.percent);
+  return a.stale || a.error || !values.length ? Infinity : Math.max(...values);
+}
+function nextReset(a: AccountUsage, now: number): number {
+  return Math.min(Infinity, ...a.windows.filter((w) => w.state !== "unavailable" && w.resets_at != null && w.resets_at * 1000 > now).map((w) => w.resets_at!));
+}
+function compactWindows(a: AccountUsage): UsageWindow[] {
+  const preferred = relevantWindows(a);
+  return preferred.length ? preferred.slice(0, 2) : a.windows.slice(0, 2);
+}
+
+function CompactUsageAccounts({ rows, now, queueEnabled, busyIds, onRefresh, onUpdated, onNavigate, activeIds }: {
+  rows: AccountUsage[]; now: number; queueEnabled: boolean; busyIds: Set<string>;
+  onRefresh: (id: string) => void; onUpdated: () => void; onNavigate: () => void; activeIds: Partial<Record<AccountPool, string | undefined>>;
+}) {
+  const [pool, setPool] = useState<AccountPool>("personal");
+  const [provider, setProvider] = useState("all");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("rank");
+  const [showOff, setShowOff] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const detailRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const inPool = rows.filter((a) => pool === "personal" || a.work_rank != null);
+  const counts = { ready: 0, limited: 0, attention: 0, off: 0 };
+  inPool.forEach((a) => { counts[viewStatus(a, pool, now)]++; });
+  const delayed = inPool.filter((a) => isOn(a, pool) && (a.freshness === "delayed" || a.freshness === "critical")).length;
+  const critical = inPool.filter((a) => isOn(a, pool) && a.freshness === "critical").length;
+  const waitingRetry = inPool.filter((a) => isOn(a, pool) && (a.collection?.retry_not_before ?? 0) > now / 1000).length;
+  const term = search.trim().toLocaleLowerCase();
+  const visible = inPool.filter((a) => {
+    const state = viewStatus(a, pool, now);
+    return (provider === "all" || a.engine === provider) &&
+      (!term || [a.name, a.plan ?? "", a.engine].some((x) => x.toLocaleLowerCase().includes(term))) &&
+      (status === "all" || state === status) && (showOff || status === "off" || state !== "off");
+  });
+  const compare = (a: AccountUsage, b: AccountUsage) => {
+    const diff = sort === "remaining" ? pressure(a, now) - pressure(b, now)
+      : sort === "reset" ? nextReset(a, now) - nextReset(b, now) : 0;
+    return (Number.isNaN(diff) ? 0 : diff) || viewRank(a, pool) - viewRank(b, pool);
+  };
+  const selected = visible.find((a) => a.id === selectedId);
+  const closeDetail = () => {
+    setSelectedId(null);
+    setSettingsOpen(false);
+    openerRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!selectedId) return;
+    if (detailRef.current) {
+      detailRef.current.focus({ preventScroll: true });
+      detailRef.current.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [selectedId]);
+  const changePool = (value: AccountPool) => {
+    setPool(value); setSelectedId(null); setSettingsOpen(false);
+  };
+  return <div className="usage-compact">
+    <div className="usage-compact__scope" role="group" aria-label="계정 모드">
+      {(["personal", "work"] as const).map((mode) => <button key={mode} type="button"
+        className="tk-button tk-button--secondary tk-button--sm" aria-pressed={pool === mode}
+        onClick={() => changePool(mode)}>{mode === "personal" ? "개인" : "회사"} 계정 ({mode === "personal" ? rows.length : rows.filter((a) => a.work_rank != null).length})</button>)}
+    </div>
+    <div className="usage-compact__summary" role="group" aria-label="계정 상태 요약">
+      {([{ key: "ready", label: "사용 가능" }, { key: "limited", label: "한도 대기" },
+        { key: "attention", label: "확인 필요" }, { key: "off", label: "꺼짐" }] as const).map((item) =>
+        <button key={item.key} className="usage-compact__metric" type="button" aria-pressed={status === item.key}
+          onClick={() => { setStatus(status === item.key ? "all" : item.key); setSelectedId(null); setSettingsOpen(false); }}>
+          <span>{item.label}</span><strong>{counts[item.key]}</strong>
+        </button>)}
+    </div>
+    {(delayed > 0 || waitingRetry > 0) && <div className="usage-compact__health" role="status">
+      <span>{delayed > 0 ? `갱신 지연 ${delayed}개${critical ? ` (24시간 이상 ${critical}개)` : ""}` : ""}{delayed && waitingRetry ? " · " : ""}{waitingRetry > 0 ? `공급자 재시도 대기 ${waitingRetry}개` : ""}</span>
+      <button type="button" className="tk-button tk-button--secondary tk-button--sm" onClick={() => { setStatus("attention"); setProvider("all"); setSearch(""); setSelectedId(null); setSettingsOpen(false); }}>문제 계정 보기</button>
+    </div>}
+    <div className="usage-compact__filters">
+      <label>계정 검색<input className="tk-input" type="search" value={search} placeholder="계정 이름, 요금제" onChange={(e) => { setSearch(e.target.value); setSelectedId(null); setSettingsOpen(false); }} /></label>
+      <label>공급자<select className="tk-input" value={provider} onChange={(e) => { setProvider(e.target.value); setSelectedId(null); setSettingsOpen(false); }}>
+        <option value="all">전체 공급자</option>{PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+      </select></label>
+      <label>보기 정렬<select className="tk-input" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <option value="rank">배정 우선순위</option><option value="remaining">잔여량 많은 순</option><option value="reset">초기화 임박순</option>
+      </select></label>
+    </div>
+    <div className="usage-compact__scope">
+      <label className="usage-compact__checkbox"><input type="checkbox" checked={showOff || status === "off"}
+        onChange={(e) => { setShowOff(e.target.checked); if (!e.target.checked && status === "off") setStatus("all"); }} /> 비활성 계정 표시</label>
+      <span className="usage__note">{visible.length} / {inPool.length}개 · 보기 정렬은 배정 순서를 바꾸지 않아요.</span>
+      {status !== "all" && <button className="tk-button tk-button--secondary tk-button--sm" type="button" onClick={() => setStatus("all")}>상태 필터 해제</button>}
+    </div>
+    {!visible.length && <p className="usage__note" role="status">조건에 맞는 계정이 없어요.</p>}
+    <div className="usage-compact__layout" data-detail={!!selected || undefined}>
+      <div className="usage-compact__groups">
+        {PROVIDERS.map((p) => {
+          const accounts = visible.filter((a) => a.engine === p.id).sort(compare);
+          if (!accounts.length) return null;
+          return <section className="usage__group" key={p.id} aria-label={p.label + " 계정"}>
+            <h3 className="usage__group-title">{p.label} <span className="usage__note">{accounts.length}개</span></h3>
+            <ol className="usage-compact__list" aria-label={p.label + " 사용량"}>
+              {accounts.map((a) => {
+                const state = viewStatus(a, pool, now);
+                const st = statusOf(a, activeIds[pool] === a.id, pool);
+                const text = state === "attention" && (a.login === "expired" || a.login === "missing") ? "로그인 필요"
+                  : state === "attention" && (st.tone === "success" || st.tone === "info") ? "확인 필요" : st.text;
+                const busy = !!a.refreshing || busyIds.has(a.id);
+                const retrying = (a.collection?.retry_not_before ?? 0) > now / 1000;
+                const windows = compactWindows(a);
+                return <li key={a.id} className="usage-compact__row" aria-label={a.name + " 사용량"} data-selected={selected?.id === a.id || undefined}>
+                  <div className="usage-compact__head">
+                    <span className="usage-card__rank" aria-label={viewRank(a, pool) + "순위"}>{viewRank(a, pool)}</span>
+                    <div className="usage-card__title"><span className="usage-card__name">{a.name}</span>
+                      <span className="usage-card__sub">{a.plan || p.label}{a.work_rank != null && pool === "personal" ? " · 회사 겸용" : ""}</span></div>
+                    <span className={"tk-badge" + (state === "attention" || state === "limited" ? " tk-badge--warning" : state === "ready" ? " tk-badge--success" : "")}>{retrying ? "재시도 대기" : busy ? "갱신 중" : text}</span>
+                    <button className="tk-icon-button tk-icon-button--sm usage-card__refresh" type="button"
+                      aria-label={a.name + " 사용량 새로고침"} disabled={!queueEnabled || busy} aria-busy={busy || undefined}
+                      onClick={() => onRefresh(a.id)}><Icon name="retry" /></button>
+                    <button className="tk-button tk-button--secondary tk-button--sm" type="button"
+                      aria-label={a.name + " 사용량 상세"} aria-expanded={selected?.id === a.id}
+                      onClick={(e) => { if (selected?.id === a.id) closeDetail(); else {
+                        openerRef.current = e.currentTarget; setSelectedId(a.id); setSettingsOpen(false);
+                      } }}>상세</button>
+                  </div>
+                  <div className="usage-compact__windows">
+                    {windows.map((w) => <CompactWindow key={w.key} w={w} now={now} stale={a.stale || !!a.error}
+                      remaining={a.engine === "antigravity" || a.source === "copilot_sdk"} />)}
+                    {!windows.length && <span className="usage__note">{Object.keys(a.quota_unlimited ?? {}).length ? "무제한 한도 있음" : "사용량 미관측"}</span>}
+                  </div>
+                  <div className="usage-compact__foot"><span>{a.updated_at ? "관측 " + ago(a.updated_at, now) : "관측 없음"}</span>
+                    {a.windows.length > windows.length && <span>외 {a.windows.length - windows.length}개 한도</span>}
+                    {a.freshness === "critical" && <span className="usage-compact__critical">24시간 이상 미갱신</span>}
+                    {a.freshness === "delayed" && <span>2시간 이상 미갱신</span>}
+                    {retrying && <span>공급자 제한 적용 중</span>}
+                    {state === "attention" && <span>상세에서 확인</span>}</div>
+                </li>;
+              })}
+            </ol>
+          </section>;
+        })}
+      </div>
+      {selected && <aside ref={detailRef} tabIndex={-1} className="usage-compact__detail" aria-label={selected.name + " 상세 정보"}
+        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDetail(); } }}>
+        <div className="usage-compact__head"><strong className="usage-card__name">{selected.name}</strong>
+          <button className="tk-icon-button tk-icon-button--sm" type="button" aria-label="계정 상세 닫기" onClick={closeDetail}><Icon name="x" /></button></div>
+        <p className="usage__note">{selected.plan || selected.engine} · {pool === "personal" ? "개인" : "회사"} {viewRank(selected, pool)}순위</p>
+        <p className="usage__note">인증: {selected.login === "ok" ? "정상" : selected.login === "expired" || selected.login === "missing" ? "로그인 필요" : "미확인"} · 계정 상한 {selected.max_used_percent}%</p>
+        {selected.execution_enabled === false && <p className="usage__note">실행 검증 전</p>}
+        <p className="usage__note">{selected.updated_at ? "마지막 관측 " + ago(selected.updated_at, now) : "관측 없음"}{selected.stale ? " · 오래된 값" : ""}</p>
+        {selected.error && <p className="usage__note usage__note--error" role="alert">{selected.error}</p>}
+        {selected.source && <p className="usage__note">{SOURCE[selected.source] ?? selected.source}</p>}
+        <CollectionDiagnostics account={selected} now={now} />
+        <div className="usage-card__windows">{selected.windows.map((w) => <WindowRow key={w.key}
+          w={w.resets_at && w.resets_at * 1000 <= now ? { ...w, state: "unavailable" } : (selected.stale || selected.error) && w.state !== "unavailable" ? { ...w, state: "stale" } : w}
+          now={now} observedAt={selected.updated_at} remaining={selected.engine === "antigravity" || selected.source === "copilot_sdk"} />)}</div>
+        {Object.entries(selected.quota_unlimited ?? {}).map(([key, label]) => <p className="usage__note" key={key}>{label} · 무제한{selected.stale ? " · 마지막 관측값" : ""}</p>)}
+        {selected.engine === "antigravity" && <p className="usage__note">AI 크레딧 잔액: {selected.credits_balance == null ? selected.credits_error ?? "미측정" : selected.credits_balance + " 크레딧"}</p>}
+        {selected.engine === "codex" && selected.reset_credits && <ResetRow account={selected} now={now} onDone={() => onRefresh(selected.id)} />}
+        {(selected.engine === "codex" || selected.engine === "antigravity") && <>
+          <button type="button" className="tk-button tk-button--secondary tk-button--sm" aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen(!settingsOpen)}>자동 관리 상세</button>
+          {settingsOpen && <SubscriptionRow key={selected.id} accountId={selected.id} accountName={selected.name}
+            engine={selected.engine} accountEnabled={selected.enabled || selected.work_enabled} onUpdated={onUpdated} />}
+        </>}
+        <Link to="/accounts#accounts" onClick={onNavigate}>계정 및 인증 설정</Link>
+      </aside>}
+    </div>
+  </div>;
+}
+
+
+const HEALTH_LABELS: Record<string, string> = { ok: "정상 수집", auth: "인증 확인 필요", rate_limit: "공급자 요청 제한", timeout: "시간 초과", unobserved: "미관측", error: "수집 실패" };
+function CollectionDiagnostics({ account, now }: { account: AccountUsage; now: number }) {
+  const h = account.collection;
+  if (!h) return <p className="usage__note">수집 진단 기록 없음</p>;
+  const stamp = (value: number | null) => value ? new Date(value * 1000).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " KST" : "미정";
+  return <details className="usage-compact__diagnostics">
+    <summary>수집 진단 · {h.outcome ? HEALTH_LABELS[h.outcome] ?? "확인 필요" : "미확인"}</summary>
+    <dl className="subscription__dates">
+      <div><dt>마지막 수집 시도</dt><dd>{stamp(h.last_attempt_at)}</dd></div>
+      <div><dt>마지막 성공</dt><dd>{stamp(h.last_success_at)}</dd></div>
+      <div><dt>다음 수집 예정</dt><dd>{stamp(h.next_due_at)}</dd></div>
+      <div><dt>연속 실패</dt><dd>{h.consecutive_failures}회</dd></div>
+      <div><dt>최근 처리 시간</dt><dd>{h.duration_ms == null ? "미측정" : (h.duration_ms / 1000).toFixed(1) + "초"}</dd></div>
+      {(h.retry_not_before ?? 0) > now / 1000 && <div><dt>공급자 재시도 가능 시각</dt><dd>{stamp(h.retry_not_before)}</dd></div>}
+    </dl>
+    <p className="usage__note">수집 일정은 예상 시각이며, 사용량은 실제 관측값만 표시해요.</p>
+  </details>;
+}
+
+function CompactWindow({ w, now, stale, remaining }: { w: UsageWindow; now: number; stale: boolean; remaining: boolean }) {
+  const unavailable = w.state === "unavailable" || (w.resets_at != null && w.resets_at * 1000 <= now);
+  const old = stale || w.state === "stale";
+  const percent = Math.max(0, Math.min(100, w.percent));
+  return <div className="usage-compact__window" data-stale={old || undefined}>
+    <div className="usage-compact__window-label"><span>{w.label}</span>
+      <strong>{unavailable ? "미확인" : remaining ? (w.remaining_percent?.toFixed(1) ?? 100 - percent) + "% 남음" : percent + "%"}</strong></div>
+    {!unavailable && <span className={"tk-progress" + (level(percent) === "danger" ? " tk-progress--danger" : level(percent) === "warn" ? " tk-progress--warning" : "")}
+      role="progressbar" aria-label={w.label + " 사용량" + (old ? " (과거 관측)" : "")} aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={Math.round(percent)} style={{ "--tk-progress": percent / 100 } as React.CSSProperties} />}
+    {old && !unavailable && <span className="usage__note">과거 관측</span>}
+  </div>;
 }
 
 function QwenPeriod({ title, period, now, hasHistory }: { title: string; period: QwenUsagePeriod; now: number; hasHistory: boolean }) {

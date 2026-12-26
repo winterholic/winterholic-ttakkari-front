@@ -6,7 +6,7 @@ import { ApiError } from "../../api/client";
 import type { AccountUsage } from "../../api/client";
 import { UsageDialog } from "./UsageDialog";
 
-const api = vi.hoisted(() => ({ accountUsageCached: vi.fn(), accountUsageOne: vi.fn(), qwenUsage: vi.fn(), subscriptionState: vi.fn(), subscriptionAction: vi.fn() }));
+const api = vi.hoisted(() => ({ accountUsageCached: vi.fn(), accountUsageOne: vi.fn(), accountUsageSnapshot: vi.fn(), requestUsageRefresh: vi.fn(), qwenUsage: vi.fn(), subscriptionState: vi.fn(), subscriptionAction: vi.fn() }));
 vi.mock("../../api/client", async (orig) => ({ ...(await orig<object>()), ...api }));
 
 const account: AccountUsage = {
@@ -28,6 +28,7 @@ function mockAccounts(rows: AccountUsage[]) {
 }
 
 beforeEach(() => {
+  api.accountUsageSnapshot.mockResolvedValue(null);
   api.subscriptionState.mockResolvedValue({ provider: "codex", auto_enabled: true });
   api.subscriptionAction.mockResolvedValue({ provider: "codex", auto_enabled: true, action_result: { status: "observed" } });
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -50,7 +51,12 @@ function renderUsage(value: AccountUsage = account) {
 
 it("Codex 카드에 주간 자동 활성화 예약과 제어를 표시한다", async () => {
   renderUsage({ ...account, id: "cx", engine: "codex", name: "내 Codex" });
+  const details = await screen.findByRole("button", { name: "내 Codex 자동 관리 상세" });
+  expect(details.getAttribute("aria-expanded")).toBe("false");
+  expect(api.subscriptionState).not.toHaveBeenCalled();
+  fireEvent.click(details);
   expect(await screen.findByRole("switch", { name: "내 Codex 주간 자동 활성화" })).toBeTruthy();
+  expect(details.getAttribute("aria-expanded")).toBe("true");
   expect(screen.getByRole("button", { name: "지금 활성화" })).toBeTruthy();
 });
 
@@ -504,6 +510,7 @@ describe("UsageDialog Copilot 계정 잔여량", () => {
 it("Antigravity 카드에서 Gemini 주간 활성화를 제어한다", async () => {
   api.subscriptionState.mockResolvedValue({ provider: "antigravity", auto_enabled: false });
   renderUsage();
+  fireEvent.click(await screen.findByRole("button", { name: "Antigravity 자동 관리 상세" }));
   const toggle = await screen.findByRole("switch", { name: "Antigravity 주간 자동 활성화" });
   expect((toggle as HTMLInputElement).checked).toBe(false);
   expect(screen.getByText("Gemini 모델 그룹에 적용돼요.")).toBeTruthy();
@@ -515,5 +522,143 @@ it("Antigravity 예약을 지원하지 않는 서버에서도 사용량 카드�
   api.subscriptionState.mockRejectedValue(new ApiError(400, { code: "http_error", message: "Unsupported" }));
   renderUsage();
   expect(await screen.findByText("AI 크레딧 잔액: 0 크레딧")).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Antigravity 자동 관리 상세" }));
+  await waitFor(() => expect(api.subscriptionState).toHaveBeenCalledWith("agy"));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Antigravity 주간 자동 활성화 관리" })).toBeNull());
+});
+
+
+it("자동 관리 상세는 선택한 계정만 마운트하고 다른 계정을 열면 이전 상세를 닫는다", async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mockAccounts([{ ...account, id: "cx", engine: "codex", name: "내 Codex" }, account]);
+  render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  const codex = await screen.findByRole("button", { name: "내 Codex 자동 관리 상세" });
+  const agy = await screen.findByRole("button", { name: "Antigravity 자동 관리 상세" });
+  expect(api.subscriptionState).not.toHaveBeenCalled();
+  fireEvent.click(codex);
+  await screen.findByRole("switch", { name: "내 Codex 주간 자동 활성화" });
+  expect(api.subscriptionState).toHaveBeenCalledWith("cx");
+  expect(api.subscriptionState).not.toHaveBeenCalledWith("agy");
+  fireEvent.click(agy);
+  await screen.findByRole("switch", { name: "Antigravity 주간 자동 활성화" });
+  expect(codex.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("switch", { name: "내 Codex 주간 자동 활성화" })).toBeNull();
+});
+
+
+describe("V2 snapshot and durable refresh", () => {
+  it("renders many accounts from one snapshot without per-account or subscription requests", async () => {
+    const rows = Array.from({ length: 20 }, (_, i) => ({
+      ...account, id: `v2-${i}`, name: `V2 계정 ${i}`, rank: i + 1,
+    }));
+    api.accountUsageSnapshot.mockResolvedValue({ accounts: rows, queue_enabled: true });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+    expect(await screen.findByRole("listitem", { name: "V2 계정 19 사용량" })).toBeTruthy();
+    expect(api.accountUsageSnapshot).toHaveBeenCalledTimes(1);
+    expect(api.accountUsageOne).not.toHaveBeenCalled();
+    expect(api.accountUsageCached).not.toHaveBeenCalled();
+    expect(api.subscriptionState).not.toHaveBeenCalled();
+    expect(api.qwenUsage).not.toHaveBeenCalled();
+  });
+
+  it("queues one bulk request for enabled accounts without activating Codex", async () => {
+    const rows = [
+      { ...account, id: "cx-v2", name: "V2 Codex", engine: "codex" as const },
+      { ...account, id: "off", name: "Off", enabled: false, work_enabled: false },
+    ];
+    api.accountUsageSnapshot.mockResolvedValue({ accounts: rows, queue_enabled: true });
+    api.requestUsageRefresh.mockResolvedValue({ accepted: ["cx-v2"] });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+    await screen.findByRole("listitem", { name: "V2 Codex 사용량" });
+    fireEvent.click(screen.getByRole("button", { name: "새로 고침" }));
+    await waitFor(() => expect(api.requestUsageRefresh).toHaveBeenCalledExactlyOnceWith(["cx-v2"]));
+    expect(api.subscriptionAction).not.toHaveBeenCalled();
+    expect(api.accountUsageOne).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("V2 compact account management", () => {
+  const fresh = (id: string, name: string, overrides: Partial<AccountUsage> = {}): AccountUsage => ({
+    ...account, id, name, engine: "codex", login: "ok", stale: false, updated_at: Date.now() / 1000,
+    windows: [{ key: "five_hour", label: "5시간", percent: 20, resets_at: null }],
+    ...overrides,
+  });
+  function renderCompact(rows: AccountUsage[]) {
+    api.accountUsageSnapshot.mockResolvedValue({ accounts: rows, queue_enabled: true });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  }
+
+  it("filters providers and names, hides disabled accounts and avoids duplicate work rows", async () => {
+    renderCompact([fresh("cx", "개인 Codex", { work_rank: 1 }), fresh("cl", "Claude 업무", { engine: "claude" }),
+      fresh("off", "꺼진 Codex", { enabled: false, work_enabled: false })]);
+    expect(await screen.findAllByRole("listitem", { name: "개인 Codex 사용량" })).toHaveLength(1);
+    expect(screen.queryByRole("listitem", { name: "꺼진 Codex 사용량" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("공급자"), { target: { value: "claude" } });
+    expect(screen.getByRole("listitem", { name: "Claude 업무 사용량" })).toBeTruthy();
+    expect(screen.queryByRole("listitem", { name: "개인 Codex 사용량" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("공급자"), { target: { value: "all" } });
+    fireEvent.change(screen.getByLabelText("계정 검색"), { target: { value: "꺼진" } });
+    fireEvent.click(screen.getByLabelText("비활성 계정 표시"));
+    expect(screen.getByRole("listitem", { name: "꺼진 Codex 사용량" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("계정 검색"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "회사 계정 (1)" }));
+    expect(screen.getAllByRole("listitem", { name: "개인 Codex 사용량" })).toHaveLength(1);
+    expect(screen.queryByRole("listitem", { name: "Claude 업무 사용량" })).toBeNull();
+  });
+
+  it("sorts the view without rewriting rank and lazily opens a single detail", async () => {
+    renderCompact([fresh("high", "High", { rank: 1, windows: [{ key: "five_hour", label: "5시간", percent: 90, resets_at: null }] }),
+      fresh("low", "Low", { rank: 2, reset_credits: { available: 1, next_expires_at: null } })]);
+    const high = await screen.findByRole("listitem", { name: "High 사용량" });
+    expect(api.subscriptionState).not.toHaveBeenCalled();
+    expect(screen.queryByText("ChatGPT 재설정 크레딧 1개")).toBeNull();
+    fireEvent.change(screen.getByLabelText("보기 정렬"), { target: { value: "remaining" } });
+    const list = screen.getByRole("list", { name: "Codex 사용량" });
+    expect(within(list).getAllByRole("listitem")[0].getAttribute("aria-label")).toBe("Low 사용량");
+    expect(within(high).getByLabelText("1순위")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Low 사용량 상세" }));
+    expect(screen.getByRole("complementary", { name: "Low 상세 정보" })).toBeTruthy();
+    expect(screen.getByText("ChatGPT 재설정 크레딧 1개")).toBeTruthy();
+    expect(api.subscriptionState).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "자동 관리 상세" }));
+    await screen.findByRole("switch", { name: "Low 주간 자동 활성화" });
+    expect(api.subscriptionState).toHaveBeenCalledExactlyOnceWith("low");
+    fireEvent.click(screen.getByRole("button", { name: "High 사용량 상세" }));
+    expect(screen.queryByRole("complementary", { name: "Low 상세 정보" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "High 상세 정보" })).toBeTruthy();
+    expect(api.subscriptionState).not.toHaveBeenCalledWith("high");
+  });
+
+  it("does not invent quota or classify expired authentication as ready", async () => {
+    renderCompact([fresh("missing", "Missing", { login: "expired", windows: [{ key: "five_hour", label: "5시간", percent: 0, resets_at: null, state: "unavailable" }] })]);
+    const row = await screen.findByRole("listitem", { name: "Missing 사용량" });
+    expect(within(row).getByText("로그인 필요")).toBeTruthy();
+    expect(within(row).getByText("미확인")).toBeTruthy();
+    expect(within(row).queryByRole("progressbar")).toBeNull();
+  });
+});
+
+
+it("V2 surfaces delayed observations and durable rate-limit diagnostics without live requests", async () => {
+  const now = Date.now() / 1000;
+  const row: AccountUsage = { ...account, id: "late", name: "Late", stale: true, updated_at: now - 90000,
+    freshness: "critical", refreshing: true, collection: { last_attempt_at: now - 30, last_success_at: now - 90000,
+      next_due_at: now + 120, retry_not_before: now + 120, consecutive_failures: 3, duration_ms: 200, outcome: "rate_limit" } };
+  api.accountUsageSnapshot.mockResolvedValue({ accounts: [row], queue_enabled: true });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<MemoryRouter><QueryClientProvider client={qc}><UsageDialog open onClose={vi.fn()} /></QueryClientProvider></MemoryRouter>);
+  expect(await screen.findByText(/갱신 지연 1개/)).toBeTruthy();
+  const item = screen.getByRole("listitem", { name: "Late 사용량" });
+  expect(within(item).getByText("재시도 대기")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "문제 계정 보기" }));
+  fireEvent.click(screen.getByRole("button", { name: "Late 사용량 상세" }));
+  const details = screen.getByRole("complementary", { name: "Late 상세 정보" });
+  expect(within(details).getByText("수집 진단 · 공급자 요청 제한")).toBeTruthy();
+  expect(within(details).getByText("3회")).toBeTruthy();
+  expect(api.accountUsageOne).not.toHaveBeenCalled();
+  expect(api.subscriptionState).not.toHaveBeenCalled();
 });
