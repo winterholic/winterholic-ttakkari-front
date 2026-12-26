@@ -12,6 +12,8 @@ import { EngineBadge } from "../../ui/EngineBadge";
 import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
 import { SubscriptionRow } from "./SubscriptionRow";
+import { AuthNote } from "./AccountAuth";
+import { assignmentBlocked, authView } from "./authState";
 import "./usage.css";
 
 // ezwork fsw(ezChat) 와 같은 경계: 80% 부터 아끼고, 95% 부터 거의 없다.
@@ -51,8 +53,11 @@ const measured = (a: AccountUsage) => a.windows.some((w) => w.state !== "unavail
 type Status = { tone: "success" | "warning" | "neutral" | "info"; text: string };
 
 /** pool 모드에서의 상태. 켜기는 개인·회사 모드가 따로라 그 모드의 값으로 본다. */
-function statusOf(a: AccountUsage, isActive: boolean, pool: AccountPool): Status {
+function statusOf(a: AccountUsage, isActive: boolean, pool: AccountPool, now: number): Status {
   if (!(pool === "work" ? a.work_enabled : a.enabled)) return { tone: "neutral", text: "꺼짐" };
+  // 정규화된 인증 상태가 있으면 측정 실패보다 먼저 말한다. unknown(판정 불가)은 로그아웃이 아니므로 다른 상태 판정을 덮지 않는다.
+  const av = authView(a, now);
+  if (av && !av.ok && av.state !== "unknown") return { tone: "warning", text: av.short };
   if ((a.engine === "muse" || a.engine === "antigravity") && a.windows.length > 0 && !measured(a)) return { tone: "warning", text: "확인 불가" };
   if (a.engine === "muse" && a.stale) return { tone: "warning", text: "오래된 값" };
   if (a.engine === "antigravity" && !a.windows.length) return { tone: a.error ? "warning" : "neutral", text: a.error ? "조회 실패" : "사용량 미관측" };
@@ -61,7 +66,8 @@ function statusOf(a: AccountUsage, isActive: boolean, pool: AccountPool): Status
   // Claude·Codex: 측정에 실패했거나 값이 오래됐으면 정상 상태("지금 사용"·"대기")로 보이면 안 된다.
   if (a.engine !== "antigravity" && a.engine !== "muse" && (a.error || a.stale) && !a.refreshing) return { tone: "warning", text: a.error ? "측정 실패" : "오래된 측정" };
   if (a.execution_enabled === false) return { tone: "neutral", text: "검증 대기" };
-  if (a.login !== "ok" && a.engine === "claude") return { tone: "warning", text: "로그인 필요" };
+  // auth 가 있으면 판정 불가(unknown)를 로그아웃으로 단정하지 않는다. auth 가 없는 구버전 백엔드만 login 으로 판단한다.
+  if (a.login !== "ok" && a.engine === "claude") return av?.state === "unknown" ? { tone: "neutral", text: "확인 중" } : { tone: "warning", text: "로그인 필요" };
   if (a.cooldown_seconds > 0) return { tone: "warning", text: `한도 대기 ${Math.ceil(a.cooldown_seconds / 60)}분` };
   if (!a.stale && a.remaining_to_limit_percent === 0) return { tone: "warning", text: "상한 대기" };
   const checkedWindows = a.engine === "antigravity" ? a.windows.filter((w) => w.key.startsWith("agy_gemini_models_")) : a.windows;
@@ -78,12 +84,12 @@ function mergeUsage(base: AccountUsage, live: AccountUsage | undefined): Account
     // 값은 낡은 값으로 두고 실패 사유와 상태를 덮는다.
     return {
       ...base, error: live.error, stale: true, remaining_to_limit_percent: null, refreshing: live.refreshing,
-      cooldown_seconds: live.cooldown_seconds, login: live.login,
+      cooldown_seconds: live.cooldown_seconds, login: live.login, auth: live.auth ?? base.auth,
       windows: base.windows.map((w) => (w.state === "unavailable" ? w : { ...w, state: "stale" as const })),
     };
   }
   const { windows, source, plan, error, updated_at, stale, remaining_to_limit_percent, login, reset_credits, credits_balance, credits_error, refreshing, cooldown_seconds } = live;
-  return { ...base, windows, source, plan, error, updated_at, stale, remaining_to_limit_percent, login, reset_credits, credits_balance, credits_error, refreshing, cooldown_seconds };
+  return { ...base, windows, source, plan, error, updated_at, stale, remaining_to_limit_percent, login, reset_credits, credits_balance, credits_error, refreshing, cooldown_seconds, auth: live.auth ?? base.auth };
 }
 
 type UsageTab = "accounts" | "intake";
@@ -172,7 +178,8 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
     : a.windows;
   const usable = (a: AccountUsage, pool: AccountPool) =>
     !(a.updated_at == null && liveById.get(a.id)?.isFetching) && a.execution_enabled !== false && (pool === "work" ? a.work_enabled : a.enabled) && a.cooldown_seconds === 0 &&
-    (a.stale || a.remaining_to_limit_percent !== 0) && !usageWindows(a).some((w) => w.percent >= 100) && (a.login === "ok" || a.engine === "codex" || a.engine === "antigravity" || (a.engine === "muse" && measured(a) && !a.stale));
+    (a.stale || a.remaining_to_limit_percent !== 0) && !usageWindows(a).some((w) => w.percent >= 100) && (a.login === "ok" || a.engine === "codex" || a.engine === "antigravity" || (a.engine === "claude" && authView(a, now)?.state === "unknown") || (a.engine === "muse" && measured(a) && !a.stale)) &&
+    !assignmentBlocked(a, now);
   // 개인·회사 모드가 켜기·순서를 따로 가지므로 지금 쓰는 계정도 모드마다 따로 있다.
   // 회사 계정은 개인 계정 중 회사 모드에 들인 계정이고, 순서는 회사 순위(work_rank)다.
   const groups = (["personal", "work"] as const)
@@ -306,7 +313,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                 <ol className="usage__list" aria-label={`${g.title} 사용량`}>
                   {g.rows.map((a) => {
                     const on = g.pool === "work" ? a.work_enabled : a.enabled;
-                    const st = statusOf(a, activeId === a.id, g.pool);
+                    const st = statusOf(a, activeId === a.id, g.pool, now);
                     const lq = liveById.get(a.id);
                     const loading = !!lq && !lq.data && lq.isFetching;
                     const failed = !!lq && lq.isError && !lq.isFetching;
@@ -333,6 +340,7 @@ export function UsageDialog({ open, onClose }: { open: boolean; onClose: () => v
                             <span className={st.tone === "neutral" || loading ? "tk-badge" : `tk-badge tk-badge--${st.tone}`}>{loading && !measured(a) ? "확인 중" : st.text}</span>
                           </div>
                         </div>
+                        <AuthNote view={authView(a, now)} now={now} />
                         {a.engine === "muse" && <div className="usage-card__status">
                           {a.execution_enabled === false && <span className="tk-badge">실행 검증 전</span>}
                           {a.login === "ok" && <span className="tk-badge tk-badge--success">로그인 확인</span>}

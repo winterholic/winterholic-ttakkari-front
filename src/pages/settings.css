@@ -61,6 +61,7 @@
 /* 로그인 상태는 색만으로 전하지 않고 점 + 글자로 둔다 */
 .account-state::before { content: ""; display: inline-block; inline-size: var(--tk-space-1-5); block-size: var(--tk-space-1-5); margin-inline-end: var(--tk-space-1-5); border-radius: var(--tk-radius-full); background: currentColor; vertical-align: middle; }
 .account-state--ok { color: var(--tk-color-text-success); }
+.account-state--neutral { color: var(--tk-color-text-secondary); }
 .account-more { margin-block: calc(-1 * var(--tk-space-2)) var(--tk-space-3); }
 .account-more > summary { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
 /* 위험 조작은 일반 조작과 간격으로 떼어 실수로 누르지 않게 */

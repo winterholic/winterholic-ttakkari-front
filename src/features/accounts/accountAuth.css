@@ -1,0 +1,25 @@
+/* 계정 인증 상태 표시(행·사용량 카드·재인증 모달). 디자인 시스템 토큰만 쓴다. */
+.account-auth__message {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.account-auth__times { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tk-space-1) var(--tk-space-2); }
+.account-auth__times > span { min-width: 0; }
+.account-auth__times > .tk-badge { flex: none; }
+/* 행의 조작 버튼이 본문 폭 전체로 늘어나지 않게 */
+.account-auth__action { align-self: flex-start; }
+.account-auth__note { display: flex; flex-wrap: wrap; gap: var(--tk-space-1) var(--tk-space-2); min-width: 0; }
+.account-auth__note > span { min-width: 0; overflow-wrap: anywhere; }
+.account-auth__note-label { color: var(--tk-color-text-secondary); font-weight: var(--tk-font-weight-medium); }
+.account-auth__note[data-tone="warning"] .account-auth__note-label { color: var(--tk-color-text-warning); }
+
+.account-auth__details > summary { color: var(--tk-color-text-secondary); font-size: var(--tk-font-size-sm); }
+.account-auth__list { display: flex; flex-direction: column; gap: var(--tk-space-1); margin: 0; padding-block-start: var(--tk-space-2); }
+.account-auth__item { display: grid; grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr); gap: var(--tk-space-2); font-size: var(--tk-font-size-sm); }
+.account-auth__item > dt { color: var(--tk-color-text-tertiary); }
+.account-auth__item > dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--tk-color-text-primary); }
+
+.account-reauth { gap: var(--tk-space-3); }
+.account-reauth__steps { display: flex; flex-direction: column; gap: var(--tk-space-1-5); margin: 0; padding-inline-start: var(--tk-space-5); }
+.account-reauth__steps strong { color: var(--tk-color-text-primary); font-weight: var(--tk-font-weight-medium); }
+.account-reauth__hold { margin: 0; }
+.account-reauth > p { margin: 0; }

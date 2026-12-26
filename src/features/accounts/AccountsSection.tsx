@@ -13,6 +13,9 @@ import { toast } from "../../ui/toastStore";
 import { errorText } from "../viewer/api";
 import { ErrorState, ListSkeleton } from "../viewer/screenStates";
 import { BreakableText } from "../../ui/BreakableText";
+import { AuthDetails, AuthSummaryLines, ReauthPanel, copyLoginCommand } from "./AccountAuth";
+import { authView } from "./authState";
+import { useNow } from "./useNow";
 
 export const ACCOUNTS_KEY = ["accounts"] as const;
 
@@ -67,17 +70,17 @@ const COPILOT_STATE_TEXT: Record<string, string> = {
   unknown: "상태 미확인",
 };
 
-const CLAUDE_STATE_TEXT: Record<string, string> = {
-  not_signed_in: "CLI 로그인이 필요해요",
-  unknown: "인증 상태 확인 불가 · 재로그인 전 진단 필요",
-  verification_pending: "CLI 로그인 확인 · 공급자 검증 대기",
-  profile_mismatch: "인증 프로필 불일치 · 계정 경로 확인 필요",
-  unsupported_method: "구독 계정 로그인 방식 확인 필요",
-};
+/** 정규화된 auth 로 상태를 말하는 엔진. 나머지(Copilot·OpenCode·전용 HOME Antigravity)는 엔진별 세부 상태 문구가 더 구체적이라 그것을 쓴다. */
+const usesAuthLabel = (a: AccountOut) => a.engine === "claude" || a.engine === "codex" || a.engine === "muse" || (a.engine === "antigravity" && !a.isolation_mode);
 
-function loginText(a: AccountOut): string {
-  if (a.engine === "claude" && a.auth_state && CLAUDE_STATE_TEXT[a.auth_state]) {
-    return CLAUDE_STATE_TEXT[a.auth_state];
+/** 터미널 로그인 → 확인으로 재인증할 수 있는 계정(서버 login/begin·check 지원 범위). */
+const reauthSupported = (a: AccountOut) => a.engine === "claude" || a.engine === "codex" || (a.engine === "antigravity" && !a.config_dir && !a.isolation_mode);
+
+function loginText(a: AccountOut, now: number): string {
+  const v = authView(a, now);
+  if (v && usesAuthLabel(a)) {
+    if (!v.ok) return v.label;
+    return a.login_label ?? v.auth?.principal ?? "로그인됨";
   }
   if (a.engine === "copilot") {
     if (a.login === "ok" || a.auth_state === "authenticated") return a.login_label ? `GitHub Copilot (${a.login_label})` : "GitHub Copilot 인증됨";
@@ -94,33 +97,30 @@ function loginText(a: AccountOut): string {
   return "로그인 필요";
 }
 
-/** 로그인 안 된 계정에만 보인다. 브라우저 인증이라 Mac Studio 에서 한 번은 직접 해야 한다. */
+/** 정규화된 auth 가 없는 계정(구버전 백엔드·Muse)의 로그인 안내. 브라우저 인증이라 Mac Studio 에서 한 번은 직접 해야 한다. */
 function LoginHint({ engine, command, account, onChecked }: { engine: AccountEngine; command: string; account?: AccountOut; onChecked?: (a: AccountOut) => void }) {
   const qc = useQueryClient();
+  const now = useNow(30_000);
   const check = useMutation({
     mutationFn: () => checkAccountLogin(account!.id),
     onSuccess: (a) => {
       onChecked?.(a);
       void qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-      if (engine === "claude" && a.auth_state && a.auth_state !== "ready") {
-        toast({ message: CLAUDE_STATE_TEXT[a.auth_state] ?? "인증 상태를 확인하지 못했어요.", tone: "danger" });
+      const v = authView(a, Date.now());
+      if (v && !v.ok) {
+        toast({ message: v.message, tone: "danger" });
       } else {
         toast((engine === "antigravity" ? a.login !== "expired" : a.login === "ok") ? { message: `${a.name} 로그인을 확인했어요.` } : { message: engine === "antigravity" ? "아직 로그인이 확인되지 않았어요. 터미널에서 agy 로 다시 로그인했는지 확인해 주세요." : "아직 로그인이 확인되지 않았어요. 터미널의 로그인 절차를 확인해 주세요.", tone: "danger" });
       }
     },
     onError: () => toast({ message: "로그인 확인에 실패했어요. 잠시 뒤 다시 눌러 주세요.", tone: "danger" }),
   });
-  const copy = () =>
-    void navigator.clipboard?.writeText(command).then(
-      () => toast({ message: "명령을 복사했어요. Mac Studio 터미널에 붙여 넣으세요." }),
-      () => toast({ message: "복사하지 못했어요. 길게 눌러 직접 복사해 주세요.", tone: "danger" }),
-    );
   return (
     <span className="account-login">
       <span>{engine === "claude" ? "Mac Studio 터미널에서 이 명령을 실행해 브라우저 로그인을 완료해 주세요. CLI가 /login 을 안내하는 경우에만 직접 입력하세요." : engine === "antigravity" ? (account?.login === "expired" ? "Antigravity 로그인이 만료됐어요. Mac Studio 터미널에서 agy 를 실행해 다시 로그인하고 종료한 뒤 아래 버튼을 눌러 주세요." : "Antigravity CLI는 로그인 상태를 미리 읽을 수 없어요. 이미 로그인한 단일 agy 계정을 연결합니다.") : engine === "opencode" ? "Mac Studio 터미널에서 이 명령을 실행해 GitHub Copilot 계정으로 로그인해요." : "Mac Studio 터미널에서 이 명령을 실행해 로그인해요."}</span>
       <span className="account-login__row">
         <code className="tk-mono">{command}</code>
-        <button className="tk-button tk-button--xs" type="button" onClick={copy}>
+        <button className="tk-button tk-button--xs" type="button" onClick={() => copyLoginCommand(command)}>
           <Icon name="copy" />
           복사
         </button>
@@ -132,8 +132,10 @@ function LoginHint({ engine, command, account, onChecked }: { engine: AccountEng
         </button>
       </span>}
       {check.error && <span className="tk-error" role="alert">{errMessage(check.error)}</span>}
-      {engine === "claude" && check.data?.auth_state && check.data.auth_state !== "ready" &&
-        <span className="account-row__warn" role="status">{CLAUDE_STATE_TEXT[check.data.auth_state] ?? "인증 상태 미확인"}{check.data.auth_error ? ` (${check.data.auth_error})` : ""}</span>}
+      {check.data && (() => {
+        const v = authView(check.data, now);
+        return v && !v.ok ? <span className="account-row__warn" role="status">{v.message}{check.data.auth_error ? ` (${check.data.auth_error})` : ""}</span> : null;
+      })()}
     </span>
   );
 }
@@ -151,11 +153,6 @@ function CopilotSetup({ account, onChecked }: { account: AccountOut; onChecked: 
         : { message: a.auth_state === "auth_expired" ? "인증이 만료됐어요. 다시 로그인해 주세요." : "인증을 확인하지 못했어요. 마지막 오류를 확인해 주세요.", tone: "danger" });
     },
   });
-  const copy = () =>
-    void navigator.clipboard?.writeText(account.login_command ?? "").then(
-      () => toast({ message: "명령을 복사했어요. Mac Studio 터미널에 붙여 넣으세요." }),
-      () => toast({ message: "복사하지 못했어요. 길게 눌러 직접 복사해 주세요.", tone: "danger" }),
-    );
   return (
     <span className="account-login">
       <span>{account.isolation_mode === "system_default"
@@ -163,7 +160,7 @@ function CopilotSetup({ account, onChecked }: { account: AccountOut; onChecked: 
         : "1. Mac Studio 터미널에서 아래 명령을 실행해 GitHub Copilot 인증을 진행해요."}</span>
       <span className="account-login__row">
         <code className="tk-mono">{account.login_command}</code>
-        <button className="tk-button tk-button--xs" type="button" onClick={copy}>
+        <button className="tk-button tk-button--xs" type="button" onClick={() => copyLoginCommand(account.login_command ?? "")}>
           <Icon name="copy" />
           복사
         </button>
@@ -192,17 +189,12 @@ function OpencodeSetup({ account, onChecked }: { account: AccountOut; onChecked:
       toast({ message: `${a.name} GitHub Copilot 로그인을 확인했어요.` });
     },
   });
-  const copy = () =>
-    void navigator.clipboard?.writeText(account.login_command ?? "").then(
-      () => toast({ message: "명령을 복사했어요. Mac Studio 터미널에 붙여 넣으세요." }),
-      () => toast({ message: "복사하지 못했어요. 길게 눌러 직접 복사해 주세요.", tone: "danger" }),
-    );
   return (
     <span className="account-login">
       <span>1. Mac Studio 터미널에서 아래 명령을 실행해 GitHub Copilot 인증을 진행해요.</span>
       <span className="account-login__row">
         <code className="tk-mono">{account.login_command}</code>
-        <button className="tk-button tk-button--xs" type="button" onClick={copy}>
+        <button className="tk-button tk-button--xs" type="button" onClick={() => copyLoginCommand(account.login_command ?? "")}>
           <Icon name="copy" />
           복사
         </button>
@@ -231,17 +223,12 @@ function AntigravitySetup({ account, onChecked }: { account: AccountOut; onCheck
       toast({ message: `${a.name} 로그인을 확인했어요. 이제 작업에 배정돼요.` });
     },
   });
-  const copy = () =>
-    void navigator.clipboard?.writeText(account.login_command ?? "").then(
-      () => toast({ message: "명령을 복사했어요. Mac Studio 터미널에 붙여 넣으세요." }),
-      () => toast({ message: "복사하지 못했어요. 길게 눌러 직접 복사해 주세요.", tone: "danger" }),
-    );
   return (
     <span className="account-login">
       <span>1. Mac Studio 터미널에서 아래 명령을 실행해 이 계정 전용 보관함으로 agy 에 로그인하고, 끝나면 agy 를 종료해요. 기존 계정의 로그인은 바뀌지 않아요.</span>
       <span className="account-login__row">
         <code className="tk-mono">{account.login_command}</code>
-        <button className="tk-button tk-button--xs" type="button" onClick={copy}>
+        <button className="tk-button tk-button--xs" type="button" onClick={() => copyLoginCommand(account.login_command ?? "")}>
           <Icon name="copy" />
           복사
         </button>
@@ -296,12 +283,20 @@ function AccountLoginPanel({ account, onChecked }: { account: AccountOut; onChec
     staleTime: 30_000,
     retry: false,
   });
+  const now = useNow(30_000);
   const a = account.status_pending ? { ...account, ...q.data } : account;
   const command = a.login_command;
+  const view = authView(a, now);
+  const reauth = !!a.auth && reauthSupported(a);
+  // 이미 시작한 재로그인(명령)을 이어서 보이려고 상태 조회가 끝난 뒤에 그린다.
+  const statusReady = !account.status_pending || !!q.data || q.isError;
   return (
     <div className="account-login-panel">
-      <span className={a.login === "ok" ? "tk-list__meta" : "tk-list__meta account-row__warn"} role="status">{loginText(a)}</span>
-      {!command ? <span className="tk-list__meta">{q.isError ? "로그인 명령을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요." : "로그인 명령을 불러오는 중"}</span>
+      <span className={view ? (view.ok ? "tk-list__meta" : "tk-list__meta account-row__warn") : a.login === "ok" ? "tk-list__meta" : "tk-list__meta account-row__warn"} role="status">{loginText(a, now)}</span>
+      {view && !view.ok && <span className="tk-list__meta">{view.message}</span>}
+      {view && <AuthDetails view={view} now={now} />}
+      {reauth ? (statusReady ? <ReauthPanel account={a} onAccount={onChecked} /> : <span className="tk-list__meta">로그인 상태를 불러오는 중</span>)
+        : !command ? <span className="tk-list__meta">{q.isError ? "로그인 명령을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요." : "로그인 명령을 불러오는 중"}</span>
         : a.isolation_mode === "managed_home_keychain" ? <AntigravitySetup account={a} onChecked={onChecked} />
         : a.engine === "opencode" ? <OpencodeSetup account={a} onChecked={onChecked} />
         : a.engine === "copilot" ? <CopilotSetup account={a} onChecked={onChecked} />
@@ -311,7 +306,7 @@ function AccountLoginPanel({ account, onChecked }: { account: AccountOut; onChec
 }
 
 /** Shared status cache, independent errors and only one poller per account (personal mode). */
-function AccountIdentity({ account, onRelogin, poll }: { account: AccountOut; onRelogin: () => void; poll: boolean }) {
+function AccountIdentity({ account, onRelogin, onChecked, poll }: { account: AccountOut; onRelogin: () => void; onChecked: (a: AccountOut) => void; poll: boolean }) {
   const q = useQuery({
     queryKey: ["account-status", account.id],
     queryFn: ({ signal }) => getAccountStatus(account.id, signal),
@@ -320,6 +315,9 @@ function AccountIdentity({ account, onRelogin, poll }: { account: AccountOut; on
     refetchInterval: poll ? 30_000 : false,
     retry: false,
   });
+  // 판정 불가(unknown)는 재로그인이 아니라 공식 CLI 로 지금 다시 확인하는 것이 먼저다.
+  const recheck = useMutation({ mutationFn: () => checkAccountLogin(account.id), onSuccess: onChecked });
+  const now = useNow(30_000);
   const a = account.status_pending ? { ...account, ...q.data } : account;
   if (account.status_pending && !q.data) {
     return <span className="tk-list__meta" role="status">
@@ -329,14 +327,26 @@ function AccountIdentity({ account, onRelogin, poll }: { account: AccountOut; on
       </> : <span>로그인 상태 확인 중</span>}
     </span>;
   }
+  const view = authView(a, now);
+  const tone = view ? view.tone : a.login === "ok" ? "success" : "warning";
+  const undecided = view?.state === "unknown" && !view.maintenance;
+  const needsLogin = view ? !view.ok && !undecided : a.login !== "ok";
   return <>
-    <span className="tk-list__meta"><span className={a.login === "ok" ? "account-state account-state--ok" : "account-state account-row__warn"}>{loginText(a)}</span></span>
+    <span className="tk-list__meta"><span className={tone === "success" ? "account-state account-state--ok" : tone === "warning" ? "account-state account-row__warn" : "account-state account-state--neutral"}>{loginText(a, now)}</span></span>
+    {view && <AuthSummaryLines view={view} now={now} />}
     {account.status_pending && q.isError && <span className="tk-list__meta">
       <span className="account-row__warn">상태 갱신 실패 · 마지막 확인값</span>
       <button className="tk-button tk-button--xs" type="button" aria-label={`${a.name} 상태 다시 확인`} onClick={() => void q.refetch()}>다시 확인</button>
     </span>}
-    {a.login !== "ok" && (
-      <button className="tk-button tk-button--xs" type="button" aria-label={`${a.name} 재로그인`} onClick={onRelogin}>
+    {recheck.error && <span className="tk-error" role="alert">{errMessage(recheck.error)}</span>}
+    {undecided && reauthSupported(a) && (
+      <button className="tk-button tk-button--xs account-auth__action" type="button" aria-label={`${a.name} 로그인 상태 지금 확인`} aria-busy={recheck.isPending || undefined} disabled={recheck.isPending} onClick={() => recheck.mutate()}>
+        <Icon name="retry" />
+        {recheck.isPending ? "확인 중…" : "지금 확인"}
+      </button>
+    )}
+    {needsLogin && (
+      <button className="tk-button tk-button--xs account-auth__action" type="button" aria-label={`${a.name} 재로그인`} onClick={onRelogin}>
         <Icon name="retry" />
         재로그인
       </button>
@@ -383,8 +393,8 @@ function AccountModeSection({ pool, q }: { pool: AccountPool; q: UseQueryResult<
   const replace = (a: AccountOut) => {
     // Authentication checks and mutations must update the independent status cache too.
     void qc.cancelQueries({ queryKey: ["account-status", a.id] });
-    const { login, login_label, login_command, auth_state, auth_error, isolation_mode, execution_enabled } = a;
-    qc.setQueryData(["account-status", a.id], { login, login_label, login_command, auth_state, auth_error, isolation_mode, execution_enabled });
+    const { login, login_label, login_command, auth_state, auth_error, isolation_mode, execution_enabled, auth } = a;
+    qc.setQueryData(["account-status", a.id], { login, login_label, login_command, auth_state, auth_error, isolation_mode, execution_enabled, auth });
     qc.setQueryData<AccountOut[]>(ACCOUNTS_KEY, (current) => current?.map((x) => x.id === a.id ? a : x));
   };
 
@@ -510,7 +520,7 @@ function AccountModeSection({ pool, q }: { pool: AccountPool; q: UseQueryResult<
                     <span>{ENGINE_LABEL[a.engine]}</span>
                     {a.cooldown_seconds > 0 && <span className="tk-badge tk-badge--warning">한도 대기 {minutes(a.cooldown_seconds)}</span>}
                   </span>
-                  <AccountIdentity account={a} onRelogin={() => setLoggingIn(a.id)} poll={personal} />
+                  <AccountIdentity account={a} onRelogin={() => setLoggingIn(a.id)} onChecked={replace} poll={personal} />
                 </span>
                 <span className="tk-list__end">
                   <OrderButtons name={a.name} index={i} count={rows.length} disabled={reorder.isPending}
